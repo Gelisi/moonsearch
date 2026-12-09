@@ -83,7 +83,7 @@ pub(all) enum ScoringModel {
 }
 
 #derive(Eq, @debug.Debug)
-pub struct SearchHit {
+pub(all) struct SearchHit {
   doc_id : String
   score : Double
   matched_terms : Array[String]
