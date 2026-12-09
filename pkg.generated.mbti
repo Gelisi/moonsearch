@@ -3,6 +3,7 @@ package "Gelisi/moonsearch"
 
 import {
   "Gelisi/moonsearch/chunker",
+  "Gelisi/moonsearch/codec",
   "Gelisi/moonsearch/hybrid",
   "Gelisi/moonsearch/inverted",
   "Gelisi/moonsearch/query",
@@ -26,7 +27,11 @@ pub fn SearchEngine::add_document_with_vector(Self, String, String, String, Arra
 pub fn SearchEngine::add_markdown(Self, String, String, tags? : Array[String]) -> Array[@chunker.Chunk]
 pub fn SearchEngine::compact(Self) -> Unit
 pub fn SearchEngine::doc_count(Self) -> Int32
+pub fn SearchEngine::export_json(Self) -> String
 pub fn SearchEngine::facets(Self, Array[String], filter? : @hybrid.Filter?) -> Map[String, Array[@hybrid.FacetBucket]]
+pub fn SearchEngine::from_snapshot_base64(String, tokenizer_config? : @tokenizer.TokenizerConfig, bm25_config? : @inverted.Bm25Config, chunker_config? : @chunker.ChunkerConfig, vector_dim? : Int32, hnsw_config? : @vector.HnswConfig) -> Result[Self, @codec.CodecError]
+pub fn SearchEngine::from_snapshot_bytes(Array[Byte], tokenizer_config? : @tokenizer.TokenizerConfig, bm25_config? : @inverted.Bm25Config, chunker_config? : @chunker.ChunkerConfig, vector_dim? : Int32, hnsw_config? : @vector.HnswConfig) -> Result[Self, @codec.CodecError]
+pub fn SearchEngine::import_json(Self, String) -> Result[Int32, @codec.CodecError]
 pub fn SearchEngine::new(tokenizer_config? : @tokenizer.TokenizerConfig, bm25_config? : @inverted.Bm25Config, chunker_config? : @chunker.ChunkerConfig, vector_dim? : Int32, hnsw_config? : @vector.HnswConfig) -> Self
 pub fn SearchEngine::remove(Self, String) -> Bool
 pub fn SearchEngine::search(Self, String, limit? : Int32, model? : @inverted.ScoringModel) -> Array[@inverted.SearchHit]
@@ -38,6 +43,8 @@ pub fn SearchEngine::search_phrase(Self, String, slop? : Int32, limit? : Int32) 
 pub fn SearchEngine::search_semantic(Self, String, limit? : Int32, ef? : Int32) -> Array[@vector.VectorHit]
 pub fn SearchEngine::search_vector(Self, Array[Double], limit? : Int32, ef? : Int32) -> Array[@vector.VectorHit]
 pub fn SearchEngine::suggest(Self, String, limit? : Int32) -> Array[String]
+pub fn SearchEngine::to_snapshot_base64(Self) -> String
+pub fn SearchEngine::to_snapshot_bytes(Self) -> Array[Byte]
 pub fn SearchEngine::vector_count(Self) -> Int32
 pub fn SearchEngine::vocab_size(Self) -> Int32
 
