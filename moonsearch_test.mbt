@@ -52,4 +52,21 @@ test "end-to-end markdown rag chunking and bilingual retrieval" {
   assert_eq(sem_en[0].id, "handbook#0")
   let sem_zh = engine.search_semantic("中文双语离线浏览器搜索", limit=2)
   assert_eq(sem_zh[0].id, "handbook#1")
+
+  // Hybrid RRF + MMR + Metadata Filter + Highlighting end-to-end integration
+  let hyb = engine.search_hybrid(
+    "中英双语 离线搜索",
+    limit=2,
+    filter=Some(@hybrid.Filter::Eq("parent_doc", "handbook")),
+    mmr_lambda=Some(0.7),
+  )
+  assert_true(hyb.length() >= 1)
+  assert_eq(hyb[0].doc_id, "handbook#1")
+  assert_true(hyb[0].snippet.contains("<mark>"))
+
+  let facets = engine.facets(["parent_doc", "tags"])
+  match facets.get("parent_doc") {
+    Some(bs) => assert_eq(bs[0], { value: "handbook", count: 2 })
+    None => fail("expected parent_doc facet")
+  }
 }

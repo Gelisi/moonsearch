@@ -186,6 +186,130 @@ pub fn SearchEngine::search_semantic(
 }
 
 ///|
+/// Unified hybrid RAG retrieval combining BM25F lexical retrieval and HNSW vector
+/// search via RRF / Linear / Z-Score fusion, optional metadata filtering, optional
+/// MMR diversity reranking, and bilingual context-window match highlighting.
+pub fn SearchEngine::search_hybrid(
+  self : SearchEngine,
+  query : String,
+  limit~ : Int32 = 10,
+  strategy~ : @hybrid.FusionStrategy = @hybrid.FusionStrategy::default_rrf(),
+  filter~ : @hybrid.Filter? = None,
+  mmr_lambda~ : Double? = None,
+  highlight~ : Bool = true,
+  highlight_config~ : @hybrid.HighlightConfig = @hybrid.HighlightConfig::default(),
+  query_vector~ : Array[Double]? = None,
+) -> Array[@hybrid.HybridHit] {
+  if limit <= 0 || self.doc_count() == 0 {
+    return []
+  }
+  let cand_k = if limit * 4 > 40 { limit * 4 } else { 40 }
+  let raw_lex = self.index.search(query, limit=cand_k)
+  let qvec = match query_vector {
+    Some(v) => v
+    None => self.embedder.embed(query)
+  }
+  let raw_vec = self.vector_index.search(qvec, k=cand_k)
+
+  let filtered_lex : Array[@inverted.SearchHit] = match filter {
+    None => raw_lex
+    Some(f) => {
+      let acc : Array[@inverted.SearchHit] = []
+      for h in raw_lex {
+        match self.index.get_document(h.doc_id) {
+          Some(doc) => if f.matches(doc) { acc.push(h) }
+          None => ()
+        }
+      }
+      acc
+    }
+  }
+  let filtered_vec : Array[@vector.VectorHit] = match filter {
+    None => raw_vec
+    Some(f) => {
+      let acc : Array[@vector.VectorHit] = []
+      for h in raw_vec {
+        match self.index.get_document(h.id) {
+          Some(doc) => if f.matches(doc) { acc.push(h) }
+          None => ()
+        }
+      }
+      acc
+    }
+  }
+
+  let pool_limit = match mmr_lambda {
+    Some(_) => cand_k
+    None => limit
+  }
+  let fused = @hybrid.fuse_hits(
+    filtered_lex,
+    filtered_vec,
+    strategy~,
+    limit=pool_limit,
+  )
+
+  let ranked = match mmr_lambda {
+    None => fused
+    Some(lam) => {
+      let vec_map : Map[String, Array[Double]] = Map([])
+      for h in fused {
+        match self.vector_index.get_vector(h.doc_id) {
+          Some(v) => vec_map.set(h.doc_id, v)
+          None => ()
+        }
+      }
+      @hybrid.rerank_mmr(fused, vec_map, lambda=lam, limit~)
+    }
+  }
+
+  if !highlight {
+    return ranked
+  }
+
+  let q_terms = self.index.tokenizer.terms(query)
+  let out : Array[@hybrid.HybridHit] = []
+  for h in ranked {
+    let snippet = match self.index.get_document(h.doc_id) {
+      Some(doc) =>
+        @hybrid.highlight_snippet(
+          doc.body,
+          q_terms,
+          tokenizer=self.index.tokenizer,
+          config=highlight_config,
+        )
+      None => ""
+    }
+    out.push({
+      doc_id: h.doc_id,
+      score: h.score,
+      lexical_score: h.lexical_score,
+      vector_score: h.vector_score,
+      lexical_rank: h.lexical_rank,
+      vector_rank: h.vector_rank,
+      matched_terms: h.matched_terms,
+      snippet,
+    })
+  }
+  out
+}
+
+///|
+/// Compute faceted value-frequency counts across live (optionally filtered) documents.
+pub fn SearchEngine::facets(
+  self : SearchEngine,
+  keys : Array[String],
+  filter~ : @hybrid.Filter? = None,
+) -> Map[String, Array[@hybrid.FacetBucket]] {
+  let docs = self.index.live_documents()
+  let active = match filter {
+    Some(f) => @hybrid.filter_documents(docs, f)
+    None => docs
+  }
+  @hybrid.compute_facets(active, keys)
+}
+
+///|
 pub fn SearchEngine::remove(self : SearchEngine, doc_id : String) -> Bool {
   let r1 = self.index.remove(doc_id)
   let r2 = self.vector_index.remove(doc_id)

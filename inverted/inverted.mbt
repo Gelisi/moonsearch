@@ -56,7 +56,7 @@ pub struct Posting {
 ///|
 /// Ranked search hit returned by the inverted index.
 #derive(Eq, Debug)
-pub struct SearchHit {
+pub(all) struct SearchHit {
   doc_id : String
   score : Double
   matched_terms : Array[String]

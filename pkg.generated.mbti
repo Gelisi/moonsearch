@@ -3,6 +3,7 @@ package "Gelisi/moonsearch"
 
 import {
   "Gelisi/moonsearch/chunker",
+  "Gelisi/moonsearch/hybrid",
   "Gelisi/moonsearch/inverted",
   "Gelisi/moonsearch/query",
   "Gelisi/moonsearch/tokenizer",
@@ -25,12 +26,14 @@ pub fn SearchEngine::add_document_with_vector(Self, String, String, String, Arra
 pub fn SearchEngine::add_markdown(Self, String, String, tags? : Array[String]) -> Array[@chunker.Chunk]
 pub fn SearchEngine::compact(Self) -> Unit
 pub fn SearchEngine::doc_count(Self) -> Int32
+pub fn SearchEngine::facets(Self, Array[String], filter? : @hybrid.Filter?) -> Map[String, Array[@hybrid.FacetBucket]]
 pub fn SearchEngine::new(tokenizer_config? : @tokenizer.TokenizerConfig, bm25_config? : @inverted.Bm25Config, chunker_config? : @chunker.ChunkerConfig, vector_dim? : Int32, hnsw_config? : @vector.HnswConfig) -> Self
 pub fn SearchEngine::remove(Self, String) -> Bool
 pub fn SearchEngine::search(Self, String, limit? : Int32, model? : @inverted.ScoringModel) -> Array[@inverted.SearchHit]
 pub fn SearchEngine::search_dsl(Self, String, limit? : Int32, options? : @query.ParseOptions, model? : @inverted.ScoringModel) -> Result[Array[@inverted.SearchHit], @query.ParseError]
 pub fn SearchEngine::search_dsl_lenient(Self, String, limit? : Int32, options? : @query.ParseOptions, model? : @inverted.ScoringModel) -> Array[@inverted.SearchHit]
 pub fn SearchEngine::search_fuzzy(Self, String, max_edits? : Int32, limit? : Int32) -> Array[@inverted.SearchHit]
+pub fn SearchEngine::search_hybrid(Self, String, limit? : Int32, strategy? : @hybrid.FusionStrategy, filter? : @hybrid.Filter?, mmr_lambda? : Double?, highlight? : Bool, highlight_config? : @hybrid.HighlightConfig, query_vector? : Array[Double]?) -> Array[@hybrid.HybridHit]
 pub fn SearchEngine::search_phrase(Self, String, slop? : Int32, limit? : Int32) -> Array[@inverted.SearchHit]
 pub fn SearchEngine::search_semantic(Self, String, limit? : Int32, ef? : Int32) -> Array[@vector.VectorHit]
 pub fn SearchEngine::search_vector(Self, Array[Double], limit? : Int32, ef? : Int32) -> Array[@vector.VectorHit]

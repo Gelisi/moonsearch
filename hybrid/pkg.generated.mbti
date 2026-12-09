@@ -1,0 +1,82 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "Gelisi/moonsearch/hybrid"
+
+import {
+  "Gelisi/moonsearch/inverted",
+  "Gelisi/moonsearch/tokenizer",
+  "Gelisi/moonsearch/vector",
+  "moonbitlang/core/debug",
+}
+
+// Values
+pub fn average_pairwise_diversity(Array[String], Map[String, Array[Double]]) -> Double
+
+pub fn compute_facets(Array[@inverted.Document], Array[String]) -> Map[String, Array[FacetBucket]]
+
+pub fn filter_documents(Array[@inverted.Document], Filter) -> Array[@inverted.Document]
+
+pub fn fuse_hits(Array[@inverted.SearchHit], Array[@vector.VectorHit], strategy? : FusionStrategy, limit? : Int32) -> Array[HybridHit]
+
+pub fn highlight_snippet(String, Array[String], tokenizer? : @tokenizer.Tokenizer, config? : HighlightConfig) -> String
+
+pub fn ndcg_at_k(Array[HybridHit], Map[String, Double], k? : Int32) -> Double
+
+pub fn rerank_mmr(Array[HybridHit], Map[String, Array[Double]], lambda? : Double, limit? : Int32) -> Array[HybridHit]
+
+// Errors
+
+// Types and methods
+#derive(Eq, @debug.Debug)
+pub(all) struct FacetBucket {
+  value : String
+  count : Int32
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) enum Filter {
+  All
+  Eq(String, String)
+  Ne(String, String)
+  In(String, Array[String])
+  Prefix(String, String)
+  ContainsTag(String)
+  Range(key~ : String, min~ : Double?, max~ : Double?)
+  And(Array[Filter])
+  Or(Array[Filter])
+  Not(Filter)
+}
+pub fn Filter::matches(Self, @inverted.Document) -> Bool
+
+#derive(Eq, @debug.Debug)
+pub(all) enum FusionStrategy {
+  Rrf(k~ : Double, lexical_weight~ : Double, vector_weight~ : Double)
+  Linear(lexical_weight~ : Double, vector_weight~ : Double)
+  ZScore(lexical_weight~ : Double, vector_weight~ : Double)
+}
+pub fn FusionStrategy::default_rrf() -> Self
+
+#derive(Eq, @debug.Debug)
+pub(all) struct HighlightConfig {
+  max_chars : Int32
+  open_tag : String
+  close_tag : String
+  ellipsis : String
+}
+pub fn HighlightConfig::default() -> Self
+pub fn HighlightConfig::new(max_chars? : Int32, open_tag? : String, close_tag? : String, ellipsis? : String) -> Self
+
+#derive(Eq, @debug.Debug)
+pub(all) struct HybridHit {
+  doc_id : String
+  score : Double
+  lexical_score : Double
+  vector_score : Double
+  lexical_rank : Int32
+  vector_rank : Int32
+  matched_terms : Array[String]
+  snippet : String
+}
+
+// Type aliases
+
+// Traits
