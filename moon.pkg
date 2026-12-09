@@ -3,4 +3,5 @@ import {
   "Gelisi/moonsearch/chunker",
   "Gelisi/moonsearch/inverted",
   "Gelisi/moonsearch/query",
+  "Gelisi/moonsearch/vector",
 }

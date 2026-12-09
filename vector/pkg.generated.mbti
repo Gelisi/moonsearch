@@ -1,0 +1,138 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "Gelisi/moonsearch/vector"
+
+import {
+  "Gelisi/moonsearch/tokenizer",
+  "moonbitlang/core/debug",
+}
+
+// Values
+pub fn cosine_similarity(Array[Double], Array[Double]) -> Double
+
+pub fn distance(Array[Double], Array[Double], Metric) -> Double
+
+pub fn distance_to_similarity(Double, Metric) -> Double
+
+pub fn dot(Array[Double], Array[Double]) -> Double
+
+pub fn l1_distance(Array[Double], Array[Double]) -> Double
+
+pub fn l2_distance(Array[Double], Array[Double]) -> Double
+
+pub fn l2_distance_sq(Array[Double], Array[Double]) -> Double
+
+pub fn l2_norm(Array[Double]) -> Double
+
+pub fn normalize(Array[Double]) -> Array[Double]
+
+pub fn recall_at_k(Array[VectorHit], Array[VectorHit]) -> Double
+
+pub fn similarity(Array[Double], Array[Double], Metric) -> Double
+
+pub fn sort_and_truncate_vector_hits(Array[VectorHit], Int32) -> Array[VectorHit]
+
+// Errors
+
+// Types and methods
+pub struct HashEmbedder {
+  dim : Int32
+  tokenizer : @tokenizer.Tokenizer
+}
+pub fn HashEmbedder::embed(Self, String) -> Array[Double]
+pub fn HashEmbedder::embed_document(Self, String, String, tags? : Array[String]) -> Array[Double]
+pub fn HashEmbedder::new(dim? : Int32, tokenizer? : @tokenizer.Tokenizer) -> Self
+
+#derive(Eq, @debug.Debug)
+pub(all) struct HnswConfig {
+  m : Int32
+  m_max0 : Int32
+  ef_construction : Int32
+  ef_search : Int32
+  metric : Metric
+  seed : UInt64
+}
+pub fn HnswConfig::default() -> Self
+pub fn HnswConfig::new(m? : Int32, m_max0? : Int32, ef_construction? : Int32, ef_search? : Int32, metric? : Metric, seed? : UInt64) -> Self
+
+pub struct HnswIndex {
+  config : HnswConfig
+  ids : Array[String]
+  vectors : Array[Array[Double]]
+  deleted : Array[Bool]
+  id_to_slot : Map[String, Int32]
+  neighbors : Array[Array[Array[Int32]]]
+  mut entry_point : Int32
+  mut max_level : Int32
+  mut live_count : Int32
+  mut rng_state : UInt64
+}
+pub fn HnswIndex::exact_scan(Self, Array[Double], k? : Int32) -> Array[VectorHit]
+pub fn HnswIndex::get_vector(Self, String) -> Array[Double]?
+pub fn HnswIndex::len(Self) -> Int32
+pub fn HnswIndex::live_entries(Self) -> Array[(String, Array[Double])]
+pub fn HnswIndex::new(config? : HnswConfig) -> Self
+pub fn HnswIndex::remove(Self, String) -> Bool
+pub fn HnswIndex::search(Self, Array[Double], k? : Int32, ef? : Int32) -> Array[VectorHit]
+pub fn HnswIndex::upsert(Self, String, Array[Double]) -> Unit
+
+#derive(Eq, @debug.Debug)
+pub(all) enum Metric {
+  Cosine
+  Dot
+  L2
+  L1
+}
+
+pub struct Sq8Index {
+  metric : Metric
+  quantizer : Sq8Quantizer
+  ids : Array[String]
+  codes : Array[Array[Byte]]
+}
+pub fn Sq8Index::build(Array[(String, Array[Double])], metric? : Metric) -> Self
+pub fn Sq8Index::len(Self) -> Int32
+pub fn Sq8Index::search(Self, Array[Double], k? : Int32) -> Array[VectorHit]
+
+#derive(Eq, @debug.Debug)
+pub struct Sq8Quantizer {
+  dim : Int32
+  mins : Array[Double]
+  scales : Array[Double]
+}
+pub fn Sq8Quantizer::asymmetric_dot(Self, Array[Double], Array[Byte]) -> Double
+pub fn Sq8Quantizer::asymmetric_l2_sq(Self, Array[Double], Array[Byte]) -> Double
+pub fn Sq8Quantizer::compression_ratio(Self) -> Double
+pub fn Sq8Quantizer::decode(Self, Array[Byte]) -> Array[Double]
+pub fn Sq8Quantizer::encode(Self, Array[Double]) -> Array[Byte]
+pub fn Sq8Quantizer::fit(Array[Array[Double]]) -> Self
+
+#derive(Eq, @debug.Debug)
+pub(all) struct VectorHit {
+  id : String
+  score : Double
+  distance : Double
+}
+
+#derive(Eq, @debug.Debug)
+pub struct VpNode {
+  item_idx : Int32
+  radius : Double
+  left : Int32
+  right : Int32
+}
+
+pub struct VpTree {
+  metric : Metric
+  ids : Array[String]
+  vectors : Array[Array[Double]]
+  nodes : Array[VpNode]
+  root : Int32
+}
+pub fn VpTree::build(Array[(String, Array[Double])], metric? : Metric) -> Self
+pub fn VpTree::len(Self) -> Int32
+pub fn VpTree::search(Self, Array[Double], k? : Int32) -> Array[VectorHit]
+pub fn VpTree::search_with_stats(Self, Array[Double], k? : Int32) -> (Array[VectorHit], Int32)
+
+// Type aliases
+
+// Traits
