@@ -1,0 +1,8 @@
+import {
+  "Gelisi/moonsearch",
+  "Gelisi/moonsearch/vector",
+  "Gelisi/moonsearch/hybrid",
+  "Gelisi/moonsearch/codec",
+}
+
+pkgtype(kind: "executable")

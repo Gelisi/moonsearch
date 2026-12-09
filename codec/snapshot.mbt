@@ -289,7 +289,7 @@ pub fn decode_snapshot(bytes : Array[Byte]) -> Result[SnapshotData, CodecError] 
     }
   }
 
-  Ok({ documents, vectors, vocab_count, posting_bytes })
+  Ok({ documents, vectors, vocab_count, posting_bytes, })
 }
 
 ///|
