@@ -1,0 +1,5 @@
+import {
+  "Gelisi/moonsearch" @moonsearch,
+}
+
+pkgtype(kind: "executable")
