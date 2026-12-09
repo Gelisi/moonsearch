@@ -2,4 +2,5 @@ import {
   "Gelisi/moonsearch/tokenizer",
   "Gelisi/moonsearch/chunker",
   "Gelisi/moonsearch/inverted",
+  "Gelisi/moonsearch/query",
 }

@@ -7,12 +7,15 @@ pub struct SearchEngine {
 
 ///|
 pub fn SearchEngine::new(
-  tokenizer_config? : @tokenizer.TokenizerConfig = @tokenizer.TokenizerConfig::default(),
-  bm25_config? : @inverted.Bm25Config = @inverted.Bm25Config::default(),
-  chunker_config? : @chunker.ChunkerConfig = @chunker.ChunkerConfig::default(),
+  tokenizer_config~ : @tokenizer.TokenizerConfig = @tokenizer.TokenizerConfig::default(),
+  bm25_config~ : @inverted.Bm25Config = @inverted.Bm25Config::default(),
+  chunker_config~ : @chunker.ChunkerConfig = @chunker.ChunkerConfig::default(),
 ) -> SearchEngine {
   let tok = @tokenizer.Tokenizer::new(config=tokenizer_config)
-  { index: @inverted.InvertedIndex::new(tokenizer=tok, bm25=bm25_config), chunker_config }
+  {
+    index: @inverted.InvertedIndex::new(tokenizer=tok, bm25=bm25_config),
+    chunker_config,
+  }
 }
 
 ///|
@@ -22,8 +25,8 @@ pub fn SearchEngine::add_document(
   id : String,
   title : String,
   body : String,
-  tags? : Array[String] = [],
-  metadata? : Map[String, String] = Map([]),
+  tags~ : Array[String] = [],
+  metadata~ : Map[String, String] = Map([]),
 ) -> Unit {
   self.index.upsert(@inverted.Document::new(id, title, body, tags~, metadata~))
 }
@@ -35,7 +38,7 @@ pub fn SearchEngine::add_markdown(
   self : SearchEngine,
   doc_id : String,
   markdown : String,
-  tags? : Array[String] = [],
+  tags~ : Array[String] = [],
 ) -> Array[@chunker.Chunk] {
   let chunks = @chunker.chunk_markdown(
     doc_id,
@@ -64,8 +67,8 @@ pub fn SearchEngine::add_markdown(
 pub fn SearchEngine::search(
   self : SearchEngine,
   query : String,
-  limit? : Int = 10,
-  model? : @inverted.ScoringModel = @inverted.ScoringModel::Bm25,
+  limit~ : Int32 = 10,
+  model~ : @inverted.ScoringModel = @inverted.ScoringModel::Bm25,
 ) -> Array[@inverted.SearchHit] {
   self.index.search(query, limit~, model~)
 }
@@ -75,8 +78,8 @@ pub fn SearchEngine::search(
 pub fn SearchEngine::search_phrase(
   self : SearchEngine,
   phrase : String,
-  slop? : Int = 0,
-  limit? : Int = 10,
+  slop~ : Int32 = 0,
+  limit~ : Int32 = 10,
 ) -> Array[@inverted.SearchHit] {
   self.index.search_phrase(phrase, slop~, limit~)
 }
@@ -86,10 +89,36 @@ pub fn SearchEngine::search_phrase(
 pub fn SearchEngine::search_fuzzy(
   self : SearchEngine,
   query : String,
-  max_edits? : Int = 1,
-  limit? : Int = 10,
+  max_edits~ : Int32 = 1,
+  limit~ : Int32 = 10,
 ) -> Array[@inverted.SearchHit] {
   self.index.search_fuzzy(query, max_edits~, limit~)
+}
+
+///|
+/// Execute a structured Query DSL expression (boolean AND/OR/NOT, field selectors,
+/// quoted phrases with slop, prefix wildcards, fuzzy edit distance, and term boosts).
+pub fn SearchEngine::search_dsl(
+  self : SearchEngine,
+  dsl : String,
+  limit~ : Int32 = 10,
+  options~ : @query.ParseOptions = @query.ParseOptions::default(),
+  model~ : @inverted.ScoringModel = @inverted.ScoringModel::Bm25,
+) -> Result[Array[@inverted.SearchHit], @query.ParseError] {
+  @query.execute_query(self.index, dsl, limit~, options~, model~)
+}
+
+///|
+/// Execute a Query DSL expression leniently (gracefully falls back to bag-of-words
+/// if the user input contains incomplete quotes or unbalanced parentheses).
+pub fn SearchEngine::search_dsl_lenient(
+  self : SearchEngine,
+  dsl : String,
+  limit~ : Int32 = 10,
+  options~ : @query.ParseOptions = @query.ParseOptions::default(),
+  model~ : @inverted.ScoringModel = @inverted.ScoringModel::Bm25,
+) -> Array[@inverted.SearchHit] {
+  @query.execute_query_lenient(self.index, dsl, limit~, options~, model~)
 }
 
 ///|
@@ -97,7 +126,7 @@ pub fn SearchEngine::search_fuzzy(
 pub fn SearchEngine::suggest(
   self : SearchEngine,
   prefix : String,
-  limit? : Int = 8,
+  limit~ : Int32 = 8,
 ) -> Array[String] {
   self.index.suggest(prefix, limit~)
 }
@@ -113,11 +142,11 @@ pub fn SearchEngine::compact(self : SearchEngine) -> Unit {
 }
 
 ///|
-pub fn SearchEngine::doc_count(self : SearchEngine) -> Int {
+pub fn SearchEngine::doc_count(self : SearchEngine) -> Int32 {
   self.index.doc_count()
 }
 
 ///|
-pub fn SearchEngine::vocab_size(self : SearchEngine) -> Int {
+pub fn SearchEngine::vocab_size(self : SearchEngine) -> Int32 {
   self.index.vocab_size()
 }

@@ -4,6 +4,7 @@ package "Gelisi/moonsearch"
 import {
   "Gelisi/moonsearch/chunker",
   "Gelisi/moonsearch/inverted",
+  "Gelisi/moonsearch/query",
   "Gelisi/moonsearch/tokenizer",
 }
 
@@ -23,6 +24,8 @@ pub fn SearchEngine::doc_count(Self) -> Int32
 pub fn SearchEngine::new(tokenizer_config? : @tokenizer.TokenizerConfig, bm25_config? : @inverted.Bm25Config, chunker_config? : @chunker.ChunkerConfig) -> Self
 pub fn SearchEngine::remove(Self, String) -> Bool
 pub fn SearchEngine::search(Self, String, limit? : Int32, model? : @inverted.ScoringModel) -> Array[@inverted.SearchHit]
+pub fn SearchEngine::search_dsl(Self, String, limit? : Int32, options? : @query.ParseOptions, model? : @inverted.ScoringModel) -> Result[Array[@inverted.SearchHit], @query.ParseError]
+pub fn SearchEngine::search_dsl_lenient(Self, String, limit? : Int32, options? : @query.ParseOptions, model? : @inverted.ScoringModel) -> Array[@inverted.SearchHit]
 pub fn SearchEngine::search_fuzzy(Self, String, max_edits? : Int32, limit? : Int32) -> Array[@inverted.SearchHit]
 pub fn SearchEngine::search_phrase(Self, String, slop? : Int32, limit? : Int32) -> Array[@inverted.SearchHit]
 pub fn SearchEngine::suggest(Self, String, limit? : Int32) -> Array[String]

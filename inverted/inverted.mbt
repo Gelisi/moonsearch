@@ -625,3 +625,596 @@ pub fn InvertedIndex::suggest(
   }
   out
 }
+
+///|
+/// Return all currently active (non-deleted) internal document slots.
+pub fn InvertedIndex::all_live_slots(self : InvertedIndex) -> Array[Int32] {
+  let out : Array[Int32] = []
+  for slot = 0; slot < self.docs.length(); slot = slot + 1 {
+    if self.docs[slot] is Some(_) {
+      out.push(slot)
+    }
+  }
+  out
+}
+
+///|
+/// Return all currently active documents in slot order.
+pub fn InvertedIndex::live_documents(self : InvertedIndex) -> Array[Document] {
+  let out : Array[Document] = []
+  for item in self.docs {
+    match item {
+      Some(doc) => out.push(doc)
+      None => ()
+    }
+  }
+  out
+}
+
+///|
+/// Look up the external document ID for an internal slot.
+pub fn InvertedIndex::slot_to_doc_id(
+  self : InvertedIndex,
+  slot : Int32,
+) -> String? {
+  if slot < 0 || slot >= self.docs.length() {
+    return None
+  }
+  match self.docs[slot] {
+    Some(doc) => Some(doc.id)
+    None => None
+  }
+}
+
+///|
+/// Look up an active document by its internal slot.
+pub fn InvertedIndex::slot_document(
+  self : InvertedIndex,
+  slot : Int32,
+) -> Document? {
+  if slot < 0 || slot >= self.docs.length() {
+    return None
+  }
+  self.docs[slot]
+}
+
+///|
+/// Return all unique indexed vocabulary terms sorted lexicographically.
+pub fn InvertedIndex::all_terms(self : InvertedIndex) -> Array[String] {
+  let out : Array[String] = []
+  for term, _ in self.postings {
+    out.push(term)
+  }
+  out.sort_by(fn(a, b) { a.compare(b) })
+  out
+}
+
+///|
+/// Return a copy of live postings for an exact analyzed term.
+pub fn InvertedIndex::postings_for(
+  self : InvertedIndex,
+  term : String,
+) -> Array[Posting] {
+  match self.postings.get(term) {
+    None => []
+    Some(list) => {
+      let out : Array[Posting] = []
+      for p in list {
+        if self.docs[p.doc_slot] is Some(_) {
+          out.push(p)
+        }
+      }
+      out
+    }
+  }
+}
+
+///|
+fn InvertedIndex::score_posting_field(
+  self : InvertedIndex,
+  p : Posting,
+  idf : Double,
+  field : String?,
+  model : ScoringModel,
+) -> Double {
+  match field {
+    None => self.score_posting(p, idf, model)
+    Some(f) => {
+      let fl = f.to_lower()
+      if fl == "title" {
+        if p.title_tf <= 0 {
+          return 0.0
+        }
+        let avg_t = if self.live_docs > 0 && self.total_title_len > 0 {
+          self.total_title_len.to_double() / self.live_docs.to_double()
+        } else {
+          1.0
+        }
+        let dl_t = self.title_lengths[p.doc_slot].to_double()
+        let denom = 1.0 - self.bm25.b + self.bm25.b * (dl_t / avg_t)
+        let pseudo_tf = self.bm25.title_weight *
+          p.title_tf.to_double() /
+          (if denom > 0.01 { denom } else { 0.01 })
+        match model {
+          Bm25 =>
+            idf *
+            (pseudo_tf * (self.bm25.k1 + 1.0)) /
+            (pseudo_tf + self.bm25.k1)
+          TfIdf => (1.0 + @math.ln(pseudo_tf + 1.0)) * idf
+        }
+      } else if fl == "body" {
+        if p.body_tf <= 0 {
+          return 0.0
+        }
+        let avg_b = if self.live_docs > 0 && self.total_body_len > 0 {
+          self.total_body_len.to_double() / self.live_docs.to_double()
+        } else {
+          1.0
+        }
+        let dl_b = self.body_lengths[p.doc_slot].to_double()
+        let denom = 1.0 - self.bm25.b + self.bm25.b * (dl_b / avg_b)
+        let pseudo_tf = self.bm25.body_weight *
+          p.body_tf.to_double() /
+          (if denom > 0.01 { denom } else { 0.01 })
+        match model {
+          Bm25 =>
+            idf *
+            (pseudo_tf * (self.bm25.k1 + 1.0)) /
+            (pseudo_tf + self.bm25.k1)
+          TfIdf => (1.0 + @math.ln(pseudo_tf + 1.0)) * idf
+        }
+      } else {
+        self.score_posting(p, idf, model)
+      }
+    }
+  }
+}
+
+///|
+fn doc_title_has_term(
+  tok : @tokenizer.Tokenizer,
+  doc : Document,
+  term : String,
+) -> Bool {
+  if doc.tags.is_empty() {
+    return true
+  }
+  for t in tok.terms(doc.title) {
+    if t == term {
+      return true
+    }
+  }
+  false
+}
+
+///|
+fn merge_slot_hit(
+  acc : Map[Int32, (Double, Array[String])],
+  slot : Int32,
+  delta : Double,
+  term : String,
+) -> Unit {
+  match acc.get(slot) {
+    Some((old_s, terms)) => {
+      if !terms.contains(term) {
+        terms.push(term)
+      }
+      acc.set(slot, (old_s + delta, terms))
+    }
+    None => acc.set(slot, (delta, [term]))
+  }
+}
+
+///|
+/// Score all live document slots matching a single raw term (with optional field selector).
+/// Supports built-in fields `title`, `body`, `tag`/`tags`, `id`, as well as arbitrary
+/// document metadata keys (e.g., `lang:zh`, `category:rag`).
+pub fn InvertedIndex::term_slot_scores(
+  self : InvertedIndex,
+  raw_term : String,
+  field~ : String? = None,
+  model~ : ScoringModel = Bm25,
+) -> Map[Int32, (Double, Array[String])] {
+  let out : Map[Int32, (Double, Array[String])] = Map([])
+  if self.live_docs == 0 {
+    return out
+  }
+  match field {
+    Some(f) => {
+      let fl = f.to_lower()
+      let needle = raw_term.trim().to_owned().to_lower()
+      if needle.length() == 0 {
+        return out
+      }
+      if fl == "id" {
+        for slot = 0; slot < self.docs.length(); slot = slot + 1 {
+          match self.docs[slot] {
+            Some(doc) =>
+              if doc.id.to_lower() == needle {
+                merge_slot_hit(out, slot, 2.0, "id:\{doc.id}")
+              }
+            None => ()
+          }
+        }
+        return out
+      }
+      if fl == "tag" || fl == "tags" {
+        let q_terms = self.tokenizer.terms(raw_term)
+        for slot = 0; slot < self.docs.length(); slot = slot + 1 {
+          match self.docs[slot] {
+            Some(doc) => {
+              let mut matched = false
+              for tag in doc.tags {
+                if tag.to_lower() == needle {
+                  matched = true
+                  break
+                }
+                for tt in self.tokenizer.terms(tag) {
+                  if q_terms.contains(tt) {
+                    matched = true
+                    break
+                  }
+                }
+                if matched {
+                  break
+                }
+              }
+              if matched {
+                merge_slot_hit(out, slot, 1.5, "tag:\{needle}")
+              }
+            }
+            None => ()
+          }
+        }
+        return out
+      }
+      if fl != "title" && fl != "body" {
+        // Metadata field lookup (matches exact key or lowercased key)
+        for slot = 0; slot < self.docs.length(); slot = slot + 1 {
+          match self.docs[slot] {
+            Some(doc) =>
+              match doc.metadata.get(f) {
+                Some(v) =>
+                  if v.to_lower() == needle {
+                    merge_slot_hit(out, slot, 1.5, "\{f}:\{v}")
+                  }
+                None =>
+                  match doc.metadata.get(fl) {
+                    Some(v) =>
+                      if v.to_lower() == needle {
+                        merge_slot_hit(out, slot, 1.5, "\{fl}:\{v}")
+                      }
+                    None => ()
+                  }
+              }
+            None => ()
+          }
+        }
+        return out
+      }
+    }
+    None => ()
+  }
+
+  let q_terms = self.tokenizer.terms(raw_term)
+  if q_terms.is_empty() {
+    return out
+  }
+  let is_title_only = match field {
+    Some(f) => f.to_lower() == "title"
+    None => false
+  }
+  for term in q_terms {
+    match self.postings.get(term) {
+      None => ()
+      Some(list) => {
+        let df = self.live_df(term)
+        if df == 0 {
+          continue
+        }
+        let idf = self.idf(df)
+        for p in list {
+          match self.docs[p.doc_slot] {
+            None => ()
+            Some(doc) => {
+              if is_title_only && !doc_title_has_term(self.tokenizer, doc, term) {
+                continue
+              }
+              let s = self.score_posting_field(p, idf, field, model)
+              if s > 0.0 {
+                merge_slot_hit(out, p.doc_slot, s, term)
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+  out
+}
+
+///|
+/// Score all live document slots matching an exact phrase or proximity query
+/// with optional field scope (`title` or `body`).
+pub fn InvertedIndex::phrase_slot_scores(
+  self : InvertedIndex,
+  phrase : String,
+  field~ : String? = None,
+  slop~ : Int32 = 0,
+) -> Map[Int32, (Double, Array[String])] {
+  let out : Map[Int32, (Double, Array[String])] = Map([])
+  if self.live_docs == 0 {
+    return out
+  }
+  let toks = self.tokenizer.tokenize(phrase)
+  if toks.is_empty() {
+    return out
+  }
+  let ordered_terms : Array[String] = []
+  let mut last_pos = -1
+  for t in toks {
+    if t.position != last_pos {
+      ordered_terms.push(t.text)
+      last_pos = t.position
+    }
+  }
+  if ordered_terms.is_empty() {
+    return out
+  }
+
+  let term_slot_maps : Array[Map[Int32, Posting]] = []
+  let idfs : Array[Double] = []
+  for term in ordered_terms {
+    match self.postings.get(term) {
+      None => return out
+      Some(list) => {
+        let m : Map[Int32, Posting] = Map([])
+        for p in list {
+          if self.docs[p.doc_slot] is Some(_) {
+            m.set(p.doc_slot, p)
+          }
+        }
+        if m.is_empty() {
+          return out
+        }
+        idfs.push(self.idf(m.length()))
+        term_slot_maps.push(m)
+      }
+    }
+  }
+
+  let fl = match field {
+    Some(f) => f.to_lower()
+    None => ""
+  }
+
+  for slot, first_posting in term_slot_maps[0] {
+    let title_len = self.title_lengths[slot]
+    let body_start = title_len + 10
+    let body_end = body_start + self.body_lengths[slot]
+    let pos_lists : Array[Array[Int32]] = []
+    let postings_for_doc : Array[Posting] = []
+    let mut all_present = true
+
+    for i = 0; i < term_slot_maps.length(); i = i + 1 {
+      let maybe_p = if i == 0 {
+        Some(first_posting)
+      } else {
+        term_slot_maps[i].get(slot)
+      }
+      match maybe_p {
+        None => {
+          all_present = false
+          break
+        }
+        Some(p) => {
+          let filtered : Array[Int32] = []
+          for pos in p.positions {
+            if fl == "title" {
+              if pos < title_len {
+                filtered.push(pos)
+              }
+            } else if fl == "body" {
+              if pos >= body_start && pos < body_end {
+                filtered.push(pos)
+              }
+            } else {
+              filtered.push(pos)
+            }
+          }
+          if filtered.is_empty() {
+            all_present = false
+            break
+          }
+          pos_lists.push(filtered)
+          postings_for_doc.push(p)
+        }
+      }
+    }
+    if all_present && matches_phrase_positions(pos_lists, slop) {
+      let mut score = 0.0
+      for i = 0; i < postings_for_doc.length(); i = i + 1 {
+        score += self.score_posting_field(
+          postings_for_doc[i],
+          idfs[i],
+          field,
+          Bm25,
+        )
+      }
+      if score > 0.0 {
+        out.set(slot, (score * 1.25, ordered_terms.copy()))
+      }
+    }
+  }
+  out
+}
+
+///|
+/// Score all live document slots matching any indexed vocabulary term starting with `prefix`.
+pub fn InvertedIndex::prefix_slot_scores(
+  self : InvertedIndex,
+  prefix : String,
+  field~ : String? = None,
+  model~ : ScoringModel = Bm25,
+) -> Map[Int32, (Double, Array[String])] {
+  let out : Map[Int32, (Double, Array[String])] = Map([])
+  if self.live_docs == 0 {
+    return out
+  }
+  let norm = prefix.trim().to_owned().to_lower()
+  if norm.length() == 0 {
+    return out
+  }
+  let is_title_only = match field {
+    Some(f) => f.to_lower() == "title"
+    None => false
+  }
+  // Support metadata/tag prefix matching too
+  match field {
+    Some(f) => {
+      let fl = f.to_lower()
+      if fl == "id" {
+        for slot = 0; slot < self.docs.length(); slot = slot + 1 {
+          match self.docs[slot] {
+            Some(doc) =>
+              if doc.id.to_lower().has_prefix(norm) {
+                merge_slot_hit(out, slot, 1.5, "id:\{doc.id}")
+              }
+            None => ()
+          }
+        }
+        return out
+      }
+      if fl == "tag" || fl == "tags" {
+        for slot = 0; slot < self.docs.length(); slot = slot + 1 {
+          match self.docs[slot] {
+            Some(doc) =>
+              for tag in doc.tags {
+                if tag.to_lower().has_prefix(norm) {
+                  merge_slot_hit(out, slot, 1.4, "tag:\{tag}")
+                  break
+                }
+              }
+            None => ()
+          }
+        }
+        return out
+      }
+      if fl != "title" && fl != "body" {
+        for slot = 0; slot < self.docs.length(); slot = slot + 1 {
+          match self.docs[slot] {
+            Some(doc) =>
+              match doc.metadata.get(f) {
+                Some(v) =>
+                  if v.to_lower().has_prefix(norm) {
+                    merge_slot_hit(out, slot, 1.4, "\{f}:\{v}")
+                  }
+                None => ()
+              }
+            None => ()
+          }
+        }
+        return out
+      }
+    }
+    None => ()
+  }
+
+  for vocab_term, list in self.postings {
+    if vocab_term.has_prefix(norm) {
+      let df = self.live_df(vocab_term)
+      if df == 0 {
+        continue
+      }
+      let idf = self.idf(df)
+      for p in list {
+        match self.docs[p.doc_slot] {
+          None => ()
+          Some(doc) => {
+            if is_title_only &&
+              !doc_title_has_term(self.tokenizer, doc, vocab_term) {
+              continue
+            }
+            let s = self.score_posting_field(p, idf, field, model)
+            if s > 0.0 {
+              merge_slot_hit(out, p.doc_slot, s, vocab_term)
+            }
+          }
+        }
+      }
+    }
+  }
+  out
+}
+
+///|
+/// Score all live document slots matching fuzzy Damerau-Levenshtein expansions of `raw_term`.
+pub fn InvertedIndex::fuzzy_slot_scores(
+  self : InvertedIndex,
+  raw_term : String,
+  field~ : String? = None,
+  max_edits~ : Int32 = 1,
+) -> Map[Int32, (Double, Array[String])] {
+  let out : Map[Int32, (Double, Array[String])] = Map([])
+  if self.live_docs == 0 {
+    return out
+  }
+  let q_terms = self.tokenizer.terms(raw_term)
+  if q_terms.is_empty() {
+    return out
+  }
+  let is_title_only = match field {
+    Some(f) => f.to_lower() == "title"
+    None => false
+  }
+  for qt in q_terms {
+    for vocab_term, list in self.postings {
+      let allowed = if qt.length() <= 2 { 0 } else { max_edits }
+      match fuzzy_distance_bounded(qt, vocab_term, allowed) {
+        None => ()
+        Some(dist) => {
+          let df = self.live_df(vocab_term)
+          if df == 0 {
+            continue
+          }
+          let idf = self.idf(df)
+          let decay = 1.0 / (1.0 + dist.to_double() * 0.65)
+          for p in list {
+            match self.docs[p.doc_slot] {
+              None => ()
+              Some(doc) => {
+                if is_title_only &&
+                  !doc_title_has_term(self.tokenizer, doc, vocab_term) {
+                  continue
+                }
+                let s = self.score_posting_field(p, idf, field, Bm25) * decay
+                if s > 0.0 {
+                  merge_slot_hit(out, p.doc_slot, s, vocab_term)
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+  out
+}
+
+///|
+/// Convert a slot-score map into sorted, truncated `Array[SearchHit]`.
+pub fn InvertedIndex::hits_from_slot_scores(
+  self : InvertedIndex,
+  scores : Map[Int32, (Double, Array[String])],
+  limit~ : Int32 = 10,
+) -> Array[SearchHit] {
+  let hits : Array[SearchHit] = []
+  for slot, pair in scores {
+    match self.docs[slot] {
+      Some(doc) =>
+        hits.push({ doc_id: doc.id, score: pair.0, matched_terms: pair.1, })
+      None => ()
+    }
+  }
+  sort_and_truncate_hits(hits, limit)
+}

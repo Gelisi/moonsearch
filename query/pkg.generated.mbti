@@ -1,0 +1,89 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "Gelisi/moonsearch/query"
+
+import {
+  "Gelisi/moonsearch/inverted",
+  "moonbitlang/core/debug",
+}
+
+// Values
+pub fn execute_node(@inverted.InvertedIndex, QueryNode, limit? : Int32, model? : @inverted.ScoringModel) -> Array[@inverted.SearchHit]
+
+pub fn execute_query(@inverted.InvertedIndex, String, limit? : Int32, options? : ParseOptions, model? : @inverted.ScoringModel) -> Result[Array[@inverted.SearchHit], ParseError]
+
+pub fn execute_query_lenient(@inverted.InvertedIndex, String, limit? : Int32, options? : ParseOptions, model? : @inverted.ScoringModel) -> Array[@inverted.SearchHit]
+
+pub fn lex_query(String) -> Result[Array[LexToken], ParseError]
+
+pub fn parse_query(String, options? : ParseOptions) -> Result[QueryNode, ParseError]
+
+pub fn parse_query_lenient(String, options? : ParseOptions) -> QueryNode
+
+// Errors
+
+// Types and methods
+#derive(Eq, @debug.Debug)
+pub(all) enum DefaultOperator {
+  And
+  Or
+}
+
+#derive(Eq, @debug.Debug)
+pub struct LexToken {
+  kind : LexTokenKind
+  start : Int32
+  end : Int32
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) enum LexTokenKind {
+  Word(String)
+  Phrase(String)
+  LParen
+  RParen
+  And
+  Or
+  Not
+  Plus
+  Minus
+  Colon
+  Star
+  Tilde
+  Caret
+  Eof
+}
+
+#derive(Eq, @debug.Debug)
+pub struct ParseError {
+  message : String
+  position : Int32
+}
+pub fn ParseError::new(String, Int32) -> Self
+
+#derive(Eq, @debug.Debug)
+pub(all) struct ParseOptions {
+  default_op : DefaultOperator
+  default_fuzzy_edits : Int32
+}
+pub fn ParseOptions::default() -> Self
+pub fn ParseOptions::new(default_op? : DefaultOperator, default_fuzzy_edits? : Int32) -> Self
+
+#derive(Eq, @debug.Debug)
+pub(all) enum QueryNode {
+  Empty
+  MatchAll
+  Term(field~ : String?, text~ : String, boost~ : Double)
+  Phrase(field~ : String?, text~ : String, slop~ : Int32, boost~ : Double)
+  Prefix(field~ : String?, prefix~ : String, boost~ : Double)
+  Fuzzy(field~ : String?, text~ : String, max_edits~ : Int32, boost~ : Double)
+  Boost(QueryNode, Double)
+  Not(QueryNode)
+  And(QueryNode, QueryNode)
+  Or(QueryNode, QueryNode)
+}
+pub fn QueryNode::extract_terms(Self) -> Array[String]
+pub fn QueryNode::to_dsl(Self) -> String
+
+// Type aliases
+
+// Traits

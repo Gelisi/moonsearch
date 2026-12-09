@@ -1,0 +1,4 @@
+import {
+  "Gelisi/moonsearch/tokenizer",
+  "Gelisi/moonsearch/inverted",
+}
