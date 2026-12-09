@@ -1,0 +1,8 @@
+target/
+_build/
+.mooncakes/
+*.wasm
+*.wat
+.DS_Store
+uncovered.log
+FEISHU_REGISTRATION.md
