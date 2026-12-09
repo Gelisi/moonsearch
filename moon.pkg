@@ -5,4 +5,5 @@ import {
   "Gelisi/moonsearch/query",
   "Gelisi/moonsearch/vector",
   "Gelisi/moonsearch/hybrid",
+  "Gelisi/moonsearch/codec",
 }

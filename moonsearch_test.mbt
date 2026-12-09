@@ -69,4 +69,21 @@ test "end-to-end markdown rag chunking and bilingual retrieval" {
     Some(bs) => assert_eq(bs[0], { value: "handbook", count: 2 })
     None => fail("expected parent_doc facet")
   }
+
+  // Binary Base64 snapshot & JSON persistence round-trip
+  let b64 = engine.to_snapshot_base64()
+  match @moonsearch.SearchEngine::from_snapshot_base64(b64) {
+    Ok(restored) => {
+      assert_eq(restored.doc_count(), engine.doc_count())
+      assert_eq(restored.vector_count(), engine.vector_count())
+      assert_eq(restored.search("BM25 RAG precision"), en_hits)
+      assert_eq(restored.search("中英双语 离线"), zh_hits)
+    }
+    Err(_) => fail("snapshot restore failed")
+  }
+
+  let exported = engine.export_json()
+  let engine2 = @moonsearch.SearchEngine::new()
+  assert_eq(engine2.import_json(exported), Ok(2))
+  assert_eq(engine2.search("BM25 RAG precision"), en_hits)
 }

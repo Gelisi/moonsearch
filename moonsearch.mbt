@@ -335,3 +335,126 @@ pub fn SearchEngine::vector_count(self : SearchEngine) -> Int32 {
 pub fn SearchEngine::vocab_size(self : SearchEngine) -> Int32 {
   self.index.vocab_size()
 }
+
+///|
+/// Serialize the entire search engine (live documents, Varint+Delta compressed postings,
+/// dense vector table, and CRC32 trailer) into a compact binary `"MSCH"` snapshot.
+pub fn SearchEngine::to_snapshot_bytes(self : SearchEngine) -> Array[Byte] {
+  @codec.encode_snapshot(self.index, vectors=Some(self.vector_index))
+}
+
+///|
+/// Serialize the search engine snapshot into a Base64 string suitable for browser
+/// LocalStorage, JSON APIs, or text config storage.
+pub fn SearchEngine::to_snapshot_base64(self : SearchEngine) -> String {
+  @codec.encode_base64(self.to_snapshot_bytes())
+}
+
+///|
+/// Restore a `SearchEngine` losslessly from a binary `"MSCH"` snapshot after
+/// verifying its magic header, version, and CRC32 checksum.
+pub fn SearchEngine::from_snapshot_bytes(
+  bytes : Array[Byte],
+  tokenizer_config~ : @tokenizer.TokenizerConfig = @tokenizer.TokenizerConfig::default(),
+  bm25_config~ : @inverted.Bm25Config = @inverted.Bm25Config::default(),
+  chunker_config~ : @chunker.ChunkerConfig = @chunker.ChunkerConfig::default(),
+  vector_dim~ : Int32 = 128,
+  hnsw_config~ : @vector.HnswConfig = @vector.HnswConfig::default(),
+) -> Result[SearchEngine, @codec.CodecError] {
+  let snap = match @codec.decode_snapshot(bytes) {
+    Ok(s) => s
+    Err(e) => return Err(e)
+  }
+  let eff_dim = if !snap.vectors.is_empty() && !snap.vectors[0].1.is_empty() {
+    snap.vectors[0].1.length()
+  } else {
+    vector_dim
+  }
+  let engine = SearchEngine::new(
+    tokenizer_config~,
+    bm25_config~,
+    chunker_config~,
+    vector_dim=eff_dim,
+    hnsw_config~,
+  )
+  let vec_map : Map[String, Array[Double]] = Map([])
+  for pair in snap.vectors {
+    vec_map.set(pair.0, pair.1)
+  }
+  for doc in snap.documents {
+    match vec_map.get(doc.id) {
+      Some(v) =>
+        engine.add_document_with_vector(
+          doc.id,
+          doc.title,
+          doc.body,
+          v,
+          tags=doc.tags,
+          metadata=doc.metadata,
+        )
+      None =>
+        engine.add_document(
+          doc.id,
+          doc.title,
+          doc.body,
+          tags=doc.tags,
+          metadata=doc.metadata,
+        )
+    }
+  }
+  Ok(engine)
+}
+
+///|
+/// Restore a `SearchEngine` from a Base64-encoded `"MSCH"` binary snapshot.
+pub fn SearchEngine::from_snapshot_base64(
+  b64 : String,
+  tokenizer_config~ : @tokenizer.TokenizerConfig = @tokenizer.TokenizerConfig::default(),
+  bm25_config~ : @inverted.Bm25Config = @inverted.Bm25Config::default(),
+  chunker_config~ : @chunker.ChunkerConfig = @chunker.ChunkerConfig::default(),
+  vector_dim~ : Int32 = 128,
+  hnsw_config~ : @vector.HnswConfig = @vector.HnswConfig::default(),
+) -> Result[SearchEngine, @codec.CodecError] {
+  match @codec.decode_base64(b64) {
+    Ok(bytes) =>
+      SearchEngine::from_snapshot_bytes(
+        bytes,
+        tokenizer_config~,
+        bm25_config~,
+        chunker_config~,
+        vector_dim~,
+        hnsw_config~,
+      )
+    Err(e) => Err(e)
+  }
+}
+
+///|
+/// Export all live documents in the engine as an RFC 8259 JSON array.
+pub fn SearchEngine::export_json(self : SearchEngine) -> String {
+  @codec.export_documents_json(self.index.live_documents())
+}
+
+///|
+/// Import a JSON array of documents into the engine (indexing both lexical and vector stores).
+/// Returns the number of imported documents.
+pub fn SearchEngine::import_json(
+  self : SearchEngine,
+  json : String,
+) -> Result[Int32, @codec.CodecError] {
+  match @codec.import_documents_json(json) {
+    Ok(docs) => {
+      for doc in docs {
+        self.add_document(
+          doc.id,
+          doc.title,
+          doc.body,
+          tags=doc.tags,
+          metadata=doc.metadata,
+        )
+      }
+      Ok(docs.length())
+    }
+    Err(e) => Err(e)
+  }
+}

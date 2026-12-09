@@ -1,0 +1,74 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "Gelisi/moonsearch/codec"
+
+import {
+  "Gelisi/moonsearch/inverted",
+  "Gelisi/moonsearch/vector",
+  "moonbitlang/core/debug",
+}
+
+// Values
+pub fn crc32(Array[Byte], start? : Int32, end? : Int32) -> UInt32
+
+pub fn decode_base64(String) -> Result[Array[Byte], CodecError]
+
+pub fn decode_delta_ints(Array[Byte], Int32) -> Result[(Array[Int32], Int32), CodecError]
+
+pub fn decode_f64_le(Array[Byte], Int32) -> Result[(Double, Int32), CodecError]
+
+pub fn decode_snapshot(Array[Byte]) -> Result[SnapshotData, CodecError]
+
+pub fn decode_string(Array[Byte], Int32) -> Result[(String, Int32), CodecError]
+
+pub fn decode_u32_le(Array[Byte], Int32) -> Result[(UInt32, Int32), CodecError]
+
+pub fn decode_varint(Array[Byte], Int32) -> Result[(UInt64, Int32), CodecError]
+
+pub fn encode_base64(Array[Byte]) -> String
+
+pub fn encode_delta_ints(Array[Byte], Array[Int32]) -> Unit
+
+pub fn encode_f64_le(Array[Byte], Double) -> Unit
+
+pub fn encode_snapshot(@inverted.InvertedIndex, vectors? : @vector.HnswIndex?) -> Array[Byte]
+
+pub fn encode_string(Array[Byte], String) -> Unit
+
+pub fn encode_u32_le(Array[Byte], UInt32) -> Unit
+
+pub fn encode_varint(Array[Byte], UInt64) -> Unit
+
+pub fn export_documents_json(Array[@inverted.Document]) -> String
+
+pub fn import_documents_json(String) -> Result[Array[@inverted.Document], CodecError]
+
+pub fn posting_compression_ratio(@inverted.InvertedIndex) -> Double
+
+pub let snapshot_version : Int32
+
+// Errors
+
+// Types and methods
+#derive(Eq, @debug.Debug)
+pub(all) enum CodecError {
+  InvalidMagic
+  UnsupportedVersion(Int32)
+  TruncatedInput
+  ChecksumMismatch(expected~ : UInt32, actual~ : UInt32)
+  MalformedVarint
+  MalformedUtf8
+  MalformedBase64
+  MalformedJson(String)
+}
+
+#derive(Eq, @debug.Debug)
+pub struct SnapshotData {
+  documents : Array[@inverted.Document]
+  vectors : Array[(String, Array[Double])]
+  vocab_count : Int32
+  posting_bytes : Int32
+}
+
+// Type aliases
+
+// Traits
