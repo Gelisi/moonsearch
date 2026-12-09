@@ -238,3 +238,36 @@ test "engine suggest autocomplete and empty-engine safety" {
     None => fail("expected SearchEngine::explain result")
   }
 }
+
+///|
+test "engine bilingual synonym expansion bridges EN/ZH vocabulary gaps while favoring exact matches" {
+  let engine = @moonsearch.SearchEngine::new()
+  engine.add_document(
+    "exact_wasm",
+    "WASM Runtime Guide",
+    "Running compact WASM modules in browser sandboxes.",
+  )
+  engine.add_document(
+    "syn_webasm",
+    "WebAssembly Runtime Guide",
+    "Running compact WebAssembly modules in browser sandboxes.",
+  )
+  engine.add_document(
+    "en_llm",
+    "LLM Context Engineering",
+    "Managing token budgets for LLM applications.",
+  )
+
+  // Querying "wasm" retrieves both docs, with exact match ranked #1
+  let wasm_hits = engine.search_with_synonyms("wasm")
+  assert_eq(wasm_hits.length(), 2)
+  assert_eq(wasm_hits[0].doc_id, "exact_wasm")
+  assert_eq(wasm_hits[1].doc_id, "syn_webasm")
+  assert_true(wasm_hits[0].score > wasm_hits[1].score)
+
+  // Cross-lingual query "大模型" retrieves the English "LLM" document
+  let zh_to_en = engine.search_with_synonyms("大模型")
+  assert_eq(zh_to_en.length(), 1)
+  assert_eq(zh_to_en[0].doc_id, "en_llm")
+}
+

@@ -62,6 +62,7 @@ pub fn InvertedIndex::remove(Self, String) -> Bool
 pub fn InvertedIndex::search(Self, String, limit? : Int32, model? : ScoringModel) -> Array[SearchHit]
 pub fn InvertedIndex::search_fuzzy(Self, String, max_edits? : Int32, limit? : Int32) -> Array[SearchHit]
 pub fn InvertedIndex::search_phrase(Self, String, slop? : Int32, limit? : Int32) -> Array[SearchHit]
+pub fn InvertedIndex::search_with_synonyms(Self, String, @tokenizer.SynonymMap, synonym_weight? : Double, limit? : Int32, model? : ScoringModel) -> Array[SearchHit]
 pub fn InvertedIndex::slot_document(Self, Int32) -> Document?
 pub fn InvertedIndex::slot_to_doc_id(Self, Int32) -> String?
 pub fn InvertedIndex::suggest(Self, String, limit? : Int32) -> Array[String]

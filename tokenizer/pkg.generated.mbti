@@ -19,6 +19,17 @@ pub fn stem_english(String) -> String
 // Errors
 
 // Types and methods
+pub struct SynonymMap {
+  rules : Map[String, Array[String]]
+}
+pub fn SynonymMap::add_group(Self, Array[String]) -> Unit
+pub fn SynonymMap::add_rule(Self, String, Array[String]) -> Unit
+pub fn SynonymMap::default_tech() -> Self
+pub fn SynonymMap::expand_query(Self, String, tokenizer? : Tokenizer, synonym_weight? : Double) -> Array[(String, Double)]
+pub fn SynonymMap::expand_term(Self, String) -> Array[String]
+pub fn SynonymMap::len(Self) -> Int32
+pub fn SynonymMap::new() -> Self
+
 #derive(Eq, @debug.Debug)
 pub struct Token {
   text : String
