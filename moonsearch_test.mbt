@@ -27,4 +27,21 @@ test "end-to-end markdown rag chunking and bilingual retrieval" {
   let phrase_hits = engine.search_phrase("lexical scoring")
   assert_eq(phrase_hits.length(), 1)
   assert_eq(phrase_hits[0].doc_id, "handbook#0")
+
+  // Query DSL integration through SearchEngine facade
+  match
+    engine.search_dsl("parent_doc:handbook AND (中文 OR \"lexical scoring\")") {
+    Ok(dsl_hits) => assert_eq(dsl_hits.length(), 2)
+    Err(_) => fail("expected valid DSL query")
+  }
+  match engine.search_dsl("tag:rag AND -中文") {
+    Ok(dsl_hits) => {
+      assert_eq(dsl_hits.length(), 1)
+      assert_eq(dsl_hits[0].doc_id, "handbook#0")
+    }
+    Err(_) => fail("expected valid DSL query")
+  }
+  let lenient_hits = engine.search_dsl_lenient("(\"unclosed BM25")
+  assert_true(lenient_hits.length() >= 1)
+  assert_eq(lenient_hits[0].doc_id, "handbook#0")
 }

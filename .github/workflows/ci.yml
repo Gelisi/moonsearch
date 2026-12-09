@@ -28,6 +28,9 @@ jobs:
       - name: Run unit & integration tests (WASM target)
         run: moon test --target wasm
 
+      - name: Run unit & integration tests (WASM-GC target)
+        run: moon test --target wasm-gc
+
       - name: Run unit & integration tests (JS target)
         run: moon test --target js
 

@@ -45,15 +45,26 @@ pub struct InvertedIndex {
   mut total_title_len : Int32
   mut total_body_len : Int32
 }
+pub fn InvertedIndex::all_live_slots(Self) -> Array[Int32]
+pub fn InvertedIndex::all_terms(Self) -> Array[String]
 pub fn InvertedIndex::compact(Self) -> Unit
 pub fn InvertedIndex::doc_count(Self) -> Int32
+pub fn InvertedIndex::fuzzy_slot_scores(Self, String, field? : String?, max_edits? : Int32) -> Map[Int32, (Double, Array[String])]
 pub fn InvertedIndex::get_document(Self, String) -> Document?
+pub fn InvertedIndex::hits_from_slot_scores(Self, Map[Int32, (Double, Array[String])], limit? : Int32) -> Array[SearchHit]
+pub fn InvertedIndex::live_documents(Self) -> Array[Document]
 pub fn InvertedIndex::new(tokenizer? : @tokenizer.Tokenizer, bm25? : Bm25Config) -> Self
+pub fn InvertedIndex::phrase_slot_scores(Self, String, field? : String?, slop? : Int32) -> Map[Int32, (Double, Array[String])]
+pub fn InvertedIndex::postings_for(Self, String) -> Array[Posting]
+pub fn InvertedIndex::prefix_slot_scores(Self, String, field? : String?, model? : ScoringModel) -> Map[Int32, (Double, Array[String])]
 pub fn InvertedIndex::remove(Self, String) -> Bool
 pub fn InvertedIndex::search(Self, String, limit? : Int32, model? : ScoringModel) -> Array[SearchHit]
 pub fn InvertedIndex::search_fuzzy(Self, String, max_edits? : Int32, limit? : Int32) -> Array[SearchHit]
 pub fn InvertedIndex::search_phrase(Self, String, slop? : Int32, limit? : Int32) -> Array[SearchHit]
+pub fn InvertedIndex::slot_document(Self, Int32) -> Document?
+pub fn InvertedIndex::slot_to_doc_id(Self, Int32) -> String?
 pub fn InvertedIndex::suggest(Self, String, limit? : Int32) -> Array[String]
+pub fn InvertedIndex::term_slot_scores(Self, String, field? : String?, model? : ScoringModel) -> Map[Int32, (Double, Array[String])]
 pub fn InvertedIndex::upsert(Self, Document) -> Unit
 pub fn InvertedIndex::vocab_size(Self) -> Int32
 
