@@ -48,6 +48,15 @@ fn main {
   let vp_l2 = @vector.VpTree::build(items, metric=L2)
   let vp_cos = @vector.VpTree::build(items, metric=Cosine)
   let sq8_cos = @vector.Sq8Index::build(items, metric=Cosine)
+  let ivf_cos = @vector.IvfIndex::build(
+    items,
+    config=@vector.IvfConfig::new(
+      nlist=8,
+      nprobe=2,
+      max_iters=15,
+      metric=Cosine,
+    ),
+  )
   let hnsw = @vector.HnswIndex::new(
     config=@vector.HnswConfig::new(
       m=12,
@@ -71,6 +80,8 @@ fn main {
   let mut vp_cos_rec = 0.0
   let mut vp_cos_vis = 0
   let mut sq8_rec = 0.0
+  let mut ivf_p2_rec = 0.0
+  let mut ivf_p2_scan = 0
   let mut hnsw_ef16 = 0.0
   let mut hnsw_ef32 = 0.0
   let mut hnsw_ef64 = 0.0
@@ -89,6 +100,9 @@ fn main {
     vp_cos_vis += vis_c
 
     sq8_rec += @vector.recall_at_k(sq8_cos.search(q, k=10), exact_cos)
+    let (ivf_h, ivf_sc) = ivf_cos.search_with_stats(q, k=10, nprobe=2)
+    ivf_p2_rec += @vector.recall_at_k(ivf_h, exact_cos)
+    ivf_p2_scan += ivf_sc
     hnsw_ef16 += @vector.recall_at_k(hnsw.search(q, k=10, ef=16), exact_cos)
     hnsw_ef32 += @vector.recall_at_k(hnsw.search(q, k=10, ef=32), exact_cos)
     hnsw_ef64 += @vector.recall_at_k(hnsw.search(q, k=10, ef=64), exact_cos)
@@ -106,6 +120,9 @@ fn main {
   )
   println(
     "  SQ8 ADC (Cosine)  : Recall@10=\{sq8_rec / pn} | payload_compression=\{sq8_cos.quantizer.compression_ratio()}x",
+  )
+  println(
+    "  IVF-Flat (8c, p=2): Recall@10=\{ivf_p2_rec / pn} | avg_scanned=\{ivf_p2_scan.to_double() / pn}/\{n_vecs}",
   )
   println("  HNSW-lite (ef=16) : Recall@10=\{hnsw_ef16 / pn}")
   println("  HNSW-lite (ef=32) : Recall@10=\{hnsw_ef32 / pn}")
