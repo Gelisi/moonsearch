@@ -1,0 +1,4 @@
+# Mark compiled MoonBit JS/TS build artifacts in demo/ as generated
+# so GitHub Linguist accurately reports MoonBit as the primary language.
+demo/moonsearch_web.js linguist-generated=true
+demo/*.d.ts linguist-generated=true
