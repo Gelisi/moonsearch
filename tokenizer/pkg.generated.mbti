@@ -1,0 +1,55 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "Gelisi/moonsearch/tokenizer"
+
+import {
+  "moonbitlang/core/debug",
+}
+
+// Values
+pub fn is_chinese_stopword(String) -> Bool
+
+pub fn is_cjk_char(Char) -> Bool
+
+pub fn is_english_stopword(String) -> Bool
+
+pub fn is_word_char(Char) -> Bool
+
+pub fn stem_english(String) -> String
+
+// Errors
+
+// Types and methods
+#derive(Eq, @debug.Debug)
+pub struct Token {
+  text : String
+  position : Int32
+  start_offset : Int32
+  end_offset : Int32
+  is_cjk : Bool
+}
+
+pub struct Tokenizer {
+  config : TokenizerConfig
+}
+pub fn Tokenizer::new(config? : TokenizerConfig) -> Self
+pub fn Tokenizer::term_frequencies(Self, String) -> Map[String, Int32]
+pub fn Tokenizer::terms(Self, String) -> Array[String]
+pub fn Tokenizer::tokenize(Self, String) -> Array[Token]
+
+#derive(Eq, @debug.Debug)
+pub(all) struct TokenizerConfig {
+  lowercase : Bool
+  stem_english : Bool
+  remove_stopwords : Bool
+  cjk_bigrams : Bool
+  cjk_unigrams : Bool
+  min_token_len : Int32
+  max_token_len : Int32
+  custom_stopwords : Array[String]
+}
+pub fn TokenizerConfig::default() -> Self
+pub fn TokenizerConfig::exact() -> Self
+
+// Type aliases
+
+// Traits
