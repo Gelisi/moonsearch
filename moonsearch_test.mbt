@@ -229,4 +229,12 @@ test "engine suggest autocomplete and empty-engine safety" {
   empty.add_document("a", "MoonBit MoonSearch", "Mooncakes package registry.")
   let sug = empty.suggest("moon", limit=5)
   assert_true(sug.length() >= 2)
+
+  match empty.explain("a", "moonbit registry") {
+    Some(exp) => {
+      assert_true(exp.total_score > 0.0)
+      assert_true(exp.to_pretty_string().contains("BM25F"))
+    }
+    None => fail("expected SearchEngine::explain result")
+  }
 }

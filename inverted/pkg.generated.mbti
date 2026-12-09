@@ -49,6 +49,7 @@ pub fn InvertedIndex::all_live_slots(Self) -> Array[Int32]
 pub fn InvertedIndex::all_terms(Self) -> Array[String]
 pub fn InvertedIndex::compact(Self) -> Unit
 pub fn InvertedIndex::doc_count(Self) -> Int32
+pub fn InvertedIndex::explain(Self, String, String, model? : ScoringModel) -> ScoreExplanation?
 pub fn InvertedIndex::fuzzy_slot_scores(Self, String, field? : String?, max_edits? : Int32) -> Map[Int32, (Double, Array[String])]
 pub fn InvertedIndex::get_document(Self, String) -> Document?
 pub fn InvertedIndex::hits_from_slot_scores(Self, Map[Int32, (Double, Array[String])], limit? : Int32) -> Array[SearchHit]
@@ -77,6 +78,18 @@ pub struct Posting {
 }
 
 #derive(Eq, @debug.Debug)
+pub(all) struct ScoreExplanation {
+  doc_id : String
+  model : ScoringModel
+  total_score : Double
+  total_live_docs : Int32
+  avg_title_len : Double
+  avg_body_len : Double
+  terms : Array[TermExplanation]
+}
+pub fn ScoreExplanation::to_pretty_string(Self) -> String
+
+#derive(Eq, @debug.Debug)
 pub(all) enum ScoringModel {
   Bm25
   TfIdf
@@ -87,6 +100,20 @@ pub(all) struct SearchHit {
   doc_id : String
   score : Double
   matched_terms : Array[String]
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) struct TermExplanation {
+  term : String
+  doc_freq : Int32
+  idf : Double
+  title_tf : Int32
+  body_tf : Int32
+  title_len : Int32
+  body_len : Int32
+  pseudo_tf : Double
+  query_weight : Double
+  term_score : Double
 }
 
 // Type aliases
