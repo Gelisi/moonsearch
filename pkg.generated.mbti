@@ -6,6 +6,7 @@ import {
   "Gelisi/moonsearch/inverted",
   "Gelisi/moonsearch/query",
   "Gelisi/moonsearch/tokenizer",
+  "Gelisi/moonsearch/vector",
 }
 
 // Values
@@ -16,19 +17,25 @@ import {
 pub struct SearchEngine {
   index : @inverted.InvertedIndex
   chunker_config : @chunker.ChunkerConfig
+  vector_index : @vector.HnswIndex
+  embedder : @vector.HashEmbedder
 }
 pub fn SearchEngine::add_document(Self, String, String, String, tags? : Array[String], metadata? : Map[String, String]) -> Unit
+pub fn SearchEngine::add_document_with_vector(Self, String, String, String, Array[Double], tags? : Array[String], metadata? : Map[String, String]) -> Unit
 pub fn SearchEngine::add_markdown(Self, String, String, tags? : Array[String]) -> Array[@chunker.Chunk]
 pub fn SearchEngine::compact(Self) -> Unit
 pub fn SearchEngine::doc_count(Self) -> Int32
-pub fn SearchEngine::new(tokenizer_config? : @tokenizer.TokenizerConfig, bm25_config? : @inverted.Bm25Config, chunker_config? : @chunker.ChunkerConfig) -> Self
+pub fn SearchEngine::new(tokenizer_config? : @tokenizer.TokenizerConfig, bm25_config? : @inverted.Bm25Config, chunker_config? : @chunker.ChunkerConfig, vector_dim? : Int32, hnsw_config? : @vector.HnswConfig) -> Self
 pub fn SearchEngine::remove(Self, String) -> Bool
 pub fn SearchEngine::search(Self, String, limit? : Int32, model? : @inverted.ScoringModel) -> Array[@inverted.SearchHit]
 pub fn SearchEngine::search_dsl(Self, String, limit? : Int32, options? : @query.ParseOptions, model? : @inverted.ScoringModel) -> Result[Array[@inverted.SearchHit], @query.ParseError]
 pub fn SearchEngine::search_dsl_lenient(Self, String, limit? : Int32, options? : @query.ParseOptions, model? : @inverted.ScoringModel) -> Array[@inverted.SearchHit]
 pub fn SearchEngine::search_fuzzy(Self, String, max_edits? : Int32, limit? : Int32) -> Array[@inverted.SearchHit]
 pub fn SearchEngine::search_phrase(Self, String, slop? : Int32, limit? : Int32) -> Array[@inverted.SearchHit]
+pub fn SearchEngine::search_semantic(Self, String, limit? : Int32, ef? : Int32) -> Array[@vector.VectorHit]
+pub fn SearchEngine::search_vector(Self, Array[Double], limit? : Int32, ef? : Int32) -> Array[@vector.VectorHit]
 pub fn SearchEngine::suggest(Self, String, limit? : Int32) -> Array[String]
+pub fn SearchEngine::vector_count(Self) -> Int32
 pub fn SearchEngine::vocab_size(Self) -> Int32
 
 // Type aliases

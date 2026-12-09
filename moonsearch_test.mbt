@@ -44,4 +44,12 @@ test "end-to-end markdown rag chunking and bilingual retrieval" {
   let lenient_hits = engine.search_dsl_lenient("(\"unclosed BM25")
   assert_true(lenient_hits.length() >= 1)
   assert_eq(lenient_hits[0].doc_id, "handbook#0")
+
+  // Embedded HNSW semantic vector search integration
+  assert_eq(engine.vector_count(), 2)
+  let sem_en = engine.search_semantic("vector embeddings RAG precision", limit=2)
+  assert_eq(sem_en.length(), 2)
+  assert_eq(sem_en[0].id, "handbook#0")
+  let sem_zh = engine.search_semantic("中文双语离线浏览器搜索", limit=2)
+  assert_eq(sem_zh[0].id, "handbook#1")
 }
