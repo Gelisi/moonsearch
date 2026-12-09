@@ -27,6 +27,7 @@ pub fn SearchEngine::add_document_with_vector(Self, String, String, String, Arra
 pub fn SearchEngine::add_markdown(Self, String, String, tags? : Array[String]) -> Array[@chunker.Chunk]
 pub fn SearchEngine::compact(Self) -> Unit
 pub fn SearchEngine::doc_count(Self) -> Int32
+pub fn SearchEngine::explain(Self, String, String, model? : @inverted.ScoringModel) -> @inverted.ScoreExplanation?
 pub fn SearchEngine::export_json(Self) -> String
 pub fn SearchEngine::facets(Self, Array[String], filter? : @hybrid.Filter?) -> Map[String, Array[@hybrid.FacetBucket]]
 pub fn SearchEngine::from_snapshot_base64(String, tokenizer_config? : @tokenizer.TokenizerConfig, bm25_config? : @inverted.Bm25Config, chunker_config? : @chunker.ChunkerConfig, vector_dim? : Int32, hnsw_config? : @vector.HnswConfig) -> Result[Self, @codec.CodecError]

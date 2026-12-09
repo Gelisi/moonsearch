@@ -105,6 +105,17 @@ pub fn SearchEngine::search(
 }
 
 ///|
+/// Explain per-term BM25F or TF-IDF scoring contributions for a single document.
+pub fn SearchEngine::explain(
+  self : SearchEngine,
+  doc_id : String,
+  query : String,
+  model~ : @inverted.ScoringModel = @inverted.ScoringModel::Bm25,
+) -> @inverted.ScoreExplanation? {
+  self.index.explain(doc_id, query, model~)
+}
+
+///|
 /// Exact phrase or proximity search.
 pub fn SearchEngine::search_phrase(
   self : SearchEngine,
