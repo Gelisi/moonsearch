@@ -24,3 +24,7 @@ moon test --target js
 moon run cmd/main --target wasm
 moon run cmd/bench --target wasm
 ```
+
+## License & Third-Party Notices
+
+Licensed under the Apache License, Version 2.0 (see `LICENSE` and `demo/LICENSE`). The prebuilt browser bundle (`demo/moonsearch_web.js`) embeds compiled standard library code from `moonbitlang/core` (Copyright 2026 International Digital Economy Academy, Apache-2.0); complete upstream attributions are provided in `NOTICE` and `demo/NOTICE`.

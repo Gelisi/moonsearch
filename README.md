@@ -109,10 +109,8 @@ let restored = @moonsearch.SearchEngine::from_snapshot_base64(snapshot_b64)
 `demo/index.html` runs 100% client-side in your browser using the compiled MoonBit ES module (`demo/moonsearch_web.js`) — no backend server or external CDN scripts required:
 
 ```bash
-# Optional: rebuild JS ESM bundle directly from MoonBit source
-moon build --target js --release web
-cp _build/js/release/build/web/web.js demo/moonsearch_web.js
-cp _build/js/release/build/web/web.d.ts demo/moonsearch_web.d.ts
+# Optional: rebuild JS ESM bundle directly from MoonBit source (preserving Apache-2.0 & moonbitlang/core notices)
+bash scripts/build_demo.sh
 
 # Serve demo/ locally (required for ES modules)
 python3 -m http.server 8080 --directory demo
@@ -149,6 +147,8 @@ Output recorded directly from `moon run cmd/bench --target wasm` (MoonBit `v1.0.
 
 ---
 
-## License
+## License & Third-Party Notices
 
-Apache-2.0 — see [LICENSE](LICENSE).
+Licensed under the **Apache License, Version 2.0** — full license text in [LICENSE](LICENSE) (also colocated in [demo/LICENSE](demo/LICENSE)).
+
+The prebuilt browser ES module bundle (`demo/moonsearch_web.js`) embeds compiled runtime and standard library code from [`moonbitlang/core`](https://github.com/moonbitlang/core) (Copyright 2026 International Digital Economy Academy, Apache-2.0), including `moonbitlang/core/builtin` `Map`, `StringBuilder`, `Array`, and runtime/math helpers. All required Apache-2.0 Section 4(d) upstream attributions and third-party notices are distributed in [NOTICE](NOTICE) and [demo/NOTICE](demo/NOTICE).
