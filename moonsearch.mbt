@@ -116,6 +116,25 @@ pub fn SearchEngine::explain(
 }
 
 ///|
+/// Bilingual synonym-expanded full-text search (defaults to built-in EN/ZH tech synonyms).
+pub fn SearchEngine::search_with_synonyms(
+  self : SearchEngine,
+  query : String,
+  synonyms~ : @tokenizer.SynonymMap = @tokenizer.SynonymMap::default_tech(),
+  synonym_weight~ : Double = 0.65,
+  limit~ : Int32 = 10,
+  model~ : @inverted.ScoringModel = @inverted.ScoringModel::Bm25,
+) -> Array[@inverted.SearchHit] {
+  self.index.search_with_synonyms(
+    query,
+    synonyms,
+    synonym_weight~,
+    limit~,
+    model~,
+  )
+}
+
+///|
 /// Exact phrase or proximity search.
 pub fn SearchEngine::search_phrase(
   self : SearchEngine,

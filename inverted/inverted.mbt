@@ -1218,3 +1218,52 @@ pub fn InvertedIndex::hits_from_slot_scores(
   }
   sort_and_truncate_hits(hits, limit)
 }
+
+///|
+/// Execute a synonym-expanded ranked search where direct query terms carry weight `1.0`
+/// and expanded bilingual synonyms carry `synonym_weight` (default `0.65`).
+pub fn InvertedIndex::search_with_synonyms(
+  self : InvertedIndex,
+  query : String,
+  synonyms : @tokenizer.SynonymMap,
+  synonym_weight~ : Double = 0.65,
+  limit~ : Int32 = 10,
+  model~ : ScoringModel = Bm25,
+) -> Array[SearchHit] {
+  if self.live_docs == 0 {
+    return []
+  }
+  let weighted_terms = synonyms.expand_query(
+    query,
+    tokenizer=self.tokenizer,
+    synonym_weight~,
+  )
+  if weighted_terms.is_empty() {
+    return []
+  }
+
+  let acc : Map[Int32, (Double, Array[String])] = Map([])
+  for pair in weighted_terms {
+    let (term, w) = pair
+    match self.postings.get(term) {
+      None => ()
+      Some(list) => {
+        let df = self.live_df(term)
+        if df == 0 {
+          continue
+        }
+        let idf = self.idf(df)
+        for p in list {
+          if self.docs[p.doc_slot] is None {
+            continue
+          }
+          let s = self.score_posting(p, idf, model) * w
+          if s > 0.0 {
+            merge_slot_hit(acc, p.doc_slot, s, term)
+          }
+        }
+      }
+    }
+  }
+  self.hits_from_slot_scores(acc, limit~)
+}
