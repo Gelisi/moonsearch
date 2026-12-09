@@ -1,0 +1,41 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "Gelisi/moonsearch/chunker"
+
+import {
+  "moonbitlang/core/debug",
+}
+
+// Values
+pub fn chunk_markdown(String, String, config? : ChunkerConfig) -> Array[Chunk]
+
+pub fn chunk_text(String, String, config? : ChunkerConfig) -> Array[Chunk]
+
+pub fn split_sentences(String) -> Array[(String, Int32, Int32)]
+
+// Errors
+
+// Types and methods
+#derive(Eq, @debug.Debug)
+pub struct Chunk {
+  doc_id : String
+  chunk_index : Int32
+  text : String
+  headings : Array[String]
+  start_offset : Int32
+  end_offset : Int32
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) struct ChunkerConfig {
+  max_chars : Int32
+  overlap_chars : Int32
+  min_chunk_chars : Int32
+  preserve_code_blocks : Bool
+  prepend_headings : Bool
+}
+pub fn ChunkerConfig::default() -> Self
+pub fn ChunkerConfig::new(max_chars? : Int32, overlap_chars? : Int32, min_chunk_chars? : Int32, preserve_code_blocks? : Bool, prepend_headings? : Bool) -> Self
+
+// Type aliases
+
+// Traits
