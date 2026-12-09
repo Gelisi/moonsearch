@@ -344,7 +344,7 @@ fn JsonReader::parse_document(
 pub fn import_documents_json(
   json : String,
 ) -> Result[Array[@inverted.Document], CodecError] {
-  let reader : JsonReader = { chars: json.to_array(), pos: 0 }
+  let reader : JsonReader = { chars: json.to_array(), pos: 0, }
   match reader.expect_char('[') {
     Err(e) => return Err(e)
     Ok(_) => ()

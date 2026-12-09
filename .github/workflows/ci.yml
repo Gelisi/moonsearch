@@ -21,9 +21,8 @@ jobs:
       - name: Verify toolchain version
         run: moon version --all
 
-      - name: Format check & type check
-        run: |
-          moon check --deny-warn
+      - name: Type check (deny warnings)
+        run: moon check --deny-warn
 
       - name: Run unit & integration tests (WASM target)
         run: moon test --target wasm
@@ -34,5 +33,10 @@ jobs:
       - name: Run unit & integration tests (JS target)
         run: moon test --target js
 
-      - name: Build CLI showcase
-        run: moon run cmd/main --target js
+      - name: Run CLI showcase & benchmark suite (JS target)
+        run: |
+          moon run cmd/main --target js
+          moon run cmd/bench --target js
+
+      - name: Build release Web ESM foreign-library bundle
+        run: moon build --target js --release web

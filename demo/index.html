@@ -1,0 +1,759 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>MoonSearch — Pure MoonBit Offline Hybrid Search &amp; RAG Playground</title>
+  <style>
+    :root {
+      --bg: #0b1020;
+      --surface: #121933;
+      --surface-2: #182244;
+      --border: #263462;
+      --text: #eaf0ff;
+      --muted: #98a6cc;
+      --accent: #6ea8fe;
+      --accent-2: #a78bfa;
+      --ok: #34d399;
+      --warn: #fbbf24;
+      --err: #f87171;
+      --mark-bg: rgba(251, 191, 36, 0.28);
+      --mark-fg: #fde68a;
+      --radius: 12px;
+      --font: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: var(--font);
+      background: radial-gradient(circle at top right, #17234a 0%, var(--bg) 55%);
+      color: var(--text);
+      min-height: 100vh;
+      line-height: 1.55;
+    }
+    header {
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 28px 20px 14px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+    }
+    .brand h1 {
+      margin: 0;
+      font-size: 1.55rem;
+      letter-spacing: -0.02em;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .pill {
+      font-size: 0.72rem;
+      font-family: var(--mono);
+      padding: 3px 9px;
+      border-radius: 999px;
+      background: rgba(110, 168, 254, 0.14);
+      border: 1px solid rgba(110, 168, 254, 0.35);
+      color: var(--accent);
+      font-weight: 600;
+    }
+    .brand p {
+      margin: 5px 0 0;
+      color: var(--muted);
+      font-size: 0.92rem;
+    }
+    .telemetry {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .stat {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 7px 12px;
+      font-size: 0.8rem;
+      color: var(--muted);
+    }
+    .stat strong {
+      color: var(--text);
+      font-family: var(--mono);
+      margin-left: 5px;
+    }
+    main {
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 8px 20px 48px;
+      display: grid;
+      grid-template-columns: 270px 1fr;
+      gap: 18px;
+    }
+    @media (max-width: 860px) {
+      main { grid-template-columns: 1fr; }
+    }
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px;
+    }
+    .sidebar {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    .section-title {
+      margin: 0 0 10px;
+      font-size: 0.82rem;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--muted);
+    }
+    .chip-group {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+    .chip {
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text);
+      border-radius: 8px;
+      padding: 5px 10px;
+      font-size: 0.8rem;
+      cursor: pointer;
+      transition: all 0.14s ease;
+    }
+    .chip:hover { border-color: var(--accent); }
+    .chip.active {
+      background: rgba(110, 168, 254, 0.2);
+      border-color: var(--accent);
+      color: #fff;
+    }
+    .chip .cnt {
+      color: var(--muted);
+      font-family: var(--mono);
+      font-size: 0.72rem;
+      margin-left: 4px;
+    }
+    .slider-row {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.82rem;
+      margin-bottom: 4px;
+    }
+    input[type="range"] { width: 100%; accent-color: var(--accent); }
+    .search-box {
+      display: flex;
+      gap: 10px;
+      align-items: center;
+    }
+    .search-input {
+      flex: 1;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px 14px;
+      color: var(--text);
+      font-size: 1rem;
+      outline: none;
+    }
+    .search-input:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px rgba(110, 168, 254, 0.15);
+    }
+    .btn {
+      background: var(--accent);
+      color: #071022;
+      border: none;
+      border-radius: 9px;
+      padding: 10px 14px;
+      font-weight: 600;
+      font-size: 0.86rem;
+      cursor: pointer;
+    }
+    .btn.secondary {
+      background: var(--surface-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+    }
+    .btn.danger {
+      background: rgba(248, 113, 113, 0.16);
+      color: var(--err);
+      border: 1px solid rgba(248, 113, 113, 0.4);
+    }
+    .modes {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 10px;
+    }
+    .samples {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 10px;
+      align-items: center;
+      font-size: 0.78rem;
+      color: var(--muted);
+    }
+    .suggest-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 8px;
+      min-height: 24px;
+      align-items: center;
+    }
+    .meta-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin: 14px 0 10px;
+      font-size: 0.84rem;
+      color: var(--muted);
+    }
+    .error-banner {
+      background: rgba(248, 113, 113, 0.12);
+      border: 1px solid rgba(248, 113, 113, 0.45);
+      color: #fecaca;
+      border-radius: 10px;
+      padding: 10px 14px;
+      margin-bottom: 12px;
+      font-family: var(--mono);
+      font-size: 0.84rem;
+      display: none;
+    }
+    .results {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .hit {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 14px 16px;
+    }
+    .hit-head {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 8px;
+      align-items: baseline;
+    }
+    .hit-title {
+      margin: 0;
+      font-size: 1.02rem;
+      color: #fff;
+    }
+    .hit-id {
+      font-family: var(--mono);
+      font-size: 0.75rem;
+      color: var(--muted);
+      margin-left: 8px;
+    }
+    .badges {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      font-family: var(--mono);
+      font-size: 0.72rem;
+    }
+    .badge {
+      padding: 2px 7px;
+      border-radius: 6px;
+      background: rgba(167, 139, 250, 0.14);
+      border: 1px solid rgba(167, 139, 250, 0.3);
+      color: #ddd6fe;
+    }
+    .badge.ok {
+      background: rgba(52, 211, 153, 0.12);
+      border-color: rgba(52, 211, 153, 0.32);
+      color: #a7f3d0;
+    }
+    .snippet {
+      margin: 8px 0 10px;
+      color: #d6e0f5;
+      font-size: 0.9rem;
+    }
+    .snippet mark {
+      background: var(--mark-bg);
+      color: var(--mark-fg);
+      padding: 0 3px;
+      border-radius: 4px;
+      font-weight: 600;
+    }
+    .tag-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      font-size: 0.74rem;
+      color: var(--muted);
+    }
+    .tag {
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid var(--border);
+      border-radius: 5px;
+      padding: 1px 7px;
+    }
+    details {
+      margin-top: 14px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 12px 16px;
+    }
+    summary {
+      cursor: pointer;
+      font-weight: 600;
+      font-size: 0.9rem;
+      color: var(--accent);
+    }
+    textarea, input.field {
+      width: 100%;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 9px 11px;
+      color: var(--text);
+      font-family: var(--mono);
+      font-size: 0.82rem;
+      margin-top: 6px;
+    }
+    .form-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-top: 8px;
+    }
+    .action-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 10px;
+      align-items: center;
+    }
+    .status-note {
+      font-size: 0.8rem;
+      font-family: var(--mono);
+      color: var(--ok);
+    }
+    .status-note.err { color: var(--err); }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <h1>MoonSearch <span class="pill">Pure MoonBit · Zero Backend</span></h1>
+      <p>Embedded Bilingual EN/ZH Hybrid Search &amp; RAG Engine (BM25F · Query DSL · HNSW Vector · RRF/MMR · MSCH CRC32 Snapshot)</p>
+    </div>
+    <div class="telemetry" id="telemetry"></div>
+  </header>
+
+  <main>
+    <aside class="sidebar">
+      <div class="card">
+        <h3 class="section-title">MMR Diversity Reranking</h3>
+        <div class="slider-row">
+          <span>Lambda (λ)</span>
+          <strong id="mmr-val">0.70 (Active)</strong>
+        </div>
+        <input id="mmr-slider" type="range" min="30" max="100" step="5" value="70" />
+        <p style="margin:6px 0 0;font-size:0.76rem;color:var(--muted);">
+          Lower λ favors chunk diversity; 1.00 disables MMR. Applies to Hybrid modes.
+        </p>
+      </div>
+
+      <div class="card">
+        <h3 class="section-title">Language Facet</h3>
+        <div class="chip-group" id="facet-lang"></div>
+      </div>
+
+      <div class="card">
+        <h3 class="section-title">Tier Facet</h3>
+        <div class="chip-group" id="facet-tier"></div>
+      </div>
+
+      <div class="card">
+        <h3 class="section-title">Top Tags</h3>
+        <div class="chip-group" id="facet-tags"></div>
+      </div>
+    </aside>
+
+    <section>
+      <div class="card">
+        <div class="search-box">
+          <input
+            id="q"
+            class="search-input"
+            type="text"
+            placeholder="Search English or 中文, or try Query DSL (e.g. title:BM25F OR tag:crc32)..."
+            value="BM25F hybrid vector"
+          />
+          <button id="btn-reset" class="btn secondary" title="Reload curated bilingual corpus">Reset Demo</button>
+        </div>
+
+        <div class="modes" id="modes"></div>
+        <div class="suggest-bar" id="suggest-bar"></div>
+
+        <div class="samples">
+          <span>Try:</span>
+          <button class="chip sample-q" data-mode="hybrid_rrf" data-q="BM25F hybrid vector">EN Hybrid RAG</button>
+          <button class="chip sample-q" data-mode="hybrid_rrf" data-q="浏览器 离线 向量 检索">中文混合检索</button>
+          <button class="chip sample-q" data-mode="dsl" data-q="title:BM25F OR (tag:crc32 AND -guide)">Query DSL</button>
+          <button class="chip sample-q" data-mode="fuzzy" data-q="retrival">Typo Fuzzy (retrival)</button>
+          <button class="chip sample-q" data-mode="phrase" data-q="exact phrase">Phrase Match</button>
+          <button class="chip sample-q" data-mode="semantic" data-q="prevent duplicate LLM context chunks">Semantic HNSW</button>
+        </div>
+      </div>
+
+      <div class="meta-bar">
+        <span id="result-meta">Initializing MoonBit engine...</span>
+        <span id="latency-meta" style="font-family:var(--mono);"></span>
+      </div>
+      <div id="error-banner" class="error-banner"></div>
+      <div class="results" id="results"></div>
+
+      <details>
+        <summary>+ Index Custom Markdown (Heading-Aware RAG Chunker)</summary>
+        <div class="form-grid">
+          <input id="md-id" class="field" value="custom-notes" placeholder="Document ID" />
+          <input id="md-tags" class="field" value="custom,rag,moonbit" placeholder="Comma-separated tags" />
+        </div>
+        <textarea id="md-text" rows="5"># Custom Knowledge Base
+
+## Edge Deployment
+MoonSearch compiles directly to compact WebAssembly and JavaScript without any external database server.
+
+## 中文知识库分块
+支持自动识别多级标题并按句子边界进行滑动重叠切分。</textarea>
+        <div class="action-row">
+          <button id="btn-add-md" class="btn">Chunk &amp; Index Markdown</button>
+          <span id="md-status" class="status-note"></span>
+        </div>
+      </details>
+
+      <details>
+        <summary>Binary "MSCH" Snapshot (Varint/Delta + CRC32 + Base64) &amp; JSON Persistence</summary>
+        <p style="margin:8px 0 4px;font-size:0.8rem;color:var(--muted);">
+          Export the live inverted index + HNSW vectors into a CRC32-protected binary Base64 snapshot, tamper a byte to watch CRC32 catch corruption, or restore cleanly.
+        </p>
+        <textarea id="snap-box" rows="4" placeholder="Click 'Export MSCH Snapshot' or 'Export JSON Corpus'..."></textarea>
+        <div class="action-row">
+          <button id="btn-exp-snap" class="btn">Export MSCH Snapshot</button>
+          <button id="btn-imp-snap" class="btn secondary">Import MSCH Snapshot</button>
+          <button id="btn-tamper" class="btn danger">Simulate 1-Bit Corruption</button>
+          <button id="btn-exp-json" class="btn secondary">Export JSON</button>
+          <button id="btn-imp-json" class="btn secondary">Import JSON</button>
+          <span id="snap-status" class="status-note"></span>
+        </div>
+      </details>
+    </section>
+  </main>
+
+  <script type="module">
+    import * as ms from "./moonsearch_web.js";
+
+    const MODES = [
+      ["hybrid_rrf", "Hybrid RRF"],
+      ["hybrid_linear", "Hybrid Linear"],
+      ["hybrid_zscore", "Hybrid Z-Score"],
+      ["bm25", "BM25F"],
+      ["dsl", "Query DSL"],
+      ["semantic", "Vector HNSW"],
+      ["fuzzy", "Fuzzy"],
+      ["phrase", "Phrase"],
+    ];
+
+    let activeMode = "hybrid_rrf";
+    let langFilter = "all";
+    let tierFilter = "all";
+
+    const elQ = document.getElementById("q");
+    const elModes = document.getElementById("modes");
+    const elResults = document.getElementById("results");
+    const elMeta = document.getElementById("result-meta");
+    const elLat = document.getElementById("latency-meta");
+    const elErr = document.getElementById("error-banner");
+    const elTel = document.getElementById("telemetry");
+    const elSuggest = document.getElementById("suggest-bar");
+    const elMmr = document.getElementById("mmr-slider");
+    const elMmrVal = document.getElementById("mmr-val");
+
+    function escHtml(s) {
+      return s
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    function renderHighlightedSnippet(raw) {
+      return escHtml(raw)
+        .replace(/&lt;mark&gt;/g, "<mark>")
+        .replace(/&lt;\/mark&gt;/g, "</mark>");
+    }
+
+    function renderTelemetry(statsObj) {
+      const s = statsObj || JSON.parse(ms.ms_stats_json());
+      elTel.innerHTML = `
+        <div class="stat">Docs<strong>${s.doc_count}</strong></div>
+        <div class="stat">Vectors<strong>${s.vector_count}</strong></div>
+        <div class="stat">Vocab<strong>${s.vocab_size}</strong></div>
+        <div class="stat">Posting Compression<strong>${Number(s.posting_compression_ratio).toFixed(2)}x</strong></div>
+        <div class="stat">MSCH Snapshot<strong>${(s.snapshot_bytes / 1024).toFixed(1)} KB</strong></div>
+      `;
+    }
+
+    function renderModes() {
+      elModes.innerHTML = "";
+      for (const [id, label] of MODES) {
+        const b = document.createElement("button");
+        b.className = "chip" + (id === activeMode ? " active" : "");
+        b.textContent = label;
+        b.onclick = () => {
+          activeMode = id;
+          renderModes();
+          runSearch();
+        };
+        elModes.appendChild(b);
+      }
+    }
+
+    function renderFacets() {
+      const data = JSON.parse(ms.ms_facets_json("", ""));
+      const renderGroup = (elId, buckets, activeVal, onSelect) => {
+        const host = document.getElementById(elId);
+        host.innerHTML = "";
+        const allBtn = document.createElement("button");
+        allBtn.className = "chip" + (activeVal === "all" ? " active" : "");
+        allBtn.textContent = "all";
+        allBtn.onclick = () => onSelect("all");
+        host.appendChild(allBtn);
+        for (const b of buckets) {
+          const btn = document.createElement("button");
+          btn.className = "chip" + (activeVal === b.value ? " active" : "");
+          btn.innerHTML = `${escHtml(b.value)}<span class="cnt">${b.count}</span>`;
+          btn.onclick = () => onSelect(b.value);
+          host.appendChild(btn);
+        }
+      };
+
+      renderGroup("facet-lang", data.lang || [], langFilter, (v) => {
+        langFilter = v;
+        renderFacets();
+        runSearch();
+      });
+      renderGroup("facet-tier", data.tier || [], tierFilter, (v) => {
+        tierFilter = v;
+        renderFacets();
+        runSearch();
+      });
+
+      const tagHost = document.getElementById("facet-tags");
+      tagHost.innerHTML = "";
+      for (const b of (data.tags || []).slice(0, 12)) {
+        const btn = document.createElement("button");
+        btn.className = "chip";
+        btn.innerHTML = `#${escHtml(b.value)}<span class="cnt">${b.count}</span>`;
+        btn.onclick = () => {
+          activeMode = "dsl";
+          elQ.value = `tag:${b.value}`;
+          renderModes();
+          runSearch();
+        };
+        tagHost.appendChild(btn);
+      }
+    }
+
+    function renderSuggestions(query) {
+      const parts = query.trim().split(/\s+/);
+      const last = parts[parts.length - 1] || "";
+      if (last.length < 2 || /[:()"~^*]/.test(last)) {
+        elSuggest.innerHTML = "";
+        return;
+      }
+      const list = JSON.parse(ms.ms_suggest_json(last, 6));
+      if (!list.length) {
+        elSuggest.innerHTML = "";
+        return;
+      }
+      elSuggest.innerHTML = `<span style="font-size:0.76rem;color:var(--muted);">Autocomplete:</span>`;
+      for (const term of list) {
+        const btn = document.createElement("button");
+        btn.className = "chip";
+        btn.style.padding = "2px 8px";
+        btn.style.fontSize = "0.75rem";
+        btn.textContent = term;
+        btn.onclick = () => {
+          parts[parts.length - 1] = term;
+          elQ.value = parts.join(" ");
+          runSearch();
+        };
+        elSuggest.appendChild(btn);
+      }
+    }
+
+    function runSearch() {
+      const query = elQ.value;
+      const mmrX100 = Number(elMmr.value);
+      const t0 = performance.now();
+      const raw = ms.ms_search_json(
+        query,
+        activeMode,
+        10,
+        langFilter === "all" ? "" : langFilter,
+        tierFilter === "all" ? "" : tierFilter,
+        mmrX100
+      );
+      const elapsed = performance.now() - t0;
+      const res = JSON.parse(raw);
+
+      renderSuggestions(query);
+
+      if (res.error) {
+        elErr.style.display = "block";
+        elErr.textContent = "Query DSL Syntax Error: " + res.error;
+      } else {
+        elErr.style.display = "none";
+      }
+
+      elMeta.textContent = `${res.hits.length} results · mode=${res.mode}`;
+      elLat.textContent = `${elapsed.toFixed(2)} ms (client-side MoonBit)`;
+
+      if (!res.hits.length) {
+        elResults.innerHTML = `<div class="card" style="color:var(--muted);text-align:center;">No matching documents. Try switching modes or clearing filters.</div>`;
+        return;
+      }
+
+      elResults.innerHTML = res.hits
+        .map((h) => {
+          const rankBadges = [];
+          rankBadges.push(`<span class="badge ok">score ${Number(h.score).toFixed(4)}</span>`);
+          if (h.lexical_rank > 0) rankBadges.push(`<span class="badge">BM25F #${h.lexical_rank}</span>`);
+          if (h.vector_rank > 0) rankBadges.push(`<span class="badge">HNSW #${h.vector_rank}</span>`);
+          const tags = (h.tags || [])
+            .map((t) => `<span class="tag">#${escHtml(t)}</span>`)
+            .join("");
+          const metaPill = [h.lang, h.tier].filter(Boolean).map((m) => `<span class="tag">${escHtml(m)}</span>`).join("");
+          return `
+            <article class="hit">
+              <div class="hit-head">
+                <h3 class="hit-title">${escHtml(h.title)}<span class="hit-id">${escHtml(h.doc_id)}</span></h3>
+                <div class="badges">${rankBadges.join("")}</div>
+              </div>
+              <p class="snippet">${renderHighlightedSnippet(h.snippet || "")}</p>
+              <div class="tag-row">${metaPill}${tags}</div>
+            </article>
+          `;
+        })
+        .join("");
+    }
+
+    elQ.addEventListener("input", runSearch);
+    elMmr.addEventListener("input", () => {
+      const v = Number(elMmr.value);
+      elMmrVal.textContent = v >= 100 ? "1.00 (Off)" : `${(v / 100).toFixed(2)} (Active)`;
+      runSearch();
+    });
+
+    document.querySelectorAll(".sample-q").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        activeMode = btn.dataset.mode;
+        elQ.value = btn.dataset.q;
+        langFilter = "all";
+        tierFilter = "all";
+        renderModes();
+        renderFacets();
+        runSearch();
+      });
+    });
+
+    document.getElementById("btn-reset").onclick = () => {
+      const s = JSON.parse(ms.ms_init_demo());
+      langFilter = "all";
+      tierFilter = "all";
+      renderTelemetry(s);
+      renderFacets();
+      runSearch();
+    };
+
+    document.getElementById("btn-add-md").onclick = () => {
+      const id = document.getElementById("md-id").value.trim() || "note";
+      const tags = document.getElementById("md-tags").value;
+      const md = document.getElementById("md-text").value;
+      const res = JSON.parse(ms.ms_add_markdown(id, md, tags));
+      document.getElementById("md-status").textContent = `Indexed ${res.chunks} Markdown chunks!`;
+      renderTelemetry(res.stats);
+      renderFacets();
+      runSearch();
+    };
+
+    const snapBox = document.getElementById("snap-box");
+    const snapStatus = document.getElementById("snap-status");
+    const setSnapStatus = (msg, isErr = false) => {
+      snapStatus.textContent = msg;
+      snapStatus.className = "status-note" + (isErr ? " err" : "");
+    };
+
+    document.getElementById("btn-exp-snap").onclick = () => {
+      const b64 = ms.ms_export_snapshot_b64();
+      snapBox.value = b64;
+      setSnapStatus(`Exported MSCH Base64 snapshot (${b64.length} chars)`);
+    };
+
+    document.getElementById("btn-imp-snap").onclick = () => {
+      const res = JSON.parse(ms.ms_import_snapshot_b64(snapBox.value.trim()));
+      if (res.ok) {
+        setSnapStatus(`CRC32 verified! Restored ${res.stats.doc_count} docs & ${res.stats.vector_count} vectors.`);
+        renderTelemetry(res.stats);
+        renderFacets();
+        runSearch();
+      } else {
+        setSnapStatus(`Rejected: ${res.error}`, true);
+      }
+    };
+
+    document.getElementById("btn-tamper").onclick = () => {
+      let s = snapBox.value.trim();
+      if (s.length < 20) {
+        s = ms.ms_export_snapshot_b64();
+      }
+      const mid = Math.floor(s.length / 2);
+      const flippedChar = s[mid] === "A" ? "B" : "A";
+      snapBox.value = s.slice(0, mid) + flippedChar + s.slice(mid + 1);
+      const res = JSON.parse(ms.ms_import_snapshot_b64(snapBox.value));
+      setSnapStatus(res.ok ? "Unexpectedly accepted" : `Tamper caught -> ${res.error}`, !res.ok);
+    };
+
+    document.getElementById("btn-exp-json").onclick = () => {
+      const j = ms.ms_export_corpus_json();
+      snapBox.value = j;
+      setSnapStatus(`Exported JSON corpus (${j.length} chars)`);
+    };
+
+    document.getElementById("btn-imp-json").onclick = () => {
+      const res = JSON.parse(ms.ms_import_corpus_json(snapBox.value.trim()));
+      if (res.ok) {
+        setSnapStatus(`Imported ${res.imported} JSON documents.`);
+        renderTelemetry(res.stats);
+        renderFacets();
+        runSearch();
+      } else {
+        setSnapStatus(`JSON import failed: ${res.error}`, true);
+      }
+    };
+
+    // Boot engine
+    const initStats = JSON.parse(ms.ms_init_demo());
+    renderTelemetry(initStats);
+    renderModes();
+    renderFacets();
+    runSearch();
+  </script>
+</body>
+</html>

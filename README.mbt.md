@@ -1,16 +1,26 @@
 # Gelisi/moonsearch
 
-Pure MoonBit zero-dependency embedded hybrid search & RAG retrieval engine.
+Pure MoonBit, zero-dependency embedded hybrid search & RAG retrieval engine targeting `wasm`, `wasm-gc`, and `js`.
 
-## Features
+## Subpackages
 
-- **Bilingual CJK + English Tokenizer (`Gelisi/moonsearch/tokenizer`)**: Unicode normalization, English Porter-style stemming, configurable EN/ZH stopword filtering, CJK unigram + sliding bigram indexing, and character-offset tracking.
-- **RAG Document Chunker (`Gelisi/moonsearch/chunker`)**: Markdown heading-hierarchy chunker (preserving fenced code blocks and breadcrumb headings) plus recursive EN/ZH sentence-boundary chunking with overlap.
-- **Positional Inverted Index (`Gelisi/moonsearch/inverted`)**: Okapi BM25, multi-field weighted BM25F, TF-IDF cosine, exact phrase & proximity search, bounded Damerau-Levenshtein fuzzy search, prefix autocomplete, soft delete, and index compaction.
+- **`Gelisi/moonsearch`** — Unified `SearchEngine` facade combining full-text, Query DSL, vector search, hybrid fusion, MMR diversity reranking, facets, highlighting, and snapshot persistence.
+- **`Gelisi/moonsearch/tokenizer`** — Bilingual CJK + English analyzer with Porter stemming, EN/ZH stopwords, CJK unigrams + bigrams, and character offsets.
+- **`Gelisi/moonsearch/chunker`** — Markdown heading-hierarchy chunker (code-block safe) and EN/ZH sentence-boundary chunker with overlap.
+- **`Gelisi/moonsearch/inverted`** — Positional multi-field BM25F / TF-IDF inverted index with phrase/proximity search, bounded Damerau-Levenshtein fuzzy matching, prefix autocomplete, soft delete, and compaction.
+- **`Gelisi/moonsearch/query`** — Lexer, recursive-descent parser (`NOT` > `AND` > `OR`, field selectors, wildcards, phrase slop, fuzzy, boosts), AST formatter, and strict/lenient evaluator.
+- **`Gelisi/moonsearch/vector`** — Cosine/Dot/L2/L1 metrics, SQ8 scalar quantization (8x payload compression + ADC), exact VP-Tree, HNSW-lite graph ANN, and deterministic bilingual `HashEmbedder`.
+- **`Gelisi/moonsearch/hybrid`** — RRF / Linear / Z-Score fusion, NDCG@K, Maximal Marginal Relevance (MMR), metadata `Filter` DSL, faceted counts, and overlapping-span-safe `<mark>` snippet highlighting.
+- **`Gelisi/moonsearch/codec`** — LEB128 varint + Delta posting compression, versioned `"MSCH"` binary snapshots with IEEE 802.3 CRC32 verification, RFC 4648 Base64, and RFC 8259 JSON export/import.
+- **`Gelisi/moonsearch/web`** — `foreign_library` JS ESM bindings powering the zero-backend offline browser playground (`demo/index.html`).
 
-## Usage
+## Commands
 
 ```bash
-moon test
-moon run cmd/main
+moon check --deny-warn
+moon test --target wasm
+moon test --target wasm-gc
+moon test --target js
+moon run cmd/main --target wasm
+moon run cmd/bench --target wasm
 ```

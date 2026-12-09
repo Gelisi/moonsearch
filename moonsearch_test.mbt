@@ -47,10 +47,16 @@ test "end-to-end markdown rag chunking and bilingual retrieval" {
 
   // Embedded HNSW semantic vector search integration
   assert_eq(engine.vector_count(), 2)
-  let sem_en = engine.search_semantic("vector embeddings RAG precision", limit=2)
+  let sem_en = engine.search_semantic(
+    "vector embeddings RAG precision",
+    limit=2,
+  )
   assert_eq(sem_en.length(), 2)
   assert_eq(sem_en[0].id, "handbook#0")
-  let sem_zh = engine.search_semantic("中文双语离线浏览器搜索", limit=2)
+  let sem_zh = engine.search_semantic(
+    "中文双语离线浏览器搜索",
+    limit=2,
+  )
   assert_eq(sem_zh[0].id, "handbook#1")
 
   // Hybrid RRF + MMR + Metadata Filter + Highlighting end-to-end integration
@@ -66,7 +72,7 @@ test "end-to-end markdown rag chunking and bilingual retrieval" {
 
   let facets = engine.facets(["parent_doc", "tags"])
   match facets.get("parent_doc") {
-    Some(bs) => assert_eq(bs[0], { value: "handbook", count: 2 })
+    Some(bs) => assert_eq(bs[0], { value: "handbook", count: 2, })
     None => fail("expected parent_doc facet")
   }
 
@@ -86,4 +92,141 @@ test "end-to-end markdown rag chunking and bilingual retrieval" {
   let engine2 = @moonsearch.SearchEngine::new()
   assert_eq(engine2.import_json(exported), Ok(2))
   assert_eq(engine2.search("BM25 RAG precision"), en_hits)
+}
+
+///|
+test "engine external custom embeddings integrate with hybrid fusion and snapshot persistence" {
+  let engine = @moonsearch.SearchEngine::new(vector_dim=4)
+  engine.add_document_with_vector(
+    "v1",
+    "Alpha Guide",
+    "General notes on systems.",
+    [1.0, 0.0, 0.0, 0.0],
+    tags=["sys"],
+  )
+  engine.add_document_with_vector(
+    "v2",
+    "Beta Guide",
+    "General notes on databases.",
+    [0.0, 1.0, 0.0, 0.0],
+    tags=["db"],
+  )
+
+  let v_hits = engine.search_vector([0.95, 0.05, 0.0, 0.0], limit=2)
+  assert_eq(v_hits[0].id, "v1")
+
+  let hyb = engine.search_hybrid(
+    "databases",
+    query_vector=Some([0.0, 1.0, 0.0, 0.0]),
+    strategy=@hybrid.FusionStrategy::Linear(
+      lexical_weight=0.5,
+      vector_weight=0.5,
+    ),
+  )
+  assert_eq(hyb[0].doc_id, "v2")
+
+  // Snapshot preserves exact 4D custom vectors
+  let snap = engine.to_snapshot_bytes()
+  match @moonsearch.SearchEngine::from_snapshot_bytes(snap) {
+    Ok(reloaded) => {
+      let v_hits2 = reloaded.search_vector([0.95, 0.05, 0.0, 0.0], limit=2)
+      assert_eq(v_hits2[0].id, "v1")
+    }
+    Err(_) => fail("custom vector snapshot restore failed")
+  }
+}
+
+///|
+test "engine soft delete, compaction, and snapshot exclusion of tombstones" {
+  let engine = @moonsearch.SearchEngine::new()
+  engine.add_document(
+    "d1", "MoonBit Core", "Fast static language compiling to WASM.",
+  )
+  engine.add_document(
+    "d2", "Deprecated Draft", "Old draft scheduled for deletion.",
+  )
+  engine.add_document(
+    "d3", "Hybrid Search", "Combining BM25F with HNSW vectors.",
+  )
+  assert_eq(engine.doc_count(), 3)
+  assert_eq(engine.vector_count(), 3)
+
+  assert_true(engine.remove("d2"))
+  assert_false(engine.remove("d2"))
+  assert_eq(engine.doc_count(), 2)
+  assert_eq(engine.vector_count(), 2)
+
+  engine.compact()
+  assert_eq(engine.doc_count(), 2)
+  assert_eq(engine.search("Deprecated").length(), 0)
+  assert_eq(engine.search_semantic("Deprecated").length(), 2)
+  for vh in engine.search_semantic("Deprecated") {
+    assert_true(vh.id != "d2")
+  }
+
+  // Snapshot contains only the 2 live documents
+  match
+    @moonsearch.SearchEngine::from_snapshot_bytes(engine.to_snapshot_bytes()) {
+    Ok(restored) => assert_eq(restored.doc_count(), 2)
+    Err(_) => fail("snapshot restore failed")
+  }
+}
+
+///|
+test "engine hybrid search supports ZScore strategy, metadata range filter, and no-highlight mode" {
+  let engine = @moonsearch.SearchEngine::new()
+  let m1 : Map[String, String] = Map([])
+  m1.set("year", "2026")
+  let m2 : Map[String, String] = Map([])
+  m2.set("year", "2020")
+  engine.add_document(
+    "new",
+    "MoonBit Search",
+    "Modern WASM hybrid search engine.",
+    metadata=m1,
+  )
+  engine.add_document(
+    "old",
+    "Old Search",
+    "Legacy search engine notes.",
+    metadata=m2,
+  )
+
+  let hits = engine.search_hybrid(
+    "search engine",
+    strategy=@hybrid.FusionStrategy::ZScore(
+      lexical_weight=0.6,
+      vector_weight=0.4,
+    ),
+    filter=Some(@hybrid.Filter::Range(key="year", min=Some(2024.0), max=None)),
+    highlight=false,
+  )
+  assert_eq(hits.length(), 1)
+  assert_eq(hits[0].doc_id, "new")
+  assert_eq(hits[0].snippet, "")
+}
+
+///|
+test "engine handles invalid snapshot bytes and base64 errors cleanly" {
+  assert_true(
+    @moonsearch.SearchEngine::from_snapshot_base64("not!valid!b64!")
+    is Err(MalformedBase64),
+  )
+  assert_true(
+    @moonsearch.SearchEngine::from_snapshot_bytes([b'\x00', b'\x01'])
+    is Err(TruncatedInput),
+  )
+}
+
+///|
+test "engine suggest autocomplete and empty-engine safety" {
+  let empty = @moonsearch.SearchEngine::new()
+  assert_eq(empty.search("moonbit"), [])
+  assert_eq(empty.search_hybrid("moonbit"), [])
+  assert_eq(empty.search_semantic("moonbit"), [])
+  assert_eq(empty.suggest("moon"), [])
+
+  empty.add_document("a", "MoonBit MoonSearch", "Mooncakes package registry.")
+  let sug = empty.suggest("moon", limit=5)
+  assert_true(sug.length() >= 2)
 }

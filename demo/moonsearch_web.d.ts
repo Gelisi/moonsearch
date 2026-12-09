@@ -1,0 +1,41 @@
+import type * as MoonBit from "./moonbit.d.ts";
+
+export function ms_import_corpus_json(json: MoonBit.String): MoonBit.String;
+
+export function ms_export_corpus_json(): MoonBit.String;
+
+export function ms_import_snapshot_b64(b64: MoonBit.String): MoonBit.String;
+
+export function ms_export_snapshot_b64(): MoonBit.String;
+
+export function ms_facets_json(lang_filter: MoonBit.String,
+                               tier_filter: MoonBit.String): MoonBit.String;
+
+export function ms_suggest_json(prefix: MoonBit.String,
+                                limit: MoonBit.Int): MoonBit.String;
+
+export function ms_search_json(query: MoonBit.String,
+                               mode: MoonBit.String,
+                               limit: MoonBit.Int,
+                               lang_filter: MoonBit.String,
+                               tier_filter: MoonBit.String,
+                               mmr_lambda_x100: MoonBit.Int): MoonBit.String;
+
+export function ms_remove_document(id: MoonBit.String): MoonBit.String;
+
+export function ms_add_markdown(doc_id: MoonBit.String,
+                                markdown: MoonBit.String,
+                                tags_csv: MoonBit.String): MoonBit.String;
+
+export function ms_add_document(id: MoonBit.String,
+                                title: MoonBit.String,
+                                body: MoonBit.String,
+                                tags_csv: MoonBit.String,
+                                lang: MoonBit.String,
+                                tier: MoonBit.String): MoonBit.String;
+
+export function ms_init_demo(): MoonBit.String;
+
+export function ms_reset(): MoonBit.String;
+
+export function ms_stats_json(): MoonBit.String;

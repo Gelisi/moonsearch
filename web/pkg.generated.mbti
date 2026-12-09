@@ -1,0 +1,37 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "Gelisi/moonsearch/web"
+
+// Values
+pub fn ms_add_document(String, String, String, String, String, String) -> String
+
+pub fn ms_add_markdown(String, String, String) -> String
+
+pub fn ms_export_corpus_json() -> String
+
+pub fn ms_export_snapshot_b64() -> String
+
+pub fn ms_facets_json(String, String) -> String
+
+pub fn ms_import_corpus_json(String) -> String
+
+pub fn ms_import_snapshot_b64(String) -> String
+
+pub fn ms_init_demo() -> String
+
+pub fn ms_remove_document(String) -> String
+
+pub fn ms_reset() -> String
+
+pub fn ms_search_json(String, String, Int32, String, String, Int32) -> String
+
+pub fn ms_stats_json() -> String
+
+pub fn ms_suggest_json(String, Int32) -> String
+
+// Errors
+
+// Types and methods
+
+// Type aliases
+
+// Traits

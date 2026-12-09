@@ -5,7 +5,7 @@ pub(all) enum CodecError {
   InvalidMagic
   UnsupportedVersion(Int32)
   TruncatedInput
-  ChecksumMismatch(expected~ : UInt, actual~ : UInt)
+  ChecksumMismatch(expected~ : UInt32, actual~ : UInt32)
   MalformedVarint
   MalformedUtf8
   MalformedBase64
@@ -234,7 +234,7 @@ pub fn decode_f64_le(
 
 ///|
 /// Encode an unsigned 32-bit integer in little-endian byte order.
-pub fn encode_u32_le(buf : Array[Byte], value : UInt) -> Unit {
+pub fn encode_u32_le(buf : Array[Byte], value : UInt32) -> Unit {
   buf.push((value & 0xFFU).reinterpret_as_int().to_byte())
   buf.push(((value >> 8) & 0xFFU).reinterpret_as_int().to_byte())
   buf.push(((value >> 16) & 0xFFU).reinterpret_as_int().to_byte())
@@ -246,7 +246,7 @@ pub fn encode_u32_le(buf : Array[Byte], value : UInt) -> Unit {
 pub fn decode_u32_le(
   bytes : Array[Byte],
   offset : Int32,
-) -> Result[(UInt, Int32), CodecError] {
+) -> Result[(UInt32, Int32), CodecError] {
   if offset + 4 > bytes.length() {
     return Err(TruncatedInput)
   }
@@ -264,10 +264,10 @@ pub fn crc32(
   bytes : Array[Byte],
   start~ : Int32 = 0,
   end~ : Int32 = -1,
-) -> UInt {
+) -> UInt32 {
   let hi = if end < 0 || end > bytes.length() { bytes.length() } else { end }
   let lo = if start < 0 { 0 } else { start }
-  let mut crc : UInt = 0xFFFFFFFFU
+  let mut crc : UInt32 = 0xFFFFFFFFU
   for i = lo; i < hi; i = i + 1 {
     let b = bytes[i].to_int().reinterpret_as_uint()
     crc = crc ^ b
@@ -284,8 +284,7 @@ pub fn crc32(
 }
 
 ///|
-let b64_alphabet : Array[Char] = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/"
-  .to_array()
+let b64_alphabet : Array[Char] = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/".to_array()
 
 ///|
 /// Encode arbitrary binary bytes into standard RFC 4648 Base64 string.
