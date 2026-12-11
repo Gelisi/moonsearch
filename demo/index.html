@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>MoonSearch v0.2.0 — Pure MoonBit Offline Hybrid Search &amp; RAG Playground</title>
+  <title>MoonSearch v0.3.0 — Pure MoonBit Offline Hybrid Search &amp; RAG Playground</title>
   <style>
     :root {
       --bg: #0b1020;
@@ -427,10 +427,10 @@
     <div class="brand">
       <h1>
         MoonSearch
-        <span class="pill ver">v0.2.0</span>
+        <span class="pill ver">v0.3.0</span>
         <span class="pill">Pure MoonBit · Zero Backend</span>
       </h1>
-      <p>Embedded EN/ZH Hybrid Search &amp; RAG Engine (BM25F · Explain · Range DSL · Synonyms · HNSW/IVF/VP-Tree · RAG Context · MSCH v2 SQ8)</p>
+      <p>Embedded EN/ZH Hybrid Search &amp; RAG Engine (BM25F/BM25+ · Explain · PrefixTrie · Range DSL · Synonyms · HNSW/IVF/VP-Tree · RAG Context · MSCH v2 SQ8)</p>
     </div>
     <div class="telemetry" id="telemetry"></div>
   </header>
@@ -558,7 +558,7 @@ MoonSearch compiles directly to compact WebAssembly and JavaScript without any e
   </main>
 
   <footer style="max-width:1180px;margin:24px auto 32px;padding:14px 20px;border-top:1px solid var(--border);font-size:0.78rem;color:var(--muted);display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px;">
-    <span>Gelisi/moonsearch v0.2.0 &copy; 2026 Gelisi &middot; Licensed under <a href="./LICENSE" style="color:var(--accent);">Apache-2.0</a> &middot; <a href="https://github.com/Gelisi/moonsearch" target="_blank" rel="noopener" style="color:var(--accent);">GitHub</a></span>
+    <span>Gelisi/moonsearch v0.3.0 &copy; 2026 Gelisi &middot; Licensed under <a href="./LICENSE" style="color:var(--accent);">Apache-2.0</a> &middot; <a href="https://github.com/Gelisi/moonsearch" target="_blank" rel="noopener" style="color:var(--accent);">GitHub</a></span>
     <span>Browser bundle embeds <a href="https://github.com/moonbitlang/core" target="_blank" rel="noopener" style="color:var(--accent);">moonbitlang/core</a> (Copyright International Digital Economy Academy, Apache-2.0) &middot; See <a href="./NOTICE" style="color:var(--accent);">NOTICE</a></span>
   </footer>
 
@@ -571,6 +571,7 @@ MoonSearch compiles directly to compact WebAssembly and JavaScript without any e
       ["hybrid_linear", "Hybrid Linear"],
       ["hybrid_zscore", "Hybrid Z-Score"],
       ["bm25", "BM25F"],
+      ["bm25plus", "BM25+"],
       ["synonyms", "BM25F + Synonyms"],
       ["dsl", "Query DSL"],
       ["semantic", "Vector HNSW"],
@@ -846,7 +847,8 @@ MoonSearch compiles directly to compact WebAssembly and JavaScript without any e
             btn.textContent = "Explain BM25F";
             return;
           }
-          const exp = JSON.parse(ms.ms_explain_json(btn.dataset.doc, elQ.value, "bm25"));
+          const explainModel = activeMode === "bm25plus" ? "bm25plus" : "bm25";
+          const exp = JSON.parse(ms.ms_explain_json(btn.dataset.doc, elQ.value, explainModel));
           box.innerHTML = renderExplainHtml(exp);
           box.style.display = "block";
           btn.textContent = "Hide Explain";
