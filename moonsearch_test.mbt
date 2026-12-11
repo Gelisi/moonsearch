@@ -386,3 +386,50 @@ test "engine SQ8 compact snapshot round-trips smaller than lossless and preserve
     Err(_) => fail("expected SQ8 snapshot restore to succeed")
   }
 }
+
+///|
+test "engine multi-shard merge, batch add_documents, get_document, and custom vector preservation" {
+  let shard_en = @moonsearch.SearchEngine::new(vector_dim=4)
+  let custom_v = [0.0, 1.0, 0.0, 0.0]
+  shard_en.add_document_with_vector(
+    "en1",
+    "WebAssembly Engine",
+    "Zero dependency WASM runtime.",
+    custom_v,
+    tags=["wasm"],
+  )
+  let batch = [
+    @inverted.Document::new("shared", "Original V1", "first version content"),
+  ]
+  assert_eq(shard_en.add_documents(batch), 1)
+
+  let shard_zh = @moonsearch.SearchEngine::new(vector_dim=4)
+  shard_zh.add_document_with_vector(
+    "zh1",
+    "中文向量检索",
+    "支持分片合并与自定义向量。",
+    [1.0, 0.0, 0.0, 0.0],
+    tags=["中文"],
+  )
+  shard_zh.add_document_with_vector(
+    "shared",
+    "Updated V2",
+    "second version content",
+    [0.0, 0.0, 1.0, 0.0],
+  )
+
+  // Merge without overwrite preserves Original V1
+  let merged_keep = @moonsearch.SearchEngine::new(vector_dim=4)
+  let _ = merged_keep.merge(shard_en)
+  assert_eq(merged_keep.merge(shard_zh, overwrite=false), 1)
+  assert_eq(merged_keep.doc_count(), 3)
+  assert_eq(merged_keep.get_document("shared").unwrap().title, "Original V1")
+
+  // Merge with overwrite replaces shared & preserves exact custom vectors from both shards
+  assert_eq(shard_en.merge(shard_zh, overwrite=true), 2)
+  assert_eq(shard_en.doc_count(), 3)
+  assert_eq(shard_en.all_doc_ids().length(), 3)
+  assert_eq(shard_en.get_document("shared").unwrap().title, "Updated V2")
+  assert_eq(shard_en.search_vector([1.0, 0.0, 0.0, 0.0], limit=1)[0].id, "zh1")
+  assert_eq(shard_en.search_vector([0.0, 1.0, 0.0, 0.0], limit=1)[0].id, "en1")
+}

@@ -74,6 +74,7 @@ pub struct InvertedIndex {
   title_lengths : Array[Int32]
   body_lengths : Array[Int32]
   postings : Map[String, Array[Posting]]
+  trie : PrefixTrie
   mut live_docs : Int32
   mut total_title_len : Int32
   mut total_body_len : Int32
@@ -92,6 +93,7 @@ pub fn InvertedIndex::new(
     title_lengths: [],
     body_lengths: [],
     postings: Map([]),
+    trie: PrefixTrie::new(),
     live_docs: 0,
     total_title_len: 0,
     total_body_len: 0,
@@ -209,9 +211,33 @@ pub fn InvertedIndex::upsert(self : InvertedIndex, doc : Document) -> Unit {
     }
     match self.postings.get(term) {
       Some(list) => list.push(posting)
-      None => self.postings.set(term, [posting])
+      None => {
+        self.postings.set(term, [posting])
+        self.trie.insert(term)
+      }
     }
   }
+}
+
+///|
+/// Merge all live documents from `other` into `self`.
+/// When `overwrite=true` (default), documents in `other` replace existing ones
+/// with the same ID; when `overwrite=false`, existing IDs in `self` are preserved.
+/// Returns the number of documents merged.
+pub fn InvertedIndex::merge(
+  self : InvertedIndex,
+  other : InvertedIndex,
+  overwrite~ : Bool = true,
+) -> Int32 {
+  let mut merged = 0
+  for doc in other.live_documents() {
+    if !overwrite && self.get_document(doc.id) is Some(_) {
+      continue
+    }
+    self.upsert(doc)
+    merged += 1
+  }
+  merged
 }
 
 ///|
@@ -230,6 +256,7 @@ pub fn InvertedIndex::compact(self : InvertedIndex) -> Unit {
   self.title_lengths.clear()
   self.body_lengths.clear()
   self.postings.clear()
+  self.trie.clear()
   self.live_docs = 0
   self.total_title_len = 0
   self.total_body_len = 0
@@ -587,24 +614,24 @@ pub fn InvertedIndex::search_fuzzy(
 }
 
 ///|
-/// Prefix autocomplete returning top indexed terms starting with `prefix`,
-/// ranked by live document frequency descending.
-pub fn InvertedIndex::suggest(
+/// Prefix autocomplete accelerated by `PrefixTrie`, returning top indexed terms
+/// starting with `prefix` ranked by live document frequency descending, together
+/// with the number of Trie nodes visited.
+pub fn InvertedIndex::suggest_with_stats(
   self : InvertedIndex,
   prefix : String,
   limit~ : Int32 = 8,
-) -> Array[String] {
+) -> (Array[String], Int32) {
   let norm = prefix.trim().to_owned().to_lower()
   if norm.length() == 0 {
-    return []
+    return ([], 0)
   }
+  let (trie_terms, visited) = self.trie.collect_prefix_with_stats(norm)
   let candidates : Array[(String, Int32)] = []
-  for term, _ in self.postings {
-    if term.has_prefix(norm) {
-      let df = self.live_df(term)
-      if df > 0 {
-        candidates.push((term, df))
-      }
+  for term in trie_terms {
+    let df = self.live_df(term)
+    if df > 0 {
+      candidates.push((term, df))
     }
   }
   candidates.sort_by(fn(a, b) {
@@ -623,7 +650,18 @@ pub fn InvertedIndex::suggest(
   for i = 0; i < max_n; i = i + 1 {
     out.push(candidates[i].0)
   }
-  out
+  (out, visited)
+}
+
+///|
+/// Prefix autocomplete returning top indexed terms starting with `prefix`,
+/// ranked by live document frequency descending.
+pub fn InvertedIndex::suggest(
+  self : InvertedIndex,
+  prefix : String,
+  limit~ : Int32 = 8,
+) -> Array[String] {
+  self.suggest_with_stats(prefix, limit~).0
 }
 
 ///|
@@ -1120,24 +1158,28 @@ pub fn InvertedIndex::prefix_slot_scores(
     None => ()
   }
 
-  for vocab_term, list in self.postings {
-    if vocab_term.has_prefix(norm) {
-      let df = self.live_df(vocab_term)
-      if df == 0 {
-        continue
-      }
-      let idf = self.idf(df)
-      for p in list {
-        match self.docs[p.doc_slot] {
-          None => ()
-          Some(doc) => {
-            if is_title_only &&
-              !doc_title_has_term(self.tokenizer, doc, vocab_term) {
-              continue
-            }
-            let s = self.score_posting_field(p, idf, field, model)
-            if s > 0.0 {
-              merge_slot_hit(out, p.doc_slot, s, vocab_term)
+  let matching_terms = self.trie.search_prefix(norm)
+  for vocab_term in matching_terms {
+    match self.postings.get(vocab_term) {
+      None => ()
+      Some(list) => {
+        let df = self.live_df(vocab_term)
+        if df == 0 {
+          continue
+        }
+        let idf = self.idf(df)
+        for p in list {
+          match self.docs[p.doc_slot] {
+            None => ()
+            Some(doc) => {
+              if is_title_only &&
+                !doc_title_has_term(self.tokenizer, doc, vocab_term) {
+                continue
+              }
+              let s = self.score_posting_field(p, idf, field, model)
+              if s > 0.0 {
+                merge_slot_hit(out, p.doc_slot, s, vocab_term)
+              }
             }
           }
         }

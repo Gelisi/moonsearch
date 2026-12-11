@@ -61,6 +61,82 @@ pub fn SearchEngine::add_document_with_vector(
 }
 
 ///|
+/// Batch-insert or update an array of structured documents into both the
+/// inverted index and embedded vector index. Returns the number indexed.
+pub fn SearchEngine::add_documents(
+  self : SearchEngine,
+  docs : Array[@inverted.Document],
+) -> Int32 {
+  for doc in docs {
+    self.add_document(
+      doc.id,
+      doc.title,
+      doc.body,
+      tags=doc.tags,
+      metadata=doc.metadata,
+    )
+  }
+  docs.length()
+}
+
+///|
+/// Retrieve an active document by ID.
+pub fn SearchEngine::get_document(
+  self : SearchEngine,
+  doc_id : String,
+) -> @inverted.Document? {
+  self.index.get_document(doc_id)
+}
+
+///|
+/// Return all currently active document IDs in insertion/slot order.
+pub fn SearchEngine::all_doc_ids(self : SearchEngine) -> Array[String] {
+  let out : Array[String] = []
+  for doc in self.index.live_documents() {
+    out.push(doc.id)
+  }
+  out
+}
+
+///|
+/// Merge another `SearchEngine` shard (both inverted index documents and dense
+/// vector entries) into `self`. Preserves externally supplied custom vectors
+/// from `other`. Returns the number of merged documents.
+pub fn SearchEngine::merge(
+  self : SearchEngine,
+  other : SearchEngine,
+  overwrite~ : Bool = true,
+) -> Int32 {
+  let mut merged = 0
+  for doc in other.index.live_documents() {
+    if !overwrite && self.index.get_document(doc.id) is Some(_) {
+      continue
+    }
+    match other.vector_index.get_vector(doc.id) {
+      Some(vec) =>
+        self.add_document_with_vector(
+          doc.id,
+          doc.title,
+          doc.body,
+          vec,
+          tags=doc.tags,
+          metadata=doc.metadata,
+        )
+      None =>
+        self.add_document(
+          doc.id,
+          doc.title,
+          doc.body,
+          tags=doc.tags,
+          metadata=doc.metadata,
+        )
+    }
+    merged += 1
+  }
+  merged
+}
+
+///|
 /// Automatically split a Markdown document into heading-aware RAG chunks and index every chunk
 /// into both the inverted index and the embedded vector index.
 pub fn SearchEngine::add_markdown(

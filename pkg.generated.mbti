@@ -24,7 +24,9 @@ pub struct SearchEngine {
 }
 pub fn SearchEngine::add_document(Self, String, String, String, tags? : Array[String], metadata? : Map[String, String]) -> Unit
 pub fn SearchEngine::add_document_with_vector(Self, String, String, String, Array[Double], tags? : Array[String], metadata? : Map[String, String]) -> Unit
+pub fn SearchEngine::add_documents(Self, Array[@inverted.Document]) -> Int32
 pub fn SearchEngine::add_markdown(Self, String, String, tags? : Array[String]) -> Array[@chunker.Chunk]
+pub fn SearchEngine::all_doc_ids(Self) -> Array[String]
 pub fn SearchEngine::compact(Self) -> Unit
 pub fn SearchEngine::did_you_mean(Self, String, max_edits? : Int32) -> @inverted.SpellSuggestion?
 pub fn SearchEngine::doc_count(Self) -> Int32
@@ -33,7 +35,9 @@ pub fn SearchEngine::export_json(Self) -> String
 pub fn SearchEngine::facets(Self, Array[String], filter? : @hybrid.Filter?) -> Map[String, Array[@hybrid.FacetBucket]]
 pub fn SearchEngine::from_snapshot_base64(String, tokenizer_config? : @tokenizer.TokenizerConfig, bm25_config? : @inverted.Bm25Config, chunker_config? : @chunker.ChunkerConfig, vector_dim? : Int32, hnsw_config? : @vector.HnswConfig) -> Result[Self, @codec.CodecError]
 pub fn SearchEngine::from_snapshot_bytes(Array[Byte], tokenizer_config? : @tokenizer.TokenizerConfig, bm25_config? : @inverted.Bm25Config, chunker_config? : @chunker.ChunkerConfig, vector_dim? : Int32, hnsw_config? : @vector.HnswConfig) -> Result[Self, @codec.CodecError]
+pub fn SearchEngine::get_document(Self, String) -> @inverted.Document?
 pub fn SearchEngine::import_json(Self, String) -> Result[Int32, @codec.CodecError]
+pub fn SearchEngine::merge(Self, Self, overwrite? : Bool) -> Int32
 pub fn SearchEngine::new(tokenizer_config? : @tokenizer.TokenizerConfig, bm25_config? : @inverted.Bm25Config, chunker_config? : @chunker.ChunkerConfig, vector_dim? : Int32, hnsw_config? : @vector.HnswConfig) -> Self
 pub fn SearchEngine::remove(Self, String) -> Bool
 pub fn SearchEngine::retrieve_rag_context(Self, String, limit? : Int32, strategy? : @hybrid.FusionStrategy, filter? : @hybrid.Filter?, mmr_lambda? : Double?, synonyms? : @tokenizer.SynonymMap?, synonym_weight? : Double, query_vector? : Array[Double]?, context_config? : @hybrid.RagContextConfig) -> @hybrid.RagContext

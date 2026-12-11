@@ -109,6 +109,26 @@ pub fn HnswIndex::live_entries(
 }
 
 ///|
+/// Merge all live `(id, vector)` entries from `other` into `self`.
+/// When `overwrite=false`, existing IDs in `self` are preserved.
+/// Returns the number of vectors inserted or updated.
+pub fn HnswIndex::merge(
+  self : HnswIndex,
+  other : HnswIndex,
+  overwrite~ : Bool = true,
+) -> Int32 {
+  let mut merged = 0
+  for pair in other.live_entries() {
+    if !overwrite && self.get_vector(pair.0) is Some(_) {
+      continue
+    }
+    self.upsert(pair.0, pair.1)
+    merged += 1
+  }
+  merged
+}
+
+///|
 fn HnswIndex::next_u64(self : HnswIndex) -> UInt64 {
   let mut x = self.rng_state
   x = x ^ (x << 13)
