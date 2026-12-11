@@ -50,6 +50,14 @@ pub(all) enum LexTokenKind {
   Star
   Tilde
   Caret
+  LBracket
+  RBracket
+  LBrace
+  RBrace
+  Gt
+  Gte
+  Lt
+  Lte
   Eof
 }
 
@@ -76,6 +84,7 @@ pub(all) enum QueryNode {
   Phrase(field~ : String?, text~ : String, slop~ : Int32, boost~ : Double)
   Prefix(field~ : String?, prefix~ : String, boost~ : Double)
   Fuzzy(field~ : String?, text~ : String, max_edits~ : Int32, boost~ : Double)
+  Range(field~ : String, lower~ : String?, upper~ : String?, include_lower~ : Bool, include_upper~ : Bool, boost~ : Double)
   Boost(QueryNode, Double)
   Not(QueryNode)
   And(QueryNode, QueryNode)

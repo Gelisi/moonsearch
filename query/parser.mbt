@@ -3,6 +3,7 @@ priv struct Parser {
   tokens : Array[LexToken]
   mut pos : Int32
   options : ParseOptions
+  mut field_scope : String?
 }
 
 ///|
@@ -93,7 +94,19 @@ fn parse_pos_double(s : String) -> Double? {
 ///|
 fn starts_clause(kind : LexTokenKind) -> Bool {
   match kind {
-    Word(_) | Phrase(_) | LParen | Not | Plus | Minus | Star => true
+    Word(_)
+    | Phrase(_)
+    | LParen
+    | Not
+    | Plus
+    | Minus
+    | Star
+    | LBracket
+    | LBrace
+    | Gt
+    | Gte
+    | Lt
+    | Lte => true
     _ => false
   }
 }
@@ -224,12 +237,252 @@ fn Parser::parse_unary(self : Parser) -> Result[QueryNode, ParseError] {
 }
 
 ///|
+fn Parser::parse_range_endpoint(
+  self : Parser,
+  allow_star~ : Bool = true,
+) -> Result[String?, ParseError] {
+  let tok = self.peek()
+  match tok.kind {
+    Star =>
+      if allow_star {
+        let _ = self.advance()
+        Ok(None)
+      } else {
+        Err(
+          ParseError::new(
+            "wildcard '*' is not valid as a comparison bound",
+            tok.start,
+          ),
+        )
+      }
+    Word(v) => {
+      let _ = self.advance()
+      Ok(Some(v))
+    }
+    Phrase(v) => {
+      let _ = self.advance()
+      Ok(Some(v))
+    }
+    Minus => {
+      let minus_tok = self.advance()
+      let next = self.peek()
+      match next.kind {
+        Word(v) =>
+          if next.start == minus_tok.end {
+            let _ = self.advance()
+            Ok(Some("-\{v}"))
+          } else {
+            Err(
+              ParseError::new(
+                "expected value immediately after '-' in range bound",
+                next.start,
+              ),
+            )
+          }
+        _ =>
+          Err(
+            ParseError::new(
+              "expected numeric value after '-' in range bound",
+              next.start,
+            ),
+          )
+      }
+    }
+    Plus => {
+      let plus_tok = self.advance()
+      let next = self.peek()
+      match next.kind {
+        Word(v) =>
+          if next.start == plus_tok.end {
+            let _ = self.advance()
+            Ok(Some(v))
+          } else {
+            Err(
+              ParseError::new(
+                "expected value immediately after '+' in range bound",
+                next.start,
+              ),
+            )
+          }
+        _ =>
+          Err(
+            ParseError::new(
+              "expected value after '+' in range bound",
+              next.start,
+            ),
+          )
+      }
+    }
+    _ =>
+      Err(
+        ParseError::new(
+          "expected range bound value or '*' at offset \{tok.start}",
+          tok.start,
+        ),
+      )
+  }
+}
+
+///|
+fn Parser::parse_bracket_range(
+  self : Parser,
+  field : String,
+) -> Result[QueryNode, ParseError] {
+  let open_tok = self.advance()
+  let include_lower = open_tok.kind == LBracket
+  let lower = match self.parse_range_endpoint(allow_star=true) {
+    Ok(v) => v
+    Err(e) => return Err(e)
+  }
+  match self.peek().kind {
+    Word(kw) =>
+      if kw == "TO" {
+        let _ = self.advance()
+      } else {
+        return Err(
+          ParseError::new(
+            "expected 'TO' inside range expression, found '\{kw}'",
+            self.peek().start,
+          ),
+        )
+      }
+    _ =>
+      return Err(
+        ParseError::new(
+          "expected 'TO' inside range expression",
+          self.peek().start,
+        ),
+      )
+  }
+  let upper = match self.parse_range_endpoint(allow_star=true) {
+    Ok(v) => v
+    Err(e) => return Err(e)
+  }
+  let close_tok = self.peek()
+  let include_upper = match close_tok.kind {
+    RBracket => {
+      let _ = self.advance()
+      true
+    }
+    RBrace => {
+      let _ = self.advance()
+      false
+    }
+    _ =>
+      return Err(
+        ParseError::new(
+          "missing closing ']' or '}' for range opened at offset \{open_tok.start}",
+          close_tok.start,
+        ),
+      )
+  }
+  let boost = match self.parse_optional_boost() {
+    Ok(b) => b
+    Err(e) => return Err(e)
+  }
+  Ok(Range(field~, lower~, upper~, include_lower~, include_upper~, boost~))
+}
+
+///|
+fn Parser::parse_comparison_range(
+  self : Parser,
+  field : String,
+) -> Result[QueryNode, ParseError] {
+  let op_tok = self.advance()
+  let bound = match self.parse_range_endpoint(allow_star=false) {
+    Ok(v) => v
+    Err(e) => return Err(e)
+  }
+  let boost = match self.parse_optional_boost() {
+    Ok(b) => b
+    Err(e) => return Err(e)
+  }
+  match op_tok.kind {
+    Gte =>
+      Ok(
+        Range(
+          field~,
+          lower=bound,
+          upper=None,
+          include_lower=true,
+          include_upper=true,
+          boost~,
+        ),
+      )
+    Gt =>
+      Ok(
+        Range(
+          field~,
+          lower=bound,
+          upper=None,
+          include_lower=false,
+          include_upper=true,
+          boost~,
+        ),
+      )
+    Lte =>
+      Ok(
+        Range(
+          field~,
+          lower=None,
+          upper=bound,
+          include_lower=true,
+          include_upper=true,
+          boost~,
+        ),
+      )
+    Lt =>
+      Ok(
+        Range(
+          field~,
+          lower=None,
+          upper=bound,
+          include_lower=true,
+          include_upper=false,
+          boost~,
+        ),
+      )
+    _ => Err(ParseError::new("unexpected comparison operator", op_tok.start))
+  }
+}
+
+///|
 fn Parser::parse_atom_with_field(
   self : Parser,
   field : String?,
 ) -> Result[QueryNode, ParseError] {
   let tok = self.peek()
   match tok.kind {
+    LBracket | LBrace =>
+      match field {
+        Some(f) => self.parse_bracket_range(f)
+        None =>
+          match self.field_scope {
+            Some(f) => self.parse_bracket_range(f)
+            None =>
+              Err(
+                ParseError::new(
+                  "range query requires a field selector (e.g. year:[2024 TO 2026])",
+                  tok.start,
+                ),
+              )
+          }
+      }
+    Gt | Gte | Lt | Lte =>
+      match field {
+        Some(f) => self.parse_comparison_range(f)
+        None =>
+          match self.field_scope {
+            Some(f) => self.parse_comparison_range(f)
+            None =>
+              Err(
+                ParseError::new(
+                  "comparison range requires a field selector (e.g. year:>=2025)",
+                  tok.start,
+                ),
+              )
+          }
+      }
     Phrase(text) => {
       let _ = self.advance()
       let mut slop = 0
@@ -355,10 +608,14 @@ fn Parser::parse_primary(self : Parser) -> Result[QueryNode, ParseError] {
       if self.peek_at(1).kind == Colon {
         let _ = self.advance() // consume field name
         let _ = self.advance() // consume ':'
-        // Support grouped field expression like `title:(moonbit OR wasm)`
+        // Support grouped field expression like `title:(moonbit OR wasm)` or `year:([2024 TO 2025] OR >=2026)`
         if self.peek().kind == LParen {
           let _ = self.advance()
-          let inner = match self.parse_or() {
+          let prev_scope = self.field_scope
+          self.field_scope = Some(field_name)
+          let inner_res = self.parse_or()
+          self.field_scope = prev_scope
+          let inner = match inner_res {
             Ok(n) => n
             Err(e) => return Err(e)
           }
@@ -387,7 +644,8 @@ fn Parser::parse_primary(self : Parser) -> Result[QueryNode, ParseError] {
       } else {
         self.parse_atom_with_field(None)
       }
-    Phrase(_) => self.parse_atom_with_field(None)
+    Phrase(_) | LBracket | LBrace | Gt | Gte | Lt | Lte =>
+      self.parse_atom_with_field(None)
     _ =>
       Err(ParseError::new("unexpected token at offset \{tok.start}", tok.start))
   }
@@ -436,6 +694,7 @@ fn apply_default_field(node : QueryNode, field_name : String) -> QueryNode {
         max_edits~,
         boost~,
       )
+    Range(..) => node
     Boost(inner, b) => Boost(apply_default_field(inner, field_name), b)
     Not(inner) => Not(apply_default_field(inner, field_name))
     And(a, b) =>
@@ -463,7 +722,7 @@ pub fn parse_query(
   if tokens.length() <= 1 {
     return Ok(Empty)
   }
-  let parser : Parser = { tokens, pos: 0, options, }
+  let parser : Parser = { tokens, pos: 0, options, field_scope: None, }
   let ast = match parser.parse_or() {
     Ok(n) => n
     Err(e) => return Err(e)

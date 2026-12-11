@@ -715,3 +715,280 @@ test "eval tag prefix and id prefix queries" {
     Err(_) => fail("expected Ok")
   }
 }
+
+///|
+fn build_ranged_index() -> @inverted.InvertedIndex {
+  let idx = @inverted.InvertedIndex::new()
+  let rows : Array[(String, String, String, String, String, String, String)] = [
+    (
+      "r1", "Early WASM Engine", "Compact wasm fulltext retrieval prototype.", "2023",
+      "0.62", "-5.5", "2023-05-10",
+    ),
+    (
+      "r2", "BM25F Hybrid Search", "Hybrid BM25F and vector retrieval for RAG.",
+      "2024", "0.81", "0.0", "2024-09-20",
+    ),
+    (
+      "r3", "HNSW Quantized Index", "Pure MoonBit HNSW and SQ8 vector quantization.",
+      "2025", "0.92", "12.5", "2025-11-15",
+    ),
+    (
+      "r4", "MoonSearch 2026 Release", "Full RAG engine with range DSL and bilingual synonyms.",
+      "2026", "0.98", "25.0", "2026-12-11",
+    ),
+    (
+      "r5", "Unversioned Draft Note", "Notes without numeric year metadata.", "draft",
+      "n/a", "unknown", "pending",
+    ),
+  ]
+  for row in rows {
+    let meta : Map[String, String] = Map([])
+    meta.set("year", row.3)
+    meta.set("score", row.4)
+    meta.set("temp", row.5)
+    meta.set("date", row.6)
+    idx.upsert(@inverted.Document::new(row.0, row.1, row.2, metadata=meta))
+  }
+  idx
+}
+
+///|
+test "lexer tokenizes bracket ranges and comparison operators" {
+  match
+    @query.lex_query("year:[2024 TO 2026} AND score:>=0.85 AND temp:<-1.5") {
+    Ok(toks) => {
+      assert_eq(toks[0].kind, Word("year"))
+      assert_eq(toks[1].kind, Colon)
+      assert_eq(toks[2].kind, LBracket)
+      assert_eq(toks[3].kind, Word("2024"))
+      assert_eq(toks[4].kind, Word("TO"))
+      assert_eq(toks[5].kind, Word("2026"))
+      assert_eq(toks[6].kind, RBrace)
+      assert_eq(toks[7].kind, And)
+      assert_eq(toks[8].kind, Word("score"))
+      assert_eq(toks[9].kind, Colon)
+      assert_eq(toks[10].kind, Gte)
+      assert_eq(toks[11].kind, Word("0.85"))
+      assert_eq(toks[12].kind, And)
+      assert_eq(toks[13].kind, Word("temp"))
+      assert_eq(toks[14].kind, Colon)
+      assert_eq(toks[15].kind, Lt)
+      assert_eq(toks[16].kind, Minus)
+      assert_eq(toks[17].kind, Word("1.5"))
+    }
+    Err(_) => fail("expected Ok")
+  }
+}
+
+///|
+test "parser handles inclusive, exclusive, mixed, unbounded, and comparison ranges" {
+  match @query.parse_query("year:[2024 TO 2026]") {
+    Ok(
+      Range(
+        field="year",
+        lower=Some("2024"),
+        upper=Some("2026"),
+        include_lower=true,
+        include_upper=true,
+        boost=1.0,
+      ),
+    ) => ()
+    _ => fail("expected inclusive Range node")
+  }
+  match @query.parse_query("score:{0.5 TO 1.0]^2.5") {
+    Ok(
+      Range(
+        field="score",
+        lower=Some("0.5"),
+        upper=Some("1.0"),
+        include_lower=false,
+        include_upper=true,
+        boost=2.5,
+      ),
+    ) => ()
+    _ => fail("expected mixed exclusive/inclusive Range node with boost")
+  }
+  match @query.parse_query("temp:[-10.5 TO *]") {
+    Ok(
+      Range(
+        field="temp",
+        lower=Some("-10.5"),
+        upper=None,
+        include_lower=true,
+        include_upper=true,
+        boost=1.0,
+      ),
+    ) => ()
+    _ => fail("expected negative lower-bound unbounded-upper Range")
+  }
+  match @query.parse_query("year:>=2025") {
+    Ok(
+      Range(
+        field="year",
+        lower=Some("2025"),
+        upper=None,
+        include_lower=true,
+        include_upper=true,
+        boost=1.0,
+      ),
+    ) => ()
+    _ => fail("expected >= comparison Range")
+  }
+  match @query.parse_query("score:<0.9") {
+    Ok(
+      Range(
+        field="score",
+        lower=None,
+        upper=Some("0.9"),
+        include_lower=true,
+        include_upper=false,
+        boost=1.0,
+      ),
+    ) => ()
+    _ => fail("expected < comparison Range")
+  }
+}
+
+///|
+test "parser keeps standalone TO word valid outside range brackets" {
+  match @query.parse_query("HOW TO USE") {
+    Ok(ast) => {
+      let terms = ast.extract_terms()
+      assert_true(terms.contains("HOW"))
+      assert_true(terms.contains("TO"))
+      assert_true(terms.contains("USE"))
+    }
+    Err(_) => fail("expected plain uppercase TO word to parse")
+  }
+}
+
+///|
+test "range to_dsl round-trips through parse_query identically" {
+  let exprs = [
+    "year:[2024 TO 2026]", "score:{0.5 TO 1.0]^2.0", "temp:[-10.5 TO -1.2}", "date:[2025-01-01 TO *]",
+    "year:[* TO *]",
+  ]
+  for expr in exprs {
+    match @query.parse_query(expr) {
+      Ok(ast1) => {
+        let rendered = ast1.to_dsl()
+        match @query.parse_query(rendered) {
+          Ok(ast2) => assert_eq(ast1, ast2)
+          Err(e) => fail("round-trip failed for \{rendered}: \{e.message}")
+        }
+      }
+      Err(e) => fail("initial parse failed for \{expr}: \{e.message}")
+    }
+  }
+}
+
+///|
+test "eval numeric inclusive and exclusive bracket ranges" {
+  let idx = build_ranged_index()
+  match @query.execute_query(idx, "year:[2024 TO 2026]") {
+    Ok(hits) => assert_eq(hits.length(), 3) // r2, r3, r4 (excludes non-numeric r5!)
+    Err(_) => fail("expected Ok")
+  }
+  match @query.execute_query(idx, "year:{2024 TO 2026}") {
+    Ok(hits) => {
+      assert_eq(hits.length(), 1)
+      assert_eq(hits[0].doc_id, "r3")
+    }
+    Err(_) => fail("expected Ok")
+  }
+  match @query.execute_query(idx, "year:[2024 TO 2026}") {
+    Ok(hits) => assert_eq(hits.length(), 2) // r2, r3
+    Err(_) => fail("expected Ok")
+  }
+}
+
+///|
+test "eval numeric comparison shorthands and negative decimal bounds" {
+  let idx = build_ranged_index()
+  match @query.execute_query(idx, "score:>=0.92") {
+    Ok(hits) => assert_eq(hits.length(), 2) // r3, r4
+    Err(_) => fail("expected Ok")
+  }
+  match @query.execute_query(idx, "score:>0.92") {
+    Ok(hits) => {
+      assert_eq(hits.length(), 1)
+      assert_eq(hits[0].doc_id, "r4")
+    }
+    Err(_) => fail("expected Ok")
+  }
+  match @query.execute_query(idx, "temp:<=0") {
+    Ok(hits) => assert_eq(hits.length(), 2) // r1 (-5.5), r2 (0.0)
+    Err(_) => fail("expected Ok")
+  }
+  match @query.execute_query(idx, "temp:[-6 TO 0}") {
+    Ok(hits) => {
+      assert_eq(hits.length(), 1)
+      assert_eq(hits[0].doc_id, "r1")
+    }
+    Err(_) => fail("expected Ok")
+  }
+}
+
+///|
+test "eval ISO date lexicographic ranges and field existence wildcard range" {
+  let idx = build_ranged_index()
+  match @query.execute_query(idx, "date:[2024-01-01 TO 2025-12-31]") {
+    Ok(hits) => assert_eq(hits.length(), 2) // r2, r3
+    Err(_) => fail("expected Ok")
+  }
+  match @query.execute_query(idx, "year:[* TO *]") {
+    Ok(hits) => assert_eq(hits.length(), 5) // all 5 docs have a year key
+    Err(_) => fail("expected Ok")
+  }
+  match @query.execute_query(idx, "nonexistent:[* TO *]") {
+    Ok(hits) => assert_eq(hits.length(), 0)
+    Err(_) => fail("expected Ok")
+  }
+}
+
+///|
+test "eval combined fulltext BM25F + range filter + field-scoped range group" {
+  let idx = build_ranged_index()
+  match @query.execute_query(idx, "rag AND year:>=2025") {
+    Ok(hits) => {
+      assert_eq(hits.length(), 1)
+      assert_eq(hits[0].doc_id, "r4")
+    }
+    Err(_) => fail("expected Ok")
+  }
+  match @query.execute_query(idx, "year:([2023 TO 2023] OR >=2026)") {
+    Ok(hits) => assert_eq(hits.length(), 2) // r1, r4
+    Err(_) => fail("expected Ok")
+  }
+  match @query.execute_query(idx, "vector AND NOT year:<2025") {
+    Ok(hits) => {
+      assert_eq(hits.length(), 1)
+      assert_eq(hits[0].doc_id, "r3")
+    }
+    Err(_) => fail("expected Ok")
+  }
+}
+
+///|
+test "parser rejects malformed range queries and fieldless ranges" {
+  assert_true(@query.parse_query("[2024 TO 2026]") is Err(_))
+  assert_true(@query.parse_query(">=2025") is Err(_))
+  assert_true(@query.parse_query("year:[2024 2026]") is Err(_))
+  assert_true(@query.parse_query("year:[2024 TO 2026") is Err(_))
+  assert_true(@query.parse_query("year:>=*") is Err(_))
+  assert_true(@query.parse_query("year:[- 5 TO 10]") is Err(_))
+}
+
+///|
+test "range boost influences OR ranking order" {
+  let idx = build_ranged_index()
+  match
+    @query.execute_query(idx, "year:[2023 TO 2023]^5.0 OR year:[2026 TO 2026]") {
+    Ok(hits) => {
+      assert_eq(hits.length(), 2)
+      assert_eq(hits[0].doc_id, "r1")
+      assert_true(hits[0].score > hits[1].score)
+    }
+    Err(_) => fail("expected Ok")
+  }
+}
