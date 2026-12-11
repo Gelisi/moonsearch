@@ -9,7 +9,7 @@ English | [简体中文](README_zh.md)
 
 **Pure MoonBit, zero-dependency embedded hybrid search & RAG retrieval engine** targeting WebAssembly (`wasm`, `wasm-gc`) and JavaScript (`js`).
 
-MoonSearch brings a complete local retrieval stack — bilingual CJK + English text analysis & synonym expansion, Markdown heading-aware RAG chunking, multi-field BM25F inverted indexing with `explain()` debugging and corpus spellcheck ("Did You Mean?"), Lucene-style Boolean + Numeric/Date Range Query DSL, pure-MoonBit vector indexes (VP-Tree / IVF-Flat / HNSW-lite / SQ8), RRF/Linear/Z-Score hybrid fusion, MMR diversity reranking, budget-constrained cited RAG context assembly, metadata filtering & facets, bilingual `<mark>` snippet highlighting, and CRC32-verified MSCH v2 binary snapshot persistence (lossless `f64` or SQ8-compressed vectors) — into a single modular MoonBit package with **zero external dependencies**.
+MoonSearch brings a complete local retrieval stack — bilingual CJK + English text analysis & synonym expansion, Markdown heading-aware RAG chunking, multi-field BM25F / BM25+ inverted indexing with arena `PrefixTrie` autocomplete, `explain()` debugging, corpus spellcheck ("Did You Mean?"), and multi-shard `merge()`, Lucene-style Boolean + Numeric/Date Range Query DSL, pure-MoonBit vector indexes (VP-Tree / IVF-Flat / HNSW-lite / SQ8), 2-way & N-way Multi-Query RRF/Linear/Z-Score hybrid fusion, MMR diversity reranking, IR evaluation metrics (NDCG/MRR/MAP/P@K/R@K), budget-constrained cited RAG context assembly, metadata filtering & facets, bilingual `<mark>` snippet highlighting, and CRC32-verified MSCH v2 binary snapshot persistence (lossless `f64` or SQ8-compressed vectors) — into a single modular MoonBit package with **zero external dependencies**.
 
 ---
 
@@ -48,18 +48,18 @@ Features in the playground:
    +---------------+   +-----------+ +-------+ +----------+ +-----------+  +----------+
    |   tokenizer   |   |  chunker  | | query | |  vector  | |  hybrid   |  |  codec   |
    +---------------+   +-----------+ +-------+ +----------+ +-----------+  +----------+
-   | EN Porter stem|   | MD header | | Lexer | | Cosine   | | RRF/Lin/Z |  | LEB128   |
-   | EN/ZH stopwds |   | breadcrumb| | Parser| | Dot/L2/L1| | MMR rerank|  | Delta    |
-   | CJK 1+2-grams |   | Code-safe | | AST   | | SQ8 ADC  | | Filters   |  | MSCH v1/2|
-   | SynonymMap    |   | EN/ZH sent| | Ranges| | VP-Tree  | | Facets    |  | SQ8 Vecs |
-   | Char offsets  |   | Overlap   | | Eval  | | IVF-Flat | | Highlight |  | CRC32    |
-   +-------+-------+   +-----------+ +---+---+ | HNSW-lite| | RAG Ctx   |  | Base64   |
-           |                             |     | HashEmb  | +-----------+  | JSON     |
-           +-------------> +-------------+ <-- +----------+                +----------+
-                           |  inverted   |
+   | EN Porter stem|   | MD header | | Lexer | | Cosine   | | N-way RRF |  | LEB128   |
+   | EN/ZH stopwds |   | breadcrumb| | Parser| | Dot/L2/L1| | Lin/ZScore|  | Delta    |
+   | CJK 1+2-grams |   | Code-safe | | AST   | | SQ8 ADC  | | MMR rerank|  | MSCH v1/2|
+   | SynonymMap    |   | EN/ZH sent| | Ranges| | VP-Tree  | | NDCG/MRR/ |  | SQ8 Vecs |
+   | Char offsets  |   | Overlap   | | Eval  | | IVF-Flat | | MAP/P@K   |  | CRC32    |
+   +-------+-------+   +-----------+ +---+---+ | HNSW-lite| | Filters/  |  | Base64   |
+           |                             |     | HashEmb  | | Highlight |  | JSON     |
+           +-------------> +-------------+ <-- +----------+ | RAG Ctx   |  +----------+
+                           |  inverted   |                  +-----------+
                            +-------------+
-                           | BM25F/TF-IDF, explain(), Phrase+Slop, Fuzzy,
-                           | Prefix Suggest, Did-You-Mean Spellcheck, Compact
+                           | BM25F/BM25+/TF-IDF, explain(), PrefixTrie,
+                           | Phrase+Slop, Fuzzy, Spellcheck, Merge, Compact
                            +--------------------------------------------------+
                                                     |
                                                     v
@@ -72,13 +72,13 @@ Features in the playground:
 
 | Package | Purpose | Key Capabilities |
 |---|---|---|
-| `Gelisi/moonsearch` | Unified facade | `SearchEngine` integrating full-text, synonyms, spellcheck, range DSL, vector, hybrid RAG, `retrieve_rag_context`, facets, and MSCH v2 snapshots |
+| `Gelisi/moonsearch` | Unified facade | `SearchEngine` integrating full-text, BM25+, synonyms, spellcheck, range DSL, vector, hybrid & multi-query RAG, `retrieve_rag_context`, shard `merge()`, facets, and MSCH v2 snapshots |
 | `Gelisi/moonsearch/tokenizer` | Bilingual analyzer | ASCII lowercasing, English Porter stemmer, EN/ZH stopwords, CJK unigrams + sliding bigrams, exact offsets, bidirectional/directional `SynonymMap` |
 | `Gelisi/moonsearch/chunker` | RAG document splitter | Markdown heading-hierarchy breadcrumbs, fenced code-block protection (```` ``` ```` & `~~~`), EN/ZH sentence-boundary sliding overlap |
-| `Gelisi/moonsearch/inverted` | Positional inverted index | Multi-field BM25F & TF-IDF, `explain()` per-term debugger, exact phrase + proximity slop, bounded Damerau-Levenshtein fuzzy, corpus spellcheck (`suggest_correction`), prefix suggest, soft delete, compaction |
+| `Gelisi/moonsearch/inverted` | Positional inverted index | Multi-field BM25F, BM25+, & TF-IDF, `explain()` per-term debugger, arena `PrefixTrie` autocomplete, exact phrase + proximity slop, bounded Damerau-Levenshtein fuzzy, corpus spellcheck (`suggest_correction`), multi-shard `merge()`, soft delete, compaction |
 | `Gelisi/moonsearch/query` | Lucene-style Query DSL | Lexer, recursive-descent parser (`NOT` > `AND` > `OR`), field selectors (`title:`, `tag:`, metadata), numeric & ISO-date ranges (`[a TO b]`, `{a TO b}`, `>=`, `>`, `<=`, `<`, `[* TO *]`), wildcards (`*`), fuzzy (`~`), boosts (`^`), strict & lenient modes |
-| `Gelisi/moonsearch/vector` | Pure-MoonBit vector index | Cosine/Dot/L2/L1 metrics, SQ8 scalar quantization (8x compression + ADC), exact VP-Tree with triangle-inequality pruning, deterministic K-Means++ IVF-Flat, HNSW-lite graph ANN, offline bilingual `HashEmbedder` |
-| `Gelisi/moonsearch/hybrid` | RAG fusion, context & UI | RRF / Min-Max Linear / Z-Score fusion, NDCG@K, MMR diversity reranking, parent-ordered budgeted `build_rag_context`, composable `Filter` DSL, `compute_facets`, CJK/EN merged-span `<mark>` snippet highlighter |
+| `Gelisi/moonsearch/vector` | Pure-MoonBit vector index | Cosine/Dot/L2/L1 metrics, SQ8 scalar quantization (8x compression + ADC), exact VP-Tree with triangle-inequality pruning, deterministic K-Means++ IVF-Flat, HNSW-lite graph ANN (with `merge()`), offline bilingual `HashEmbedder` |
+| `Gelisi/moonsearch/hybrid` | RAG fusion, context & eval | 2-way & N-way RRF (`fuse_ranked_lists`) / Min-Max Linear / Z-Score fusion, NDCG@K / MRR@K / P@K / R@K / MAP metrics, MMR diversity reranking, parent-ordered budgeted `build_rag_context`, composable `Filter` DSL, `compute_facets`, CJK/EN merged-span `<mark>` snippet highlighter |
 | `Gelisi/moonsearch/codec` | Persistence & serialization | LEB128 varint, sorted Delta+Varint posting encode & verified decode (`decode_compressed_postings`), versioned `"MSCH"` v1/v2 binary snapshots (lossless `f64` or SQ8-compressed vectors) with IEEE 802.3 CRC32 verification, RFC 4648 Base64, zero-dep RFC 8259 JSON export/import |
 | `Gelisi/moonsearch/web` | Browser / JS bridge | `foreign_library` exporting 17 `#export_name` ESM functions (`web.js` + `web.d.ts`) |
 
@@ -146,7 +146,7 @@ let restored = @moonsearch.SearchEngine::from_snapshot_base64(compact_b64)
 
 ---
 
-## Reproducible Evaluation & Benchmarks (`v0.2.0`)
+## Reproducible Evaluation & Benchmarks (`v0.3.0`)
 
 Measured directly from `moon run cmd/bench --target wasm` (MoonBit `v1.0.0-rc2`, zero external dependencies):
 
@@ -162,20 +162,21 @@ Measured directly from `moon run cmd/bench --target wasm` (MoonBit `v1.0.0-rc2`,
 
 ### Bilingual & Cross-Lingual RAG Retrieval Quality
 
-| Strategy | NDCG@5 | Avg Pairwise Diversity | Notes |
-|---|---|---|---|
-| Lexical BM25F only | `0.811` | — | Multi-field title/body/tag BM25F |
-| Vector HNSW only | `0.795` | — | Zero-API bilingual `HashEmbedder` |
-| Hybrid RRF (`k = 60`) | `0.835` | — | Dual-channel rank consensus |
-| Lexical BM25F + Synonyms | `0.948` | — | EN↔ZH `SynonymMap` bridges vocabulary gaps |
-| **Hybrid RRF + Synonyms** | **`0.985`** | `0.577` | **+17.5 pts** over BM25F alone |
-| **Hybrid RRF + Syn + MMR (`λ = 0.6`)** | `0.891` | **`0.624`** | **+8.1% diversity** by demoting near-duplicate chunks |
+| Strategy | NDCG@5 | MRR@5 / MAP@5 | Avg Pairwise Diversity | Notes |
+|---|---|---|---|---|
+| Lexical BM25F / BM25+ | `0.811` | — | — | Multi-field title/body/tag scoring |
+| Vector HNSW only | `0.795` | — | — | Zero-API bilingual `HashEmbedder` |
+| Hybrid RRF (`k = 60`) | `0.835` | — | — | Dual-channel rank consensus |
+| Lexical BM25F + Synonyms | `0.948` | — | — | EN↔ZH `SynonymMap` bridges vocabulary gaps |
+| **Hybrid RRF + Synonyms** | **`0.985`** | **`1.000` / `0.979`** | `0.577` | **+17.5 pts** NDCG@5 over BM25F alone |
+| **Hybrid RRF + Syn + MMR (`λ = 0.6`)** | `0.891` | — | **`0.624`** | **+8.1% diversity** by demoting near-duplicate chunks |
 
-### Binary `"MSCH"` v2 Snapshot Persistence (`40 docs × 128D vectors`, `vocab = 308`)
+### PrefixTrie Pruning & Binary `"MSCH"` v2 Snapshot Persistence
 
-- **Posting Table Compression**: **`3.42x`** smaller than naive fixed-width 32-bit postings via LEB128 Varint + Delta encoding, with full posting decode verification on restore.
+- **Arena `PrefixTrie` Autocomplete**: avg **`5.4` Trie nodes visited** across 5 EN/ZH prefixes on a `268`-term lexicon (**`98.0%` pruned** vs linear vocabulary scan).
+- **Posting Table Compression** (`40 docs × 128D`, `vocab = 308`): **`3.42x`** smaller than fixed-width 32-bit postings via LEB128 Varint + Delta encoding, with full posting decode verification on restore.
 - **Total Snapshot Size**: **`56,833` bytes** (lossless `f64` MSCH v2) → **`23,041` bytes** (**`2.47x` smaller total snapshot**, `-59.5%`) with SQ8 quantized vectors, 100% verified IEEE 802.3 CRC32 & v1 backward compatibility.
-- **Test Verification**: **`144/144` tests passing** across `wasm`, `wasm-gc`, and `js` with `moon check --deny-warn`.
+- **Test Verification**: **`201/201` tests passing** (including dedicated property/invariant suites across all packages) on `wasm`, `wasm-gc`, and `js` with `moon check --deny-warn`.
 
 ---
 

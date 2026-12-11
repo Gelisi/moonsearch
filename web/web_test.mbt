@@ -111,11 +111,21 @@ test "web bridge exposes explain, did_you_mean, bilingual synonyms, range DSL, R
   )
   assert_true(hyb_syn.contains("\"hits\":[{"))
 
-  // Per-term BM25F score explanation
+  // Per-term BM25F & BM25+ score explanation
   let exp = @web.ms_explain_json("bm25f-ranking", "BM25F phrase", "bm25")
   assert_true(exp.contains("\"found\":true"))
   assert_true(exp.contains("\"model\":\"BM25F\""))
   assert_true(exp.contains("\"term_score\":"))
+  let exp_plus = @web.ms_explain_json(
+    "bm25f-ranking", "BM25F phrase", "bm25plus",
+  )
+  assert_true(exp_plus.contains("\"found\":true"))
+  assert_true(exp_plus.contains("\"model\":\"BM25+"))
+  assert_true(
+    @web.ms_search_json("BM25F phrase", "bm25plus", 5, "", "", 100).contains(
+      "bm25f-ranking",
+    ),
+  )
   assert_true(
     @web.ms_explain_json("nonexistent", "BM25F", "bm25").contains(
       "\"found\":false",

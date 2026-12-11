@@ -37,7 +37,7 @@ fn make_clustered_vectors(
 ///|
 fn main {
   println("=================================================================")
-  println("  MoonSearch v0.2.0 Reproducible Evaluation & Benchmark Suite")
+  println("  MoonSearch v0.3.0 Reproducible Evaluation & Benchmark Suite")
   println("=================================================================")
 
   // 1. Vector ANN Recall@10 & Pruning Benchmark (500 x 16D clustered corpus)
@@ -229,10 +229,13 @@ fn main {
   ]
 
   let mut bm25_ndcg = 0.0
+  let mut bm25p_ndcg = 0.0
   let mut syn_ndcg = 0.0
   let mut vec_ndcg = 0.0
   let mut rrf_ndcg = 0.0
   let mut rrf_syn_ndcg = 0.0
+  let mut rrf_syn_mrr = 0.0
+  let mut rrf_syn_ap = 0.0
   let mut mmr_ndcg = 0.0
   let mut rrf_div = 0.0
   let mut mmr_div = 0.0
@@ -251,6 +254,11 @@ fn main {
     }
 
     let lex_only = @hybrid.fuse_hits(engine.search(q, limit=5), [], limit=5)
+    let bm25p_only = @hybrid.fuse_hits(
+      engine.search(q, limit=5, model=Bm25Plus(delta=1.0)),
+      [],
+      limit=5,
+    )
     let syn_only = @hybrid.fuse_hits(
       engine.search_with_synonyms(q, synonyms=default_syns, limit=5),
       [],
@@ -277,10 +285,13 @@ fn main {
     )
 
     bm25_ndcg += @hybrid.ndcg_at_k(lex_only, rel_map, k=5)
+    bm25p_ndcg += @hybrid.ndcg_at_k(bm25p_only, rel_map, k=5)
     syn_ndcg += @hybrid.ndcg_at_k(syn_only, rel_map, k=5)
     vec_ndcg += @hybrid.ndcg_at_k(vec_only, rel_map, k=5)
     rrf_ndcg += @hybrid.ndcg_at_k(hyb_rrf, rel_map, k=5)
     rrf_syn_ndcg += @hybrid.ndcg_at_k(hyb_rrf_syn, rel_map, k=5)
+    rrf_syn_mrr += @hybrid.mrr_at_k(hyb_rrf_syn, rel_map, k=5)
+    rrf_syn_ap += @hybrid.average_precision(hyb_rrf_syn, rel_map, k=5)
     mmr_ndcg += @hybrid.ndcg_at_k(hyb_mmr, rel_map, k=5)
 
     let rrf_ids : Array[String] = []
@@ -297,20 +308,38 @@ fn main {
 
   let qn = queries.length().to_double()
   println(
-    "\n[2] Bilingual & Cross-Lingual RAG Evaluation (NDCG@5 & Diversity)",
+    "\n[2] Bilingual & Cross-Lingual RAG Evaluation (NDCG@5, MRR@5, MAP & Diversity)",
   )
   println("  Lexical BM25F only           : NDCG@5=\{bm25_ndcg / qn}")
+  println("  Lexical BM25+ (delta=1.0)    : NDCG@5=\{bm25p_ndcg / qn}")
   println("  Lexical BM25F + Synonyms     : NDCG@5=\{syn_ndcg / qn}")
   println("  Vector HNSW only             : NDCG@5=\{vec_ndcg / qn}")
   println("  Hybrid RRF (k=60)            : NDCG@5=\{rrf_ndcg / qn}")
   println(
-    "  Hybrid RRF + Synonyms        : NDCG@5=\{rrf_syn_ndcg / qn} | diversity=\{rrf_div / qn}",
+    "  Hybrid RRF + Synonyms        : NDCG@5=\{rrf_syn_ndcg / qn} | MRR@5=\{rrf_syn_mrr / qn} | MAP@5=\{rrf_syn_ap / qn} | diversity=\{rrf_div / qn}",
   )
   println(
     "  Hybrid RRF + Syn + MMR (0.6) : NDCG@5=\{mmr_ndcg / qn} | diversity=\{mmr_div / qn}",
   )
 
-  // 3. Binary MSCH v2 Snapshot Persistence (Lossless f64 vs SQ8 Compact)
+  // 3. PrefixTrie Autocomplete Pruning vs Full Vocabulary Scan
+  let trie_prefixes = ["hyb", "vec", "rag", "wa", "检索"]
+  let mut trie_visited_total = 0
+  let mut trie_hits_total = 0
+  for pref in trie_prefixes {
+    let (hits, vis) = engine.index.suggest_with_stats(pref, limit=8)
+    trie_visited_total += vis
+    trie_hits_total += hits.length()
+  }
+  let vocab_n = engine.vocab_size()
+  let avg_vis = trie_visited_total.to_double() /
+    trie_prefixes.length().to_double()
+  println("\n[3] PrefixTrie Autocomplete Pruning")
+  println(
+    "  Vocab size=\{vocab_n} | avg_trie_nodes_visited=\{avg_vis} across \{trie_prefixes.length()} prefixes (total_suggestions=\{trie_hits_total})",
+  )
+
+  // 4. Binary MSCH v2 Snapshot Persistence (Lossless f64 vs SQ8 Compact)
   // Build a 40-doc corpus to show realistic vector payload savings
   let snap_engine = @moonsearch.SearchEngine::new()
   for i = 0; i < 40; i = i + 1 {
@@ -331,11 +360,12 @@ fn main {
     Ok(s) => s.postings.length() == s.vocab_count && s.vectors_quantized
     Err(_) => false
   }
-  let ok_restore = match @moonsearch.SearchEngine::from_snapshot_bytes(snap_sq8) {
+  let ok_restore = match
+    @moonsearch.SearchEngine::from_snapshot_bytes(snap_sq8) {
     Ok(restored) => restored.doc_count() == snap_engine.doc_count()
     Err(_) => false
   }
-  println("\n[3] Binary MSCH v2 Snapshot Persistence (40 docs x 128D vectors)")
+  println("\n[4] Binary MSCH v2 Snapshot Persistence (40 docs x 128D vectors)")
   println(
     "  Corpus docs=\{snap_engine.doc_count()}, vocab=\{snap_engine.vocab_size()}, vectors=\{snap_engine.vector_count()}",
   )
