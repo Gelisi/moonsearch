@@ -11,6 +11,8 @@ import {
 // Values
 pub fn average_pairwise_diversity(Array[String], Map[String, Array[Double]]) -> Double
 
+pub fn build_rag_context(Array[HybridHit], Map[String, @inverted.Document], config? : RagContextConfig) -> RagContext
+
 pub fn compute_facets(Array[@inverted.Document], Array[String]) -> Map[String, Array[FacetBucket]]
 
 pub fn filter_documents(Array[@inverted.Document], Filter) -> Array[@inverted.Document]
@@ -76,6 +78,38 @@ pub(all) struct HybridHit {
   matched_terms : Array[String]
   snippet : String
 }
+
+#derive(Eq, @debug.Debug)
+pub(all) struct RagCitation {
+  index : Int32
+  doc_id : String
+  parent_doc : String
+  chunk_index : Int32
+  title : String
+  score : Double
+  char_len : Int32
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) struct RagContext {
+  prompt_text : String
+  citations : Array[RagCitation]
+  total_chars : Int32
+  skipped_budget : Int32
+  skipped_score : Int32
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) struct RagContextConfig {
+  max_chars : Int32
+  max_chunks : Int32
+  group_by_parent : Bool
+  include_citations : Bool
+  min_score : Double
+  separator : String
+}
+pub fn RagContextConfig::default() -> Self
+pub fn RagContextConfig::new(max_chars? : Int32, max_chunks? : Int32, group_by_parent? : Bool, include_citations? : Bool, min_score? : Double, separator? : String) -> Self
 
 // Type aliases
 

@@ -26,6 +26,7 @@ pub fn SearchEngine::add_document(Self, String, String, String, tags? : Array[St
 pub fn SearchEngine::add_document_with_vector(Self, String, String, String, Array[Double], tags? : Array[String], metadata? : Map[String, String]) -> Unit
 pub fn SearchEngine::add_markdown(Self, String, String, tags? : Array[String]) -> Array[@chunker.Chunk]
 pub fn SearchEngine::compact(Self) -> Unit
+pub fn SearchEngine::did_you_mean(Self, String, max_edits? : Int32) -> @inverted.SpellSuggestion?
 pub fn SearchEngine::doc_count(Self) -> Int32
 pub fn SearchEngine::explain(Self, String, String, model? : @inverted.ScoringModel) -> @inverted.ScoreExplanation?
 pub fn SearchEngine::export_json(Self) -> String
@@ -35,11 +36,12 @@ pub fn SearchEngine::from_snapshot_bytes(Array[Byte], tokenizer_config? : @token
 pub fn SearchEngine::import_json(Self, String) -> Result[Int32, @codec.CodecError]
 pub fn SearchEngine::new(tokenizer_config? : @tokenizer.TokenizerConfig, bm25_config? : @inverted.Bm25Config, chunker_config? : @chunker.ChunkerConfig, vector_dim? : Int32, hnsw_config? : @vector.HnswConfig) -> Self
 pub fn SearchEngine::remove(Self, String) -> Bool
+pub fn SearchEngine::retrieve_rag_context(Self, String, limit? : Int32, strategy? : @hybrid.FusionStrategy, filter? : @hybrid.Filter?, mmr_lambda? : Double?, synonyms? : @tokenizer.SynonymMap?, synonym_weight? : Double, query_vector? : Array[Double]?, context_config? : @hybrid.RagContextConfig) -> @hybrid.RagContext
 pub fn SearchEngine::search(Self, String, limit? : Int32, model? : @inverted.ScoringModel) -> Array[@inverted.SearchHit]
 pub fn SearchEngine::search_dsl(Self, String, limit? : Int32, options? : @query.ParseOptions, model? : @inverted.ScoringModel) -> Result[Array[@inverted.SearchHit], @query.ParseError]
 pub fn SearchEngine::search_dsl_lenient(Self, String, limit? : Int32, options? : @query.ParseOptions, model? : @inverted.ScoringModel) -> Array[@inverted.SearchHit]
 pub fn SearchEngine::search_fuzzy(Self, String, max_edits? : Int32, limit? : Int32) -> Array[@inverted.SearchHit]
-pub fn SearchEngine::search_hybrid(Self, String, limit? : Int32, strategy? : @hybrid.FusionStrategy, filter? : @hybrid.Filter?, mmr_lambda? : Double?, highlight? : Bool, highlight_config? : @hybrid.HighlightConfig, query_vector? : Array[Double]?) -> Array[@hybrid.HybridHit]
+pub fn SearchEngine::search_hybrid(Self, String, limit? : Int32, strategy? : @hybrid.FusionStrategy, filter? : @hybrid.Filter?, mmr_lambda? : Double?, highlight? : Bool, highlight_config? : @hybrid.HighlightConfig, query_vector? : Array[Double]?, synonyms? : @tokenizer.SynonymMap?, synonym_weight? : Double) -> Array[@hybrid.HybridHit]
 pub fn SearchEngine::search_phrase(Self, String, slop? : Int32, limit? : Int32) -> Array[@inverted.SearchHit]
 pub fn SearchEngine::search_semantic(Self, String, limit? : Int32, ef? : Int32) -> Array[@vector.VectorHit]
 pub fn SearchEngine::search_vector(Self, Array[Double], limit? : Int32, ef? : Int32) -> Array[@vector.VectorHit]
