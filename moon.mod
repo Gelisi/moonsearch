@@ -1,6 +1,6 @@
 name = "Gelisi/moonsearch"
 
-version = "0.1.0"
+version = "0.2.0"
 
 readme = "README.mbt.md"
 
@@ -22,4 +22,4 @@ keywords = [
 
 preferred_target = "wasm"
 
-description = "Pure MoonBit embedded hybrid search & RAG retrieval engine (bilingual CJK/EN tokenizer, Markdown chunker, BM25F inverted index, query DSL, VP-Tree/HNSW vector search, RRF/MMR reranking, compact binary codec)."
+description = "Pure MoonBit zero-dependency embedded hybrid search & RAG retrieval engine (bilingual CJK/EN tokenizer & synonyms, Markdown chunker, BM25F + explain + spellcheck, Lucene range Query DSL, VP-Tree/IVF-Flat/HNSW/SQ8 vector search, RRF/MMR + RAG context builder, MSCH v2 binary codec)."

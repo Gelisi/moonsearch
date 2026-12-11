@@ -64,3 +64,41 @@ test "ivf-flat: incremental add, empty index, and nlist > n clamping" {
   assert_eq(tiny.num_cells(), 3)
   assert_eq(tiny.search([0.0, 1.0], k=1)[0].id, "b")
 }
+
+///|
+test "ivf-flat: deterministic seed produces identical search results and handles k<=0" {
+  let items = synth_vectors(60, 8, 999UL)
+  let a = @vector.IvfIndex::build(
+    items,
+    config=@vector.IvfConfig::new(nlist=6, nprobe=2, seed=42UL, metric=Cosine),
+  )
+  let b = @vector.IvfIndex::build(
+    items,
+    config=@vector.IvfConfig::new(nlist=6, nprobe=2, seed=42UL, metric=Cosine),
+  )
+  let q = items[7].1
+  assert_eq(a.search(q, k=5), b.search(q, k=5))
+  assert_eq(a.search(q, k=0), [])
+  assert_eq(a.search(q, k=-3), [])
+}
+
+///|
+test "ivf-flat: supports Dot and L1 metrics accurately" {
+  let items = [
+    ("v1", [3.0, 0.0, 0.0]),
+    ("v2", [0.0, 4.0, 0.0]),
+    ("v3", [0.0, 0.0, 5.0]),
+    ("v4", [2.5, 0.5, 0.0]),
+  ]
+  let dot_idx = @vector.IvfIndex::build(
+    items,
+    config=@vector.IvfConfig::new(nlist=2, nprobe=2, metric=Dot),
+  )
+  assert_eq(dot_idx.search([0.0, 0.0, 2.0], k=1)[0].id, "v3")
+
+  let l1_idx = @vector.IvfIndex::build(
+    items,
+    config=@vector.IvfConfig::new(nlist=2, nprobe=2, metric=L1),
+  )
+  assert_eq(l1_idx.search([2.6, 0.4, 0.0], k=1)[0].id, "v4")
+}

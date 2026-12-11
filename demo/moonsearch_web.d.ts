@@ -6,6 +6,22 @@ export function ms_export_corpus_json(): MoonBit.String;
 
 export function ms_import_snapshot_b64(b64: MoonBit.String): MoonBit.String;
 
+export function ms_retrieve_rag_context_json(query: MoonBit.String,
+                                             limit: MoonBit.Int,
+                                             lang_filter: MoonBit.String,
+                                             tier_filter: MoonBit.String,
+                                             mmr_lambda_x100: MoonBit.Int,
+                                             use_synonyms: MoonBit.Bool,
+                                             max_chars: MoonBit.Int): MoonBit.String;
+
+export function ms_did_you_mean_json(query: MoonBit.String): MoonBit.String;
+
+export function ms_explain_json(doc_id: MoonBit.String,
+                                query: MoonBit.String,
+                                model: MoonBit.String): MoonBit.String;
+
+export function ms_export_snapshot_sq8_b64(): MoonBit.String;
+
 export function ms_export_snapshot_b64(): MoonBit.String;
 
 export function ms_facets_json(lang_filter: MoonBit.String,

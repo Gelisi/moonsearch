@@ -96,7 +96,7 @@ fn format_hit_json(
   matched_terms : Array[String],
   snippet : String,
 ) -> String {
-  let (title, tags, lang, tier) = match
+  let (title, tags, lang, tier, year) = match
     state.engine.index.get_document(doc_id) {
     Some(doc) =>
       (
@@ -104,8 +104,9 @@ fn format_hit_json(
         doc.tags,
         doc.metadata.get("lang").unwrap_or(""),
         doc.metadata.get("tier").unwrap_or(""),
+        doc.metadata.get("year").unwrap_or(""),
       )
-    None => (doc_id, [], "", "")
+    None => (doc_id, [], "", "", "")
   }
   let sb = StringBuilder()
   sb.write_string("{\"doc_id\":")
@@ -126,6 +127,8 @@ fn format_hit_json(
   sb.write_string(json_escape(lang))
   sb.write_string(",\"tier\":")
   sb.write_string(json_escape(tier))
+  sb.write_string(",\"year\":")
+  sb.write_string(json_escape(year))
   sb.write_string(",\"tags\":")
   sb.write_string(format_string_array(tags))
   sb.write_string(",\"matched_terms\":")
@@ -138,12 +141,13 @@ fn format_hit_json(
 
 ///|
 /// Return live engine telemetry as JSON (doc count, vector count, vocab size,
-/// Varint+Delta posting compression ratio, and MSCH binary snapshot byte size).
+/// Varint+Delta posting compression ratio, lossless MSCH v2 bytes, and SQ8 MSCH v2 bytes).
 #export_name("ms_stats_json")
 pub fn ms_stats_json() -> String {
   let ratio = @codec.posting_compression_ratio(state.engine.index)
-  let snap_len = state.engine.to_snapshot_bytes().length()
-  "{\"doc_count\":\{state.engine.doc_count()},\"vector_count\":\{state.engine.vector_count()},\"vocab_size\":\{state.engine.vocab_size()},\"posting_compression_ratio\":\{ratio},\"snapshot_bytes\":\{snap_len}}"
+  let snap_len = state.engine.to_snapshot_bytes(quantize_vectors=false).length()
+  let sq8_len = state.engine.to_snapshot_bytes(quantize_vectors=true).length()
+  "{\"doc_count\":\{state.engine.doc_count()},\"vector_count\":\{state.engine.vector_count()},\"vocab_size\":\{state.engine.vocab_size()},\"posting_compression_ratio\":\{ratio},\"snapshot_bytes\":\{snap_len},\"sq8_snapshot_bytes\":\{sq8_len}}"
 }
 
 ///|
@@ -159,92 +163,103 @@ pub fn ms_reset() -> String {
 #export_name("ms_init_demo")
 pub fn ms_init_demo() -> String {
   state.engine = @moonsearch.SearchEngine::new()
-  let seed : Array[(String, String, String, Array[String], String, String)] = [
+  let seed : Array[(String, String, String, Array[String], String, String, String)] = [
     (
       "moonsearch-arch",
       "MoonSearch Hybrid Retrieval Architecture",
-      "MoonSearch is a pure zero-dependency MoonBit embedded search and RAG engine combining BM25F inverted indexing, Query DSL parsing, HNSW-lite vector search, Reciprocal Rank Fusion, and MMR diversity reranking.",
+      "MoonSearch is a pure zero-dependency MoonBit embedded search and RAG engine combining BM25F inverted indexing, Query DSL parsing, HNSW-lite and IVF-Flat vector search, Reciprocal Rank Fusion, and MMR diversity reranking.",
       ["moonbit", "rag", "wasm", "hybrid"],
       "en",
       "core",
+      "2026",
     ),
     (
       "bm25f-ranking",
-      "Multi-Field BM25F and Positional Phrase Search",
-      "Okapi BM25F applies field-level length normalization and weights title hits higher than body occurrences. Positional posting lists enable exact phrase queries and bounded proximity slop matching.",
+      "Multi-Field BM25F, Explain Debugger, and Phrase Search",
+      "Okapi BM25F applies field-level length normalization and weights title hits higher than body occurrences. Positional posting lists enable exact phrase queries, proximity slop matching, and per-term explain() debugging.",
       ["bm25", "inverted-index", "search"],
       "en",
       "core",
+      "2026",
     ),
     (
       "query-dsl-guide",
-      "Boolean Query DSL, Wildcards, and Fuzzy Matching",
-      "The recursive-descent parser supports AND, OR, NOT precedence, field selectors like title:wasm or lang:zh, prefix wildcards (tok*), Damerau-Levenshtein fuzzy edits (retrival~1), and term boosts (^2.5).",
-      ["dsl", "parser", "fuzzy"],
+      "Boolean Query DSL, Numeric Ranges, Wildcards, and Fuzzy Matching",
+      "The recursive-descent parser supports AND, OR, NOT precedence, field selectors like title:wasm or lang:zh, numeric and date range queries (year:[2025 TO 2026], year:>=2026), prefix wildcards (tok*), Damerau-Levenshtein fuzzy edits (retrival~1), and boosts (^2.5).",
+      ["dsl", "parser", "fuzzy", "range"],
       "en",
       "guide",
+      "2026",
     ),
     (
       "vector-hnsw-vptree",
-      "Pure MoonBit HNSW-Lite, Exact VP-Tree, and SQ8 Quantization",
-      "Dense retrieval supports Cosine, Dot, L2, and L1 metrics. VP-Tree guarantees 100% exact Recall@K with triangle-inequality pruning, HNSW-lite accelerates high-dimensional ANN search, and SQ8 compresses float64 vectors by 8x.",
-      ["vector", "hnsw", "vptree", "sq8"],
+      "Pure MoonBit HNSW-Lite, IVF-Flat, Exact VP-Tree, and SQ8 Quantization",
+      "Dense retrieval supports Cosine, Dot, L2, and L1 metrics. VP-Tree guarantees 100% exact Recall@K with triangle-inequality pruning, IVF-Flat uses deterministic K-Means++ centroids, HNSW-lite accelerates ANN search, and SQ8 compresses float64 vectors by 8x.",
+      ["vector", "hnsw", "vptree", "ivf", "sq8"],
       "en",
       "core",
+      "2026",
     ),
     (
       "rag-mmr-diversity",
-      "Preventing Redundant RAG Context Windows with MMR",
-      "Maximal Marginal Relevance (MMR) balances query relevance against pairwise cosine similarity across already-selected chunks so LLM context windows avoid repeating near-duplicate passages.",
-      ["rag", "mmr", "rerank"],
+      "Preventing Redundant LLM RAG Context Windows with MMR",
+      "Maximal Marginal Relevance (MMR) and parent-ordered RAG context builders balance query relevance against pairwise cosine similarity across selected chunks so LLM context windows avoid repeating near-duplicate passages.",
+      ["rag", "llm", "mmr", "rerank"],
       "en",
       "guide",
+      "2025",
     ),
     (
       "binary-codec-msch",
-      "Compact MSCH Binary Snapshots with Varint, Delta, and CRC32",
-      "Index persistence uses LEB128 varints and sorted DocID/position delta compression inside a versioned MSCH binary envelope protected by an IEEE 802.3 CRC32 integrity checksum and Base64 transport.",
-      ["codec", "persistence", "crc32"],
+      "Compact MSCH v2 Binary Snapshots with Varint, Delta, SQ8, and CRC32",
+      "Index persistence uses LEB128 varints and sorted DocID/position delta compression inside a versioned MSCH v2 binary envelope with optional SQ8 vector compression, IEEE 802.3 CRC32 integrity verification, and Base64 transport.",
+      ["codec", "persistence", "crc32", "sq8"],
       "en",
       "core",
+      "2026",
     ),
     (
       "zh-hybrid-engine",
-      "纯 MoonBit 中英双语混合搜索引擎设计",
-      "MoonSearch 零外部依赖，内置中英双语分词器（支持中文单字与二元语法滑动窗口、英文 Porter 词干提取与停用词表），可直接编译为极小体积的 WASM 与 JS 模块在浏览器完全离线运行。",
+      "纯 MoonBit 中英双语混合搜索引擎与同义词扩展",
+      "MoonSearch 零外部依赖，内置中英双语分词器与中英同义词映射（如 大模型/LLM、向量/vector、wasm/WebAssembly），可直接编译为极小体积的 WASM 与 JS 模块在浏览器完全离线运行。",
       ["中文", "moonbit", "wasm", "混合检索"],
       "zh",
       "core",
+      "2026",
     ),
     (
       "zh-rag-chunker",
-      "Markdown 标题感知 RAG 文档切片与高亮摘要",
-      "面向大模型知识库的文档分块器自动识别 Markdown 多级标题面包屑，保护代码块不被截断，按中英文句界进行滑动重叠切分，并在召回后生成无标签冲突的上下文高亮摘要。",
+      "Markdown 标题感知 RAG 文档切片与上下文组装",
+      "面向大模型知识库的文档分块器自动识别 Markdown 多级标题面包屑，保护代码块不被截断，按中英文句界进行滑动重叠切分，并按预算组装带编号引用的上下文与高亮摘要。",
       ["中文", "rag", "切片", "高亮"],
       "zh",
       "guide",
+      "2025",
     ),
     (
       "zh-vector-quantize",
-      "浏览器离线向量检索：VP-Tree、HNSW 与 SQ8 标量量化",
+      "浏览器离线向量检索：VP-Tree、IVF-Flat、HNSW 与 SQ8 标量量化",
       "无需后端向量数据库即可在客户端执行语义召回。内置确定性字符 N-gram 哈希向量化器，并支持导入外部 BGE 或 OpenAI 向量进行余弦相似度检索与混合排序。",
       ["中文", "向量", "hnsw", "离线"],
       "zh",
       "core",
+      "2026",
     ),
     (
       "zh-snapshot-storage",
-      "索引持久化与防篡改校验：MSCH 快照与 JSON 互操作",
-      "通过 LEB128 变长整数与差值编码压缩倒排表，结合 CRC32 校验和与 Base64 编码，一键存入浏览器 LocalStorage 或 IndexedDB，刷新页面毫秒级无损恢复全部文档与向量。",
+      "索引持久化与防篡改校验：MSCH v2 快照与 JSON 互操作",
+      "通过 LEB128 变长整数与差值编码压缩倒排表，可选 SQ8 向量压缩并结合 CRC32 校验和与 Base64 编码，一键存入浏览器 LocalStorage 或 IndexedDB，刷新页面毫秒级无损恢复。",
       ["中文", "持久化", "快照"],
       "zh",
       "guide",
+      "2025",
     ),
   ]
   for item in seed {
     let meta : Map[String, String] = Map([])
     meta.set("lang", item.4)
     meta.set("tier", item.5)
+    meta.set("year", item.6)
     state.engine.add_document(
       item.0,
       item.1,
@@ -311,7 +326,7 @@ pub fn ms_remove_document(id : String) -> String {
 
 ///|
 /// Execute a search query in the selected retrieval mode and return JSON:
-/// `mode` in `"hybrid_rrf" | "hybrid_linear" | "hybrid_zscore" | "bm25" | "tfidf" | "dsl" | "semantic" | "fuzzy" | "phrase"`.
+/// `mode` in `"hybrid_rrf" | "hybrid_synonyms" | "hybrid_linear" | "hybrid_zscore" | "bm25" | "synonyms" | "tfidf" | "dsl" | "semantic" | "fuzzy" | "phrase"`.
 /// Pass `mmr_lambda_x100` in `[0..100]` (`>= 100` disables MMR reranking).
 #export_name("ms_search_json")
 pub fn ms_search_json(
@@ -334,13 +349,21 @@ pub fn ms_search_json(
   let items : Array[String] = []
   let mut err_msg = ""
 
-  if mode == "hybrid_rrf" || mode == "hybrid_linear" || mode == "hybrid_zscore" {
+  if mode == "hybrid_rrf" ||
+    mode == "hybrid_synonyms" ||
+    mode == "hybrid_linear" ||
+    mode == "hybrid_zscore" {
     let strategy : @hybrid.FusionStrategy = if mode == "hybrid_linear" {
       Linear(lexical_weight=0.6, vector_weight=0.4)
     } else if mode == "hybrid_zscore" {
       ZScore(lexical_weight=0.6, vector_weight=0.4)
     } else {
       @hybrid.FusionStrategy::default_rrf()
+    }
+    let syns : @tokenizer.SynonymMap? = if mode == "hybrid_synonyms" {
+      Some(@tokenizer.SynonymMap::default_tech())
+    } else {
+      None
     }
     let hits = state.engine.search_hybrid(
       query,
@@ -349,6 +372,7 @@ pub fn ms_search_json(
       filter~,
       mmr_lambda=mmr,
       highlight=true,
+      synonyms=syns,
     )
     for h in hits {
       items.push(
@@ -446,6 +470,8 @@ pub fn ms_search_json(
         limit=eff_limit * 2,
         model=@inverted.ScoringModel::TfIdf,
       )
+    } else if mode == "synonyms" {
+      state.engine.search_with_synonyms(query, limit=eff_limit * 2)
     } else if mode == "fuzzy" {
       state.engine.search_fuzzy(query, max_edits=1, limit=eff_limit * 2)
     } else if mode == "phrase" {
@@ -557,6 +583,187 @@ pub fn ms_facets_json(lang_filter : String, tier_filter : String) -> String {
 #export_name("ms_export_snapshot_b64")
 pub fn ms_export_snapshot_b64() -> String {
   state.engine.to_snapshot_base64()
+}
+
+///|
+/// Export the complete engine state as a Base64-encoded `"MSCH"` v2 binary snapshot
+/// with SQ8-quantized vectors (compact edge/LocalStorage representation).
+#export_name("ms_export_snapshot_sq8_b64")
+pub fn ms_export_snapshot_sq8_b64() -> String {
+  state.engine.to_snapshot_base64(quantize_vectors=true)
+}
+
+///|
+/// Return per-term BM25F or TF-IDF scoring explanation JSON for `(doc_id, query)`.
+#export_name("ms_explain_json")
+pub fn ms_explain_json(
+  doc_id : String,
+  query : String,
+  model : String,
+) -> String {
+  let scoring : @inverted.ScoringModel = if model == "tfidf" {
+    TfIdf
+  } else {
+    Bm25
+  }
+  match state.engine.explain(doc_id, query, model=scoring) {
+    None => "{\"found\":false,\"doc_id\":\{json_escape(doc_id)},\"terms\":[]}"
+    Some(exp) => {
+      let model_str = match exp.model {
+        Bm25 => "BM25F"
+        TfIdf => "TF-IDF"
+      }
+      let sb = StringBuilder()
+      sb.write_string("{\"found\":true,\"doc_id\":")
+      sb.write_string(json_escape(exp.doc_id))
+      sb.write_string(",\"model\":")
+      sb.write_string(json_escape(model_str))
+      sb.write_string(",\"total_score\":")
+      sb.write_string(exp.total_score.to_string())
+      sb.write_string(",\"total_live_docs\":")
+      sb.write_string(exp.total_live_docs.to_string())
+      sb.write_string(",\"avg_title_len\":")
+      sb.write_string(exp.avg_title_len.to_string())
+      sb.write_string(",\"avg_body_len\":")
+      sb.write_string(exp.avg_body_len.to_string())
+      sb.write_string(",\"terms\":[")
+      for i = 0; i < exp.terms.length(); i = i + 1 {
+        if i > 0 {
+          sb.write_char(',')
+        }
+        let t = exp.terms[i]
+        sb.write_string("{\"term\":")
+        sb.write_string(json_escape(t.term))
+        sb.write_string(",\"doc_freq\":")
+        sb.write_string(t.doc_freq.to_string())
+        sb.write_string(",\"idf\":")
+        sb.write_string(t.idf.to_string())
+        sb.write_string(",\"title_tf\":")
+        sb.write_string(t.title_tf.to_string())
+        sb.write_string(",\"body_tf\":")
+        sb.write_string(t.body_tf.to_string())
+        sb.write_string(",\"title_len\":")
+        sb.write_string(t.title_len.to_string())
+        sb.write_string(",\"body_len\":")
+        sb.write_string(t.body_len.to_string())
+        sb.write_string(",\"pseudo_tf\":")
+        sb.write_string(t.pseudo_tf.to_string())
+        sb.write_string(",\"query_weight\":")
+        sb.write_string(t.query_weight.to_string())
+        sb.write_string(",\"term_score\":")
+        sb.write_string(t.term_score.to_string())
+        sb.write_char('}')
+      }
+      sb.write_string("]}")
+      sb.to_string()
+    }
+  }
+}
+
+///|
+/// Return corpus-grounded spelling correction ("Did You Mean?") JSON for `query`.
+#export_name("ms_did_you_mean_json")
+pub fn ms_did_you_mean_json(query : String) -> String {
+  match state.engine.did_you_mean(query, max_edits=2) {
+    None =>
+      "{\"has_suggestion\":false,\"original_query\":\{json_escape(query)},\"suggested_query\":\{json_escape(query)},\"corrections\":[]}"
+    Some(sug) => {
+      let sb = StringBuilder()
+      sb.write_string("{\"has_suggestion\":true,\"original_query\":")
+      sb.write_string(json_escape(sug.original_query))
+      sb.write_string(",\"suggested_query\":")
+      sb.write_string(json_escape(sug.suggested_query))
+      sb.write_string(",\"corrections\":[")
+      for i = 0; i < sug.corrections.length(); i = i + 1 {
+        if i > 0 {
+          sb.write_char(',')
+        }
+        let c = sug.corrections[i]
+        sb.write_string("{\"original\":")
+        sb.write_string(json_escape(c.original))
+        sb.write_string(",\"suggestion\":")
+        sb.write_string(json_escape(c.suggestion))
+        sb.write_string(",\"distance\":")
+        sb.write_string(c.distance.to_string())
+        sb.write_string(",\"doc_freq\":")
+        sb.write_string(c.doc_freq.to_string())
+        sb.write_char('}')
+      }
+      sb.write_string("]}")
+      sb.to_string()
+    }
+  }
+}
+
+///|
+/// Assemble a budget-constrained, parent-ordered, cited LLM RAG prompt context JSON.
+#export_name("ms_retrieve_rag_context_json")
+pub fn ms_retrieve_rag_context_json(
+  query : String,
+  limit : Int32,
+  lang_filter : String,
+  tier_filter : String,
+  mmr_lambda_x100 : Int32,
+  use_synonyms : Bool,
+  max_chars : Int32,
+) -> String {
+  let eff_limit = if limit <= 0 { 6 } else { limit }
+  let eff_chars = if max_chars <= 0 { 1600 } else { max_chars }
+  let filter = build_filter(lang_filter, tier_filter)
+  let mmr : Double? = if mmr_lambda_x100 >= 0 && mmr_lambda_x100 < 100 {
+    Some(mmr_lambda_x100.to_double() / 100.0)
+  } else {
+    None
+  }
+  let syns : @tokenizer.SynonymMap? = if use_synonyms {
+    Some(@tokenizer.SynonymMap::default_tech())
+  } else {
+    None
+  }
+  let ctx = state.engine.retrieve_rag_context(
+    query,
+    limit=eff_limit,
+    filter~,
+    mmr_lambda=mmr,
+    synonyms=syns,
+    context_config=@hybrid.RagContextConfig::new(
+      max_chars=eff_chars,
+      max_chunks=eff_limit,
+    ),
+  )
+  let sb = StringBuilder()
+  sb.write_string("{\"prompt_text\":")
+  sb.write_string(json_escape(ctx.prompt_text))
+  sb.write_string(",\"total_chars\":")
+  sb.write_string(ctx.total_chars.to_string())
+  sb.write_string(",\"skipped_budget\":")
+  sb.write_string(ctx.skipped_budget.to_string())
+  sb.write_string(",\"skipped_score\":")
+  sb.write_string(ctx.skipped_score.to_string())
+  sb.write_string(",\"citations\":[")
+  for i = 0; i < ctx.citations.length(); i = i + 1 {
+    if i > 0 {
+      sb.write_char(',')
+    }
+    let ci = ctx.citations[i]
+    sb.write_string("{\"index\":")
+    sb.write_string(ci.index.to_string())
+    sb.write_string(",\"doc_id\":")
+    sb.write_string(json_escape(ci.doc_id))
+    sb.write_string(",\"parent_doc\":")
+    sb.write_string(json_escape(ci.parent_doc))
+    sb.write_string(",\"chunk_index\":")
+    sb.write_string(ci.chunk_index.to_string())
+    sb.write_string(",\"title\":")
+    sb.write_string(json_escape(ci.title))
+    sb.write_string(",\"score\":")
+    sb.write_string(ci.score.to_string())
+    sb.write_string(",\"char_len\":")
+    sb.write_string(ci.char_len.to_string())
+    sb.write_char('}')
+  }
+  sb.write_string("]}")
+  sb.to_string()
 }
 
 ///|
