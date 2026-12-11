@@ -54,3 +54,30 @@ test "explain records zero-contribution terms and returns None for deleted/missi
   assert_true(idx.remove("doc1"))
   assert_true(idx.explain("doc1", "rust") is None)
 }
+
+///|
+test "explain verifies title match receives strictly higher pseudo_tf than equal body match" {
+  let idx = @inverted.InvertedIndex::new()
+  idx.upsert(
+    @inverted.Document::new(
+      "title_hit", "MoonBit Guide", "General systems handbook.",
+    ),
+  )
+  idx.upsert(
+    @inverted.Document::new(
+      "body_hit", "General Guide", "MoonBit systems handbook.",
+    ),
+  )
+  match
+    (idx.explain("title_hit", "moonbit"), idx.explain("body_hit", "moonbit")) {
+    (Some(et), Some(eb)) => {
+      assert_eq(et.terms[0].title_tf, 1)
+      assert_eq(et.terms[0].body_tf, 0)
+      assert_eq(eb.terms[0].title_tf, 0)
+      assert_eq(eb.terms[0].body_tf, 1)
+      assert_true(et.terms[0].pseudo_tf > eb.terms[0].pseudo_tf)
+      assert_true(et.total_score > eb.total_score)
+    }
+    _ => fail("expected both explanations")
+  }
+}

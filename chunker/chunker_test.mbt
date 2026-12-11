@@ -61,7 +61,45 @@ test "markdown heading hierarchy and code fence preservation" {
   let chunks = @chunker.chunk_markdown("guide", md)
   assert_eq(chunks.length(), 3)
   assert_eq(chunks[0].headings, ["MoonSearch Guide"])
-  assert_eq(chunks[1].headings, ["MoonSearch Guide", "Architecture", "Tokenizer"])
+  assert_eq(chunks[1].headings, [
+    "MoonSearch Guide", "Architecture", "Tokenizer",
+  ])
   assert_true(chunks[1].text.contains("# not a heading inside code"))
   assert_eq(chunks[2].headings, ["MoonSearch Guide", "Benchmarks"])
+}
+
+///|
+test "markdown chunker handles nested heading resets and tilde code fences" {
+  let md =
+    #|# Root
+    #|
+    #|## Section A
+    #|
+    #|### Deep Sub
+    #|Deep body content.
+    #|
+    #|~~~python
+    #|# comment inside tilde fence
+    #|print("ok")
+    #|~~~
+    #|
+    #|## Section B
+    #|Fresh section body after resetting H3.
+  let chunks = @chunker.chunk_markdown("nested", md)
+  assert_eq(chunks.length(), 2)
+  assert_eq(chunks[0].headings, ["Root", "Section A", "Deep Sub"])
+  assert_true(chunks[0].text.contains("# comment inside tilde fence"))
+  assert_eq(chunks[1].headings, ["Root", "Section B"])
+}
+
+///|
+test "chunker handles CJK punctuation boundaries and preserves sequential chunk indices" {
+  let zh = "第一句介绍倒排索引。第二句说明混合排序！第三句解释向量检索？第四句总结二进制快照。"
+  let cfg = @chunker.ChunkerConfig::new(max_chars=24, overlap_chars=10)
+  let chunks = @chunker.chunk_text("zh_doc", zh, config=cfg)
+  assert_true(chunks.length() >= 2)
+  for i = 0; i < chunks.length(); i = i + 1 {
+    assert_eq(chunks[i].chunk_index, i)
+    assert_eq(chunks[i].doc_id, "zh_doc")
+  }
 }

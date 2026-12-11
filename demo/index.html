@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>MoonSearch — Pure MoonBit Offline Hybrid Search &amp; RAG Playground</title>
+  <title>MoonSearch v0.2.0 — Pure MoonBit Offline Hybrid Search &amp; RAG Playground</title>
   <style>
     :root {
       --bg: #0b1020;
@@ -33,9 +33,9 @@
       line-height: 1.55;
     }
     header {
-      max-width: 1120px;
+      max-width: 1180px;
       margin: 0 auto;
-      padding: 28px 20px 14px;
+      padding: 26px 20px 14px;
       display: flex;
       flex-wrap: wrap;
       align-items: center;
@@ -47,6 +47,7 @@
       font-size: 1.55rem;
       letter-spacing: -0.02em;
       display: flex;
+      flex-wrap: wrap;
       align-items: center;
       gap: 10px;
     }
@@ -60,10 +61,15 @@
       color: var(--accent);
       font-weight: 600;
     }
+    .pill.ver {
+      background: rgba(52, 211, 153, 0.14);
+      border-color: rgba(52, 211, 153, 0.35);
+      color: var(--ok);
+    }
     .brand p {
       margin: 5px 0 0;
       color: var(--muted);
-      font-size: 0.92rem;
+      font-size: 0.9rem;
     }
     .telemetry {
       display: flex;
@@ -74,8 +80,8 @@
       background: var(--surface);
       border: 1px solid var(--border);
       border-radius: 10px;
-      padding: 7px 12px;
-      font-size: 0.8rem;
+      padding: 7px 11px;
+      font-size: 0.78rem;
       color: var(--muted);
     }
     .stat strong {
@@ -84,14 +90,14 @@
       margin-left: 5px;
     }
     main {
-      max-width: 1120px;
+      max-width: 1180px;
       margin: 0 auto;
-      padding: 8px 20px 48px;
+      padding: 8px 20px 44px;
       display: grid;
       grid-template-columns: 270px 1fr;
       gap: 18px;
     }
-    @media (max-width: 860px) {
+    @media (max-width: 880px) {
       main { grid-template-columns: 1fr; }
     }
     .card {
@@ -107,7 +113,7 @@
     }
     .section-title {
       margin: 0 0 10px;
-      font-size: 0.82rem;
+      font-size: 0.8rem;
       text-transform: uppercase;
       letter-spacing: 0.06em;
       color: var(--muted);
@@ -123,13 +129,13 @@
       color: var(--text);
       border-radius: 8px;
       padding: 5px 10px;
-      font-size: 0.8rem;
+      font-size: 0.78rem;
       cursor: pointer;
       transition: all 0.14s ease;
     }
     .chip:hover { border-color: var(--accent); }
     .chip.active {
-      background: rgba(110, 168, 254, 0.2);
+      background: rgba(110, 168, 254, 0.22);
       border-color: var(--accent);
       color: #fff;
     }
@@ -158,7 +164,7 @@
       border-radius: 10px;
       padding: 12px 14px;
       color: var(--text);
-      font-size: 1rem;
+      font-size: 0.98rem;
       outline: none;
     }
     .search-input:focus {
@@ -170,15 +176,20 @@
       color: #071022;
       border: none;
       border-radius: 9px;
-      padding: 10px 14px;
+      padding: 9px 13px;
       font-weight: 600;
-      font-size: 0.86rem;
+      font-size: 0.84rem;
       cursor: pointer;
     }
     .btn.secondary {
       background: var(--surface-2);
       color: var(--text);
       border: 1px solid var(--border);
+    }
+    .btn.small {
+      padding: 4px 9px;
+      font-size: 0.74rem;
+      border-radius: 6px;
     }
     .btn.danger {
       background: rgba(248, 113, 113, 0.16);
@@ -205,8 +216,31 @@
       flex-wrap: wrap;
       gap: 6px;
       margin-top: 8px;
-      min-height: 24px;
+      min-height: 20px;
       align-items: center;
+    }
+    .dym-banner {
+      display: none;
+      margin-top: 10px;
+      padding: 8px 12px;
+      border-radius: 9px;
+      background: rgba(251, 191, 36, 0.12);
+      border: 1px solid rgba(251, 191, 36, 0.4);
+      color: #fde68a;
+      font-size: 0.84rem;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .dym-link {
+      background: rgba(251, 191, 36, 0.22);
+      border: 1px solid rgba(251, 191, 36, 0.55);
+      color: #fff;
+      border-radius: 6px;
+      padding: 3px 9px;
+      font-family: var(--mono);
+      font-size: 0.82rem;
+      cursor: pointer;
     }
     .meta-bar {
       display: flex;
@@ -252,7 +286,7 @@
     }
     .hit-id {
       font-family: var(--mono);
-      font-size: 0.75rem;
+      font-size: 0.74rem;
       color: var(--muted);
       margin-left: 8px;
     }
@@ -262,6 +296,7 @@
       gap: 6px;
       font-family: var(--mono);
       font-size: 0.72rem;
+      align-items: center;
     }
     .badge {
       padding: 2px 7px;
@@ -287,6 +322,13 @@
       border-radius: 4px;
       font-weight: 600;
     }
+    .hit-foot {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
     .tag-row {
       display: flex;
       flex-wrap: wrap;
@@ -299,6 +341,41 @@
       border: 1px solid var(--border);
       border-radius: 5px;
       padding: 1px 7px;
+    }
+    .explain-box {
+      margin-top: 10px;
+      padding: 10px 12px;
+      border-radius: 8px;
+      background: rgba(11, 16, 32, 0.75);
+      border: 1px solid var(--border);
+      font-family: var(--mono);
+      font-size: 0.75rem;
+      display: none;
+    }
+    .explain-table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 6px;
+    }
+    .explain-table th, .explain-table td {
+      text-align: left;
+      padding: 4px 6px;
+      border-bottom: 1px solid rgba(38, 52, 98, 0.6);
+    }
+    .explain-table th { color: var(--muted); font-weight: 600; }
+    .bar-track {
+      width: 72px;
+      height: 6px;
+      background: rgba(255,255,255,0.08);
+      border-radius: 4px;
+      overflow: hidden;
+      display: inline-block;
+      vertical-align: middle;
+      margin-right: 6px;
+    }
+    .bar-fill {
+      height: 100%;
+      background: linear-gradient(90deg, var(--accent), var(--ok));
     }
     details {
       margin-top: 14px;
@@ -348,8 +425,12 @@
 <body>
   <header>
     <div class="brand">
-      <h1>MoonSearch <span class="pill">Pure MoonBit · Zero Backend</span></h1>
-      <p>Embedded Bilingual EN/ZH Hybrid Search &amp; RAG Engine (BM25F · Query DSL · HNSW Vector · RRF/MMR · MSCH CRC32 Snapshot)</p>
+      <h1>
+        MoonSearch
+        <span class="pill ver">v0.2.0</span>
+        <span class="pill">Pure MoonBit · Zero Backend</span>
+      </h1>
+      <p>Embedded EN/ZH Hybrid Search &amp; RAG Engine (BM25F · Explain · Range DSL · Synonyms · HNSW/IVF/VP-Tree · RAG Context · MSCH v2 SQ8)</p>
     </div>
     <div class="telemetry" id="telemetry"></div>
   </header>
@@ -364,7 +445,7 @@
         </div>
         <input id="mmr-slider" type="range" min="30" max="100" step="5" value="70" />
         <p style="margin:6px 0 0;font-size:0.76rem;color:var(--muted);">
-          Lower λ favors chunk diversity; 1.00 disables MMR. Applies to Hybrid modes.
+          Lower λ favors chunk diversity; 1.00 disables MMR. Applies to Hybrid modes &amp; RAG Context.
         </p>
       </div>
 
@@ -391,7 +472,7 @@
             id="q"
             class="search-input"
             type="text"
-            placeholder="Search English or 中文, or try Query DSL (e.g. title:BM25F OR tag:crc32)..."
+            placeholder="Search English or 中文, Range DSL (year:[2026 TO 2026]), or bilingual synonyms (大模型 向量)..."
             value="BM25F hybrid vector"
           />
           <button id="btn-reset" class="btn secondary" title="Reload curated bilingual corpus">Reset Demo</button>
@@ -399,13 +480,15 @@
 
         <div class="modes" id="modes"></div>
         <div class="suggest-bar" id="suggest-bar"></div>
+        <div class="dym-banner" id="dym-banner"></div>
 
         <div class="samples">
           <span>Try:</span>
           <button class="chip sample-q" data-mode="hybrid_rrf" data-q="BM25F hybrid vector">EN Hybrid RAG</button>
+          <button class="chip sample-q" data-mode="hybrid_synonyms" data-q="大模型 向量">EN↔ZH Synonyms (大模型)</button>
+          <button class="chip sample-q" data-mode="dsl" data-q="year:[2026 TO 2026] AND (rag OR vector)">Range Query DSL</button>
           <button class="chip sample-q" data-mode="hybrid_rrf" data-q="浏览器 离线 向量 检索">中文混合检索</button>
-          <button class="chip sample-q" data-mode="dsl" data-q="title:BM25F OR (tag:crc32 AND -guide)">Query DSL</button>
-          <button class="chip sample-q" data-mode="fuzzy" data-q="retrival">Typo Fuzzy (retrival)</button>
+          <button class="chip sample-q" data-mode="fuzzy" data-q="hybrd quantizaton">Typo + Did You Mean</button>
           <button class="chip sample-q" data-mode="phrase" data-q="exact phrase">Phrase Match</button>
           <button class="chip sample-q" data-mode="semantic" data-q="prevent duplicate LLM context chunks">Semantic HNSW</button>
         </div>
@@ -417,6 +500,24 @@
       </div>
       <div id="error-banner" class="error-banner"></div>
       <div class="results" id="results"></div>
+
+      <details>
+        <summary>LLM RAG Context Window Builder (Budgeted, Parent-Ordered &amp; Cited)</summary>
+        <p style="margin:8px 0 6px;font-size:0.8rem;color:var(--muted);">
+          One-shot <code>retrieve_rag_context()</code> combining Hybrid RRF + MMR + Bilingual Synonyms into a character-budgeted LLM prompt block.
+        </p>
+        <div class="slider-row" style="max-width:340px;">
+          <span>Max Character Budget</span>
+          <strong id="rag-budget-val">900 chars</strong>
+        </div>
+        <input id="rag-budget" type="range" min="250" max="2400" step="50" value="900" style="max-width:340px;" />
+        <div class="action-row">
+          <button id="btn-build-rag" class="btn">Build RAG Prompt Context</button>
+          <button id="btn-copy-rag" class="btn secondary">Copy Context</button>
+          <span id="rag-status" class="status-note"></span>
+        </div>
+        <textarea id="rag-box" rows="7" placeholder="Click 'Build RAG Prompt Context' to assemble cited chunks for your current query..."></textarea>
+      </details>
 
       <details>
         <summary>+ Index Custom Markdown (Heading-Aware RAG Chunker)</summary>
@@ -438,13 +539,14 @@ MoonSearch compiles directly to compact WebAssembly and JavaScript without any e
       </details>
 
       <details>
-        <summary>Binary "MSCH" Snapshot (Varint/Delta + CRC32 + Base64) &amp; JSON Persistence</summary>
+        <summary>Binary "MSCH v2" Snapshot (Varint/Delta + Optional SQ8 Vectors + CRC32 + Base64) &amp; JSON</summary>
         <p style="margin:8px 0 4px;font-size:0.8rem;color:var(--muted);">
-          Export the live inverted index + HNSW vectors into a CRC32-protected binary Base64 snapshot, tamper a byte to watch CRC32 catch corruption, or restore cleanly.
+          Compare lossless f64 vs SQ8-compressed MSCH v2 snapshots, tamper a byte to watch CRC32 catch corruption, or restore cleanly.
         </p>
-        <textarea id="snap-box" rows="4" placeholder="Click 'Export MSCH Snapshot' or 'Export JSON Corpus'..."></textarea>
+        <textarea id="snap-box" rows="4" placeholder="Click 'Export MSCH v2 (Lossless)' or 'Export MSCH v2 (SQ8 Compact)'..."></textarea>
         <div class="action-row">
-          <button id="btn-exp-snap" class="btn">Export MSCH Snapshot</button>
+          <button id="btn-exp-snap" class="btn">Export MSCH v2 (Lossless)</button>
+          <button id="btn-exp-sq8" class="btn">Export MSCH v2 (SQ8 Compact)</button>
           <button id="btn-imp-snap" class="btn secondary">Import MSCH Snapshot</button>
           <button id="btn-tamper" class="btn danger">Simulate 1-Bit Corruption</button>
           <button id="btn-exp-json" class="btn secondary">Export JSON</button>
@@ -455,8 +557,8 @@ MoonSearch compiles directly to compact WebAssembly and JavaScript without any e
     </section>
   </main>
 
-  <footer style="max-width:1280px;margin:24px auto 32px;padding:14px 20px;border-top:1px solid var(--border);font-size:0.78rem;color:var(--muted);display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px;">
-    <span>Gelisi/moonsearch &copy; 2026 Gelisi &middot; Licensed under <a href="./LICENSE" style="color:var(--accent);">Apache-2.0</a></span>
+  <footer style="max-width:1180px;margin:24px auto 32px;padding:14px 20px;border-top:1px solid var(--border);font-size:0.78rem;color:var(--muted);display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px;">
+    <span>Gelisi/moonsearch v0.2.0 &copy; 2026 Gelisi &middot; Licensed under <a href="./LICENSE" style="color:var(--accent);">Apache-2.0</a> &middot; <a href="https://github.com/Gelisi/moonsearch" target="_blank" rel="noopener" style="color:var(--accent);">GitHub</a></span>
     <span>Browser bundle embeds <a href="https://github.com/moonbitlang/core" target="_blank" rel="noopener" style="color:var(--accent);">moonbitlang/core</a> (Copyright International Digital Economy Academy, Apache-2.0) &middot; See <a href="./NOTICE" style="color:var(--accent);">NOTICE</a></span>
   </footer>
 
@@ -465,9 +567,11 @@ MoonSearch compiles directly to compact WebAssembly and JavaScript without any e
 
     const MODES = [
       ["hybrid_rrf", "Hybrid RRF"],
+      ["hybrid_synonyms", "Hybrid + Synonyms"],
       ["hybrid_linear", "Hybrid Linear"],
       ["hybrid_zscore", "Hybrid Z-Score"],
       ["bm25", "BM25F"],
+      ["synonyms", "BM25F + Synonyms"],
       ["dsl", "Query DSL"],
       ["semantic", "Vector HNSW"],
       ["fuzzy", "Fuzzy"],
@@ -486,11 +590,14 @@ MoonSearch compiles directly to compact WebAssembly and JavaScript without any e
     const elErr = document.getElementById("error-banner");
     const elTel = document.getElementById("telemetry");
     const elSuggest = document.getElementById("suggest-bar");
+    const elDym = document.getElementById("dym-banner");
     const elMmr = document.getElementById("mmr-slider");
     const elMmrVal = document.getElementById("mmr-val");
+    const elRagBudget = document.getElementById("rag-budget");
+    const elRagBudgetVal = document.getElementById("rag-budget-val");
 
     function escHtml(s) {
-      return s
+      return String(s)
         .replace(/&/g, "&amp;")
         .replace(/</g, "&lt;")
         .replace(/>/g, "&gt;")
@@ -509,8 +616,9 @@ MoonSearch compiles directly to compact WebAssembly and JavaScript without any e
         <div class="stat">Docs<strong>${s.doc_count}</strong></div>
         <div class="stat">Vectors<strong>${s.vector_count}</strong></div>
         <div class="stat">Vocab<strong>${s.vocab_size}</strong></div>
-        <div class="stat">Posting Compression<strong>${Number(s.posting_compression_ratio).toFixed(2)}x</strong></div>
-        <div class="stat">MSCH Snapshot<strong>${(s.snapshot_bytes / 1024).toFixed(1)} KB</strong></div>
+        <div class="stat">Postings<strong>${Number(s.posting_compression_ratio).toFixed(2)}x</strong></div>
+        <div class="stat">MSCH f64<strong>${(s.snapshot_bytes / 1024).toFixed(1)} KB</strong></div>
+        <div class="stat">MSCH SQ8<strong>${(s.sq8_snapshot_bytes / 1024).toFixed(1)} KB</strong></div>
       `;
     }
 
@@ -578,7 +686,7 @@ MoonSearch compiles directly to compact WebAssembly and JavaScript without any e
     function renderSuggestions(query) {
       const parts = query.trim().split(/\s+/);
       const last = parts[parts.length - 1] || "";
-      if (last.length < 2 || /[:()"~^*]/.test(last)) {
+      if (last.length < 2 || /[:()"~^*\[\]{}<>]/.test(last)) {
         elSuggest.innerHTML = "";
         return;
       }
@@ -603,6 +711,73 @@ MoonSearch compiles directly to compact WebAssembly and JavaScript without any e
       }
     }
 
+    function renderDidYouMean(query) {
+      if (activeMode === "dsl" || !query.trim()) {
+        elDym.style.display = "none";
+        return;
+      }
+      const dym = JSON.parse(ms.ms_did_you_mean_json(query));
+      if (!dym.has_suggestion) {
+        elDym.style.display = "none";
+        return;
+      }
+      elDym.style.display = "flex";
+      elDym.innerHTML = `<span>Did you mean:</span>`;
+      const btn = document.createElement("button");
+      btn.className = "dym-link";
+      btn.textContent = dym.suggested_query;
+      btn.onclick = () => {
+        elQ.value = dym.suggested_query;
+        runSearch();
+      };
+      elDym.appendChild(btn);
+      const meta = document.createElement("span");
+      meta.style.fontSize = "0.75rem";
+      meta.style.color = "var(--muted)";
+      meta.textContent = dym.corrections
+        .map((c) => `${c.original}→${c.suggestion} (ed=${c.distance}, df=${c.doc_freq})`)
+        .join(", ");
+      elDym.appendChild(meta);
+    }
+
+    function renderExplainHtml(exp) {
+      if (!exp.found) {
+        return `<div style="color:var(--muted);">Document not found.</div>`;
+      }
+      const maxTermScore = Math.max(0.0001, ...exp.terms.map((t) => Number(t.term_score)));
+      const rows = exp.terms
+        .map((t) => {
+          const pct = Math.min(100, Math.round((Number(t.term_score) / maxTermScore) * 100));
+          return `
+            <tr>
+              <td>${escHtml(t.term)}</td>
+              <td>${t.doc_freq}</td>
+              <td>${Number(t.idf).toFixed(3)}</td>
+              <td>${t.title_tf}/${t.title_len}</td>
+              <td>${t.body_tf}/${t.body_len}</td>
+              <td>${Number(t.pseudo_tf).toFixed(2)}</td>
+              <td>
+                <span class="bar-track"><span class="bar-fill" style="width:${pct}%"></span></span>
+                <strong>${Number(t.term_score).toFixed(4)}</strong>
+              </td>
+            </tr>
+          `;
+        })
+        .join("");
+      return `
+        <div>
+          <strong>${escHtml(exp.model)} Score Breakdown</strong> · total=<strong>${Number(exp.total_score).toFixed(4)}</strong>
+          (N=${exp.total_live_docs}, avg_title=${Number(exp.avg_title_len).toFixed(1)}, avg_body=${Number(exp.avg_body_len).toFixed(1)})
+        </div>
+        <table class="explain-table">
+          <thead>
+            <tr><th>Term</th><th>DF</th><th>IDF</th><th>Title TF</th><th>Body TF</th><th>Pseudo-TF</th><th>Contribution</th></tr>
+          </thead>
+          <tbody>${rows || '<tr><td colspan="7" style="color:var(--muted);">No analyzed query terms matched this document.</td></tr>'}</tbody>
+        </table>
+      `;
+    }
+
     function runSearch() {
       const query = elQ.value;
       const mmrX100 = Number(elMmr.value);
@@ -619,6 +794,7 @@ MoonSearch compiles directly to compact WebAssembly and JavaScript without any e
       const res = JSON.parse(raw);
 
       renderSuggestions(query);
+      renderDidYouMean(query);
 
       if (res.error) {
         elErr.style.display = "block";
@@ -631,12 +807,12 @@ MoonSearch compiles directly to compact WebAssembly and JavaScript without any e
       elLat.textContent = `${elapsed.toFixed(2)} ms (client-side MoonBit)`;
 
       if (!res.hits.length) {
-        elResults.innerHTML = `<div class="card" style="color:var(--muted);text-align:center;">No matching documents. Try switching modes or clearing filters.</div>`;
+        elResults.innerHTML = `<div class="card" style="color:var(--muted);text-align:center;">No matching documents. Try switching modes, enabling Synonyms, or clearing filters.</div>`;
         return;
       }
 
       elResults.innerHTML = res.hits
-        .map((h) => {
+        .map((h, idx) => {
           const rankBadges = [];
           rankBadges.push(`<span class="badge ok">score ${Number(h.score).toFixed(4)}</span>`);
           if (h.lexical_rank > 0) rankBadges.push(`<span class="badge">BM25F #${h.lexical_rank}</span>`);
@@ -644,7 +820,7 @@ MoonSearch compiles directly to compact WebAssembly and JavaScript without any e
           const tags = (h.tags || [])
             .map((t) => `<span class="tag">#${escHtml(t)}</span>`)
             .join("");
-          const metaPill = [h.lang, h.tier].filter(Boolean).map((m) => `<span class="tag">${escHtml(m)}</span>`).join("");
+          const metaPill = [h.lang, h.tier, h.year].filter(Boolean).map((m) => `<span class="tag">${escHtml(m)}</span>`).join("");
           return `
             <article class="hit">
               <div class="hit-head">
@@ -652,11 +828,30 @@ MoonSearch compiles directly to compact WebAssembly and JavaScript without any e
                 <div class="badges">${rankBadges.join("")}</div>
               </div>
               <p class="snippet">${renderHighlightedSnippet(h.snippet || "")}</p>
-              <div class="tag-row">${metaPill}${tags}</div>
+              <div class="hit-foot">
+                <div class="tag-row">${metaPill}${tags}</div>
+                <button class="btn secondary small btn-explain" data-doc="${escHtml(h.doc_id)}" data-idx="${idx}">Explain BM25F</button>
+              </div>
+              <div class="explain-box" id="exp-${idx}"></div>
             </article>
           `;
         })
         .join("");
+
+      elResults.querySelectorAll(".btn-explain").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const box = document.getElementById("exp-" + btn.dataset.idx);
+          if (box.style.display === "block") {
+            box.style.display = "none";
+            btn.textContent = "Explain BM25F";
+            return;
+          }
+          const exp = JSON.parse(ms.ms_explain_json(btn.dataset.doc, elQ.value, "bm25"));
+          box.innerHTML = renderExplainHtml(exp);
+          box.style.display = "block";
+          btn.textContent = "Hide Explain";
+        });
+      });
     }
 
     elQ.addEventListener("input", runSearch);
@@ -664,6 +859,9 @@ MoonSearch compiles directly to compact WebAssembly and JavaScript without any e
       const v = Number(elMmr.value);
       elMmrVal.textContent = v >= 100 ? "1.00 (Off)" : `${(v / 100).toFixed(2)} (Active)`;
       runSearch();
+    });
+    elRagBudget.addEventListener("input", () => {
+      elRagBudgetVal.textContent = `${elRagBudget.value} chars`;
     });
 
     document.querySelectorAll(".sample-q").forEach((btn) => {
@@ -687,6 +885,35 @@ MoonSearch compiles directly to compact WebAssembly and JavaScript without any e
       runSearch();
     };
 
+    document.getElementById("btn-build-rag").onclick = () => {
+      const budget = Number(elRagBudget.value);
+      const useSyn = activeMode.includes("synonyms");
+      const raw = ms.ms_retrieve_rag_context_json(
+        elQ.value,
+        6,
+        langFilter === "all" ? "" : langFilter,
+        tierFilter === "all" ? "" : tierFilter,
+        Number(elMmr.value),
+        useSyn,
+        budget
+      );
+      const ctx = JSON.parse(raw);
+      document.getElementById("rag-box").value = ctx.prompt_text;
+      document.getElementById("rag-status").textContent =
+        `Assembled ${ctx.citations.length} cited chunks (${ctx.total_chars}/${budget} chars, skipped_budget=${ctx.skipped_budget})`;
+    };
+
+    document.getElementById("btn-copy-rag").onclick = async () => {
+      const txt = document.getElementById("rag-box").value;
+      if (!txt) return;
+      try {
+        await navigator.clipboard.writeText(txt);
+        document.getElementById("rag-status").textContent = "Copied RAG context to clipboard!";
+      } catch {
+        document.getElementById("rag-status").textContent = "Select and copy from textarea above.";
+      }
+    };
+
     document.getElementById("btn-add-md").onclick = () => {
       const id = document.getElementById("md-id").value.trim() || "note";
       const tags = document.getElementById("md-tags").value;
@@ -708,13 +935,21 @@ MoonSearch compiles directly to compact WebAssembly and JavaScript without any e
     document.getElementById("btn-exp-snap").onclick = () => {
       const b64 = ms.ms_export_snapshot_b64();
       snapBox.value = b64;
-      setSnapStatus(`Exported MSCH Base64 snapshot (${b64.length} chars)`);
+      setSnapStatus(`Exported MSCH v2 lossless snapshot (${b64.length} Base64 chars)`);
+    };
+
+    document.getElementById("btn-exp-sq8").onclick = () => {
+      const full = ms.ms_export_snapshot_b64();
+      const sq8 = ms.ms_export_snapshot_sq8_b64();
+      const savedPct = Math.round((1 - sq8.length / Math.max(1, full.length)) * 100);
+      snapBox.value = sq8;
+      setSnapStatus(`Exported MSCH v2 SQ8 compact snapshot (${sq8.length} chars, -${savedPct}% vs lossless)`);
     };
 
     document.getElementById("btn-imp-snap").onclick = () => {
       const res = JSON.parse(ms.ms_import_snapshot_b64(snapBox.value.trim()));
       if (res.ok) {
-        setSnapStatus(`CRC32 verified! Restored ${res.stats.doc_count} docs & ${res.stats.vector_count} vectors.`);
+        setSnapStatus(`CRC32 + postings verified! Restored ${res.stats.doc_count} docs & ${res.stats.vector_count} vectors.`);
         renderTelemetry(res.stats);
         renderFacets();
         runSearch();
@@ -726,7 +961,7 @@ MoonSearch compiles directly to compact WebAssembly and JavaScript without any e
     document.getElementById("btn-tamper").onclick = () => {
       let s = snapBox.value.trim();
       if (s.length < 20) {
-        s = ms.ms_export_snapshot_b64();
+        s = ms.ms_export_snapshot_sq8_b64();
       }
       const mid = Math.floor(s.length / 2);
       const flippedChar = s[mid] === "A" ? "B" : "A";

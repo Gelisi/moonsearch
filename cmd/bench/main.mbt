@@ -2,6 +2,7 @@
 fn make_clustered_vectors(
   count : Int32,
   dim : Int32,
+  clusters : Int32,
   seed : UInt64,
 ) -> Array[(String, Array[Double])] {
   let mut state = seed
@@ -13,7 +14,7 @@ fn make_clustered_vectors(
     u * 2.0 - 1.0
   }
   let centroids : Array[Array[Double]] = []
-  for ci = 0; ci < 6; ci = ci + 1 {
+  for ci = 0; ci < clusters; ci = ci + 1 {
     ignore(ci)
     let c : Array[Double] = Array::make(dim, 0.0)
     for d = 0; d < dim; d = d + 1 {
@@ -23,10 +24,10 @@ fn make_clustered_vectors(
   }
   let out : Array[(String, Array[Double])] = []
   for i = 0; i < count; i = i + 1 {
-    let c = centroids[i % 6]
+    let c = centroids[i % clusters]
     let v : Array[Double] = Array::make(dim, 0.0)
     for d = 0; d < dim; d = d + 1 {
-      v[d] = c[d] + next_f() * 0.4
+      v[d] = c[d] + next_f() * 0.35
     }
     out.push(("vec_\{i}", v))
   }
@@ -36,14 +37,17 @@ fn make_clustered_vectors(
 ///|
 fn main {
   println("=================================================================")
-  println("  MoonSearch v0.1.0 Reproducible Evaluation & Benchmark Suite")
+  println("  MoonSearch v0.2.0 Reproducible Evaluation & Benchmark Suite")
   println("=================================================================")
 
-  // 1. Vector ANN Recall@10 & VP-Tree Pruning Benchmark (200 x 16D clustered corpus)
-  let n_vecs = 200
+  // 1. Vector ANN Recall@10 & Pruning Benchmark (500 x 16D clustered corpus)
+  let n_vecs = 500
   let dim = 16
-  let items = make_clustered_vectors(n_vecs, dim, 20261209UL)
-  let probes = [0, 17, 33, 51, 79, 102, 128, 155, 177, 193]
+  let items = make_clustered_vectors(n_vecs, dim, 12, 20261211UL)
+  let probes : Array[Int32] = []
+  for p = 0; p < 20; p = p + 1 {
+    probes.push(p * 24 + 5)
+  }
 
   let vp_l2 = @vector.VpTree::build(items, metric=L2)
   let vp_cos = @vector.VpTree::build(items, metric=Cosine)
@@ -51,8 +55,8 @@ fn main {
   let ivf_cos = @vector.IvfIndex::build(
     items,
     config=@vector.IvfConfig::new(
-      nlist=8,
-      nprobe=2,
+      nlist=12,
+      nprobe=3,
       max_iters=15,
       metric=Cosine,
     ),
@@ -80,8 +84,8 @@ fn main {
   let mut vp_cos_rec = 0.0
   let mut vp_cos_vis = 0
   let mut sq8_rec = 0.0
-  let mut ivf_p2_rec = 0.0
-  let mut ivf_p2_scan = 0
+  let mut ivf_p3_rec = 0.0
+  let mut ivf_p3_scan = 0
   let mut hnsw_ef16 = 0.0
   let mut hnsw_ef32 = 0.0
   let mut hnsw_ef64 = 0.0
@@ -100,9 +104,9 @@ fn main {
     vp_cos_vis += vis_c
 
     sq8_rec += @vector.recall_at_k(sq8_cos.search(q, k=10), exact_cos)
-    let (ivf_h, ivf_sc) = ivf_cos.search_with_stats(q, k=10, nprobe=2)
-    ivf_p2_rec += @vector.recall_at_k(ivf_h, exact_cos)
-    ivf_p2_scan += ivf_sc
+    let (ivf_h, ivf_sc) = ivf_cos.search_with_stats(q, k=10, nprobe=3)
+    ivf_p3_rec += @vector.recall_at_k(ivf_h, exact_cos)
+    ivf_p3_scan += ivf_sc
     hnsw_ef16 += @vector.recall_at_k(hnsw.search(q, k=10, ef=16), exact_cos)
     hnsw_ef32 += @vector.recall_at_k(hnsw.search(q, k=10, ef=32), exact_cos)
     hnsw_ef64 += @vector.recall_at_k(hnsw.search(q, k=10, ef=64), exact_cos)
@@ -113,22 +117,22 @@ fn main {
     "\n[1] Vector Index Evaluation (N=\{n_vecs}, D=\{dim}, K=10, \{probes.length()} probes)",
   )
   println(
-    "  VP-Tree (L2)      : Recall@10=\{vp_l2_rec / pn} | avg_visited=\{vp_l2_vis.to_double() / pn}/\{n_vecs}",
+    "  VP-Tree (L2)       : Recall@10=\{vp_l2_rec / pn} | avg_visited=\{vp_l2_vis.to_double() / pn}/\{n_vecs}",
   )
   println(
-    "  VP-Tree (Cosine)  : Recall@10=\{vp_cos_rec / pn} | avg_visited=\{vp_cos_vis.to_double() / pn}/\{n_vecs}",
+    "  VP-Tree (Cosine)   : Recall@10=\{vp_cos_rec / pn} | avg_visited=\{vp_cos_vis.to_double() / pn}/\{n_vecs}",
   )
   println(
-    "  SQ8 ADC (Cosine)  : Recall@10=\{sq8_rec / pn} | payload_compression=\{sq8_cos.quantizer.compression_ratio()}x",
+    "  SQ8 ADC (Cosine)   : Recall@10=\{sq8_rec / pn} | payload_compression=\{sq8_cos.quantizer.compression_ratio()}x",
   )
   println(
-    "  IVF-Flat (8c, p=2): Recall@10=\{ivf_p2_rec / pn} | avg_scanned=\{ivf_p2_scan.to_double() / pn}/\{n_vecs}",
+    "  IVF-Flat (12c, p=3): Recall@10=\{ivf_p3_rec / pn} | avg_scanned=\{ivf_p3_scan.to_double() / pn}/\{n_vecs}",
   )
-  println("  HNSW-lite (ef=16) : Recall@10=\{hnsw_ef16 / pn}")
-  println("  HNSW-lite (ef=32) : Recall@10=\{hnsw_ef32 / pn}")
-  println("  HNSW-lite (ef=64) : Recall@10=\{hnsw_ef64 / pn}")
+  println("  HNSW-lite (ef=16)  : Recall@10=\{hnsw_ef16 / pn}")
+  println("  HNSW-lite (ef=32)  : Recall@10=\{hnsw_ef32 / pn}")
+  println("  HNSW-lite (ef=64)  : Recall@10=\{hnsw_ef64 / pn}")
 
-  // 2. Bilingual EN/ZH RAG Retrieval NDCG@5 & MMR Diversity Evaluation
+  // 2. Bilingual EN/ZH RAG Retrieval NDCG@5, Cross-Lingual Synonyms & MMR Diversity
   let engine = @moonsearch.SearchEngine::new()
   let corpus : Array[(String, String, String, Array[String])] = [
     (
@@ -147,13 +151,19 @@ fn main {
       "rag_chunk",
       "Markdown Heading-Aware RAG Chunking",
       "Hierarchical heading breadcrumbs and sentence-boundary sliding overlap preserve semantic context for LLM retrieval.",
-      ["rag", "chunker"],
+      ["rag", "chunker", "llm"],
     ),
     (
       "rag_mmr",
       "MMR Diversity Reranking for LLM Context",
-      "Maximal Marginal Relevance removes near-duplicate passages from top-K RAG context windows.",
-      ["rag", "mmr"],
+      "Maximal Marginal Relevance removes near-duplicate passages from top-K LLM RAG context windows.",
+      ["rag", "mmr", "llm"],
+    ),
+    (
+      "wasm_edge",
+      "Compact WebAssembly Edge Search Runtime",
+      "Running zero-dependency WebAssembly search modules inside browser workers and edge sandboxes.",
+      ["wasm", "edge"],
     ),
     (
       "zh_rag",
@@ -169,15 +179,15 @@ fn main {
     ),
     (
       "codec_bin",
-      "MSCH Binary Snapshot Codec with CRC32",
-      "Varint and delta encoding compress inverted posting lists while CRC32 detects bit-level corruption.",
-      ["codec", "crc32"],
+      "MSCH v2 Binary Snapshot Codec with SQ8 and CRC32",
+      "Varint and delta encoding compress inverted posting lists while SQ8 quantizes vectors and CRC32 detects corruption.",
+      ["codec", "crc32", "sq8"],
     ),
     (
       "dsl_spec",
-      "Lucene-Style Boolean Query DSL",
-      "Supports AND, OR, NOT, field filters, phrase proximity slop, wildcards, and fuzzy edit distance.",
-      ["dsl", "query"],
+      "Lucene-Style Boolean and Range Query DSL",
+      "Supports AND, OR, NOT, field filters, numeric range intervals, phrase proximity slop, wildcards, and fuzzy edit distance.",
+      ["dsl", "query", "range"],
     ),
     (
       "sql_wal",
@@ -212,14 +222,21 @@ fn main {
       [("zh_rag", 3.0), ("zh_chunk", 2.0), ("rag_core", 1.0)],
     ),
     ("varint delta CRC32 snapshot compression", [("codec_bin", 3.0)]),
+    (
+      "大模型 wasm",
+      [("rag_mmr", 3.0), ("rag_chunk", 2.5), ("wasm_edge", 2.5)],
+    ),
   ]
 
   let mut bm25_ndcg = 0.0
+  let mut syn_ndcg = 0.0
   let mut vec_ndcg = 0.0
   let mut rrf_ndcg = 0.0
+  let mut rrf_syn_ndcg = 0.0
   let mut mmr_ndcg = 0.0
   let mut rrf_div = 0.0
   let mut mmr_div = 0.0
+  let default_syns = @tokenizer.SynonymMap::default_tech()
 
   let all_vecs : Map[String, Array[Double]] = Map([])
   for entry in engine.vector_index.live_entries() {
@@ -234,26 +251,40 @@ fn main {
     }
 
     let lex_only = @hybrid.fuse_hits(engine.search(q, limit=5), [], limit=5)
+    let syn_only = @hybrid.fuse_hits(
+      engine.search_with_synonyms(q, synonyms=default_syns, limit=5),
+      [],
+      limit=5,
+    )
     let vec_only = @hybrid.fuse_hits(
       [],
       engine.search_semantic(q, limit=5),
       limit=5,
     )
     let hyb_rrf = engine.search_hybrid(q, limit=5, highlight=false)
+    let hyb_rrf_syn = engine.search_hybrid(
+      q,
+      limit=5,
+      synonyms=Some(default_syns),
+      highlight=false,
+    )
     let hyb_mmr = engine.search_hybrid(
       q,
       limit=5,
       mmr_lambda=Some(0.6),
+      synonyms=Some(default_syns),
       highlight=false,
     )
 
     bm25_ndcg += @hybrid.ndcg_at_k(lex_only, rel_map, k=5)
+    syn_ndcg += @hybrid.ndcg_at_k(syn_only, rel_map, k=5)
     vec_ndcg += @hybrid.ndcg_at_k(vec_only, rel_map, k=5)
     rrf_ndcg += @hybrid.ndcg_at_k(hyb_rrf, rel_map, k=5)
+    rrf_syn_ndcg += @hybrid.ndcg_at_k(hyb_rrf_syn, rel_map, k=5)
     mmr_ndcg += @hybrid.ndcg_at_k(hyb_mmr, rel_map, k=5)
 
     let rrf_ids : Array[String] = []
-    for h in hyb_rrf {
+    for h in hyb_rrf_syn {
       rrf_ids.push(h.doc_id)
     }
     let mmr_ids : Array[String] = []
@@ -266,29 +297,55 @@ fn main {
 
   let qn = queries.length().to_double()
   println(
-    "\n[2] Bilingual RAG Quality Evaluation (NDCG@5 & Pairwise Diversity)",
+    "\n[2] Bilingual & Cross-Lingual RAG Evaluation (NDCG@5 & Diversity)",
   )
-  println("  Lexical BM25F only      : NDCG@5=\{bm25_ndcg / qn}")
-  println("  Vector HNSW only        : NDCG@5=\{vec_ndcg / qn}")
+  println("  Lexical BM25F only           : NDCG@5=\{bm25_ndcg / qn}")
+  println("  Lexical BM25F + Synonyms     : NDCG@5=\{syn_ndcg / qn}")
+  println("  Vector HNSW only             : NDCG@5=\{vec_ndcg / qn}")
+  println("  Hybrid RRF (k=60)            : NDCG@5=\{rrf_ndcg / qn}")
   println(
-    "  Hybrid RRF (k=60)       : NDCG@5=\{rrf_ndcg / qn} | diversity=\{rrf_div / qn}",
+    "  Hybrid RRF + Synonyms        : NDCG@5=\{rrf_syn_ndcg / qn} | diversity=\{rrf_div / qn}",
   )
   println(
-    "  Hybrid RRF + MMR (0.6)  : NDCG@5=\{mmr_ndcg / qn} | diversity=\{mmr_div / qn}",
+    "  Hybrid RRF + Syn + MMR (0.6) : NDCG@5=\{mmr_ndcg / qn} | diversity=\{mmr_div / qn}",
   )
 
-  // 3. Binary MSCH Snapshot Compression & Integrity Verification
-  let snap_bytes = engine.to_snapshot_bytes()
-  let ratio = @codec.posting_compression_ratio(engine.index)
-  let ok = match @moonsearch.SearchEngine::from_snapshot_bytes(snap_bytes) {
-    Ok(restored) => restored.doc_count() == engine.doc_count()
+  // 3. Binary MSCH v2 Snapshot Persistence (Lossless f64 vs SQ8 Compact)
+  // Build a 40-doc corpus to show realistic vector payload savings
+  let snap_engine = @moonsearch.SearchEngine::new()
+  for i = 0; i < 40; i = i + 1 {
+    let base = corpus[i % corpus.length()]
+    snap_engine.add_document(
+      "\{base.0}_\{i}",
+      "\{base.1} #\{i}",
+      base.2,
+      tags=base.3,
+    )
+  }
+  let snap_lossless = snap_engine.to_snapshot_bytes(quantize_vectors=false)
+  let snap_sq8 = snap_engine.to_snapshot_bytes(quantize_vectors=true)
+  let ratio = @codec.posting_compression_ratio(snap_engine.index)
+  let sq8_saving = snap_lossless.length().to_double() /
+    snap_sq8.length().to_double()
+  let verified_postings = match @codec.decode_snapshot(snap_sq8) {
+    Ok(s) => s.postings.length() == s.vocab_count && s.vectors_quantized
     Err(_) => false
   }
-  println("\n[3] Binary MSCH Snapshot Persistence")
+  let ok_restore = match @moonsearch.SearchEngine::from_snapshot_bytes(snap_sq8) {
+    Ok(restored) => restored.doc_count() == snap_engine.doc_count()
+    Err(_) => false
+  }
+  println("\n[3] Binary MSCH v2 Snapshot Persistence (40 docs x 128D vectors)")
   println(
-    "  Corpus docs=\{engine.doc_count()}, vocab=\{engine.vocab_size()}, vectors=\{engine.vector_count()}",
+    "  Corpus docs=\{snap_engine.doc_count()}, vocab=\{snap_engine.vocab_size()}, vectors=\{snap_engine.vector_count()}",
   )
   println(
-    "  Snapshot size=\{snap_bytes.length()} bytes | posting_compression=\{ratio}x | crc32_roundtrip=\{ok}",
+    "  Lossless f64 MSCH v2 : \{snap_lossless.length()} bytes | posting_compression=\{ratio}x",
+  )
+  println(
+    "  SQ8 Compact  MSCH v2 : \{snap_sq8.length()} bytes (\{sq8_saving}x smaller total snapshot)",
+  )
+  println(
+    "  Verified postings + CRC32 + SQ8 round-trip : postings_ok=\{verified_postings} | restore_ok=\{ok_restore}",
   )
 }

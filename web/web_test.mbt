@@ -89,3 +89,62 @@ test "web bridge initializes bilingual demo, searches all modes, and exports sna
   assert_true(imp.contains("\"ok\":true"))
   assert_true(imp.contains("\"imported\":11"))
 }
+
+///|
+test "web bridge exposes explain, did_you_mean, bilingual synonyms, range DSL, RAG context, and SQ8 snapshots" {
+  let stats = @web.ms_init_demo()
+  assert_true(stats.contains("\"sq8_snapshot_bytes\":"))
+
+  // Range DSL against year metadata
+  let range_res = @web.ms_search_json(
+    "year:[2026 TO 2026] AND tag:rag", "dsl", 10, "", "", 100,
+  )
+  assert_true(range_res.contains("\"error\":\"\""))
+  assert_true(range_res.contains("moonsearch-arch"))
+  assert_false(range_res.contains("rag-mmr-diversity"))
+
+  // Cross-lingual synonym search ("大模型" matches English LLM doc)
+  let syn_res = @web.ms_search_json("大模型", "synonyms", 10, "", "", 100)
+  assert_true(syn_res.contains("rag-mmr-diversity"))
+  let hyb_syn = @web.ms_search_json(
+    "大模型 向量", "hybrid_synonyms", 5, "", "", 70,
+  )
+  assert_true(hyb_syn.contains("\"hits\":[{"))
+
+  // Per-term BM25F score explanation
+  let exp = @web.ms_explain_json("bm25f-ranking", "BM25F phrase", "bm25")
+  assert_true(exp.contains("\"found\":true"))
+  assert_true(exp.contains("\"model\":\"BM25F\""))
+  assert_true(exp.contains("\"term_score\":"))
+  assert_true(
+    @web.ms_explain_json("nonexistent", "BM25F", "bm25").contains(
+      "\"found\":false",
+    ),
+  )
+
+  // Did You Mean spell suggestion (note: "retrival" appears verbatim in query-dsl-guide as an example)
+  let dym = @web.ms_did_you_mean_json("hybrd quantizaton")
+  assert_true(dym.contains("\"has_suggestion\":true"))
+  assert_true(dym.contains("hybrid quantization"))
+  assert_true(
+    @web.ms_did_you_mean_json("BM25F hybrid").contains(
+      "\"has_suggestion\":false",
+    ),
+  )
+
+  // Budgeted RAG context assembly
+  let rag = @web.ms_retrieve_rag_context_json(
+    "BM25F hybrid vector", 4, "", "", 70, true, 650,
+  )
+  assert_true(rag.contains("[1]"))
+  assert_true(rag.contains("\"citations\":[{"))
+
+  // SQ8 compact snapshot round-trip is smaller than lossless snapshot
+  let full_b64 = @web.ms_export_snapshot_b64()
+  let sq8_b64 = @web.ms_export_snapshot_sq8_b64()
+  assert_true(sq8_b64.length() < full_b64.length())
+  let _ = @web.ms_reset()
+  let imp_sq8 = @web.ms_import_snapshot_b64(sq8_b64)
+  assert_true(imp_sq8.contains("\"ok\":true"))
+  assert_true(imp_sq8.contains("\"doc_count\":10"))
+}
