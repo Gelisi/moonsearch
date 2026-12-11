@@ -52,6 +52,14 @@ pub(all) enum QueryNode {
   Phrase(field~ : String?, text~ : String, slop~ : Int32, boost~ : Double)
   Prefix(field~ : String?, prefix~ : String, boost~ : Double)
   Fuzzy(field~ : String?, text~ : String, max_edits~ : Int32, boost~ : Double)
+  Range(
+    field~ : String,
+    lower~ : String?,
+    upper~ : String?,
+    include_lower~ : Bool,
+    include_upper~ : Bool,
+    boost~ : Double,
+  )
   Boost(QueryNode, Double)
   Not(QueryNode)
   And(QueryNode, QueryNode)
@@ -88,6 +96,38 @@ fn format_boost_suffix(boost : Double) -> String {
 }
 
 ///|
+fn format_range_bound(bound : String?) -> String {
+  match bound {
+    None => "*"
+    Some(v) => {
+      let mut needs_quote = v.length() == 0 || v == "*" || v == "TO"
+      for c in v {
+        if c == ' ' ||
+          c == '\t' ||
+          c == '[' ||
+          c == ']' ||
+          c == '{' ||
+          c == '}' ||
+          c == '"' ||
+          c == ':' ||
+          c == '<' ||
+          c == '>' ||
+          c == '(' ||
+          c == ')' {
+          needs_quote = true
+          break
+        }
+      }
+      if needs_quote {
+        "\"\{escape_phrase_text(v)}\""
+      } else {
+        v
+      }
+    }
+  }
+}
+
+///|
 /// Render a `QueryNode` AST back into canonical Query DSL text.
 pub fn QueryNode::to_dsl(self : QueryNode) -> String {
   match self {
@@ -106,6 +146,13 @@ pub fn QueryNode::to_dsl(self : QueryNode) -> String {
       "\{format_field_prefix(field)}\{prefix}*\{format_boost_suffix(boost)}"
     Fuzzy(field~, text~, max_edits~, boost~) =>
       "\{format_field_prefix(field)}\{text}~\{max_edits}\{format_boost_suffix(boost)}"
+    Range(field~, lower~, upper~, include_lower~, include_upper~, boost~) => {
+      let lb = if include_lower { "[" } else { "{" }
+      let rb = if include_upper { "]" } else { "}" }
+      let lo = format_range_bound(lower)
+      let hi = format_range_bound(upper)
+      "\{field}:\{lb}\{lo} TO \{hi}\{rb}\{format_boost_suffix(boost)}"
+    }
     Boost(inner, factor) => "(\{inner.to_dsl()})^\{factor}"
     Not(inner) =>
       match inner {
@@ -148,6 +195,7 @@ fn collect_positive_terms(
         out.push(prefix)
       }
     Fuzzy(text~, ..) => if !negated && !out.contains(text) { out.push(text) }
+    Range(..) => ()
   }
 }
 

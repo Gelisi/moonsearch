@@ -243,19 +243,13 @@ test "engine suggest autocomplete and empty-engine safety" {
 test "engine bilingual synonym expansion bridges EN/ZH vocabulary gaps while favoring exact matches" {
   let engine = @moonsearch.SearchEngine::new()
   engine.add_document(
-    "exact_wasm",
-    "WASM Runtime Guide",
-    "Running compact WASM modules in browser sandboxes.",
+    "exact_wasm", "WASM Runtime Guide", "Running compact WASM modules in browser sandboxes.",
   )
   engine.add_document(
-    "syn_webasm",
-    "WebAssembly Runtime Guide",
-    "Running compact WebAssembly modules in browser sandboxes.",
+    "syn_webasm", "WebAssembly Runtime Guide", "Running compact WebAssembly modules in browser sandboxes.",
   )
   engine.add_document(
-    "en_llm",
-    "LLM Context Engineering",
-    "Managing token budgets for LLM applications.",
+    "en_llm", "LLM Context Engineering", "Managing token budgets for LLM applications.",
   )
 
   // Querying "wasm" retrieves both docs, with exact match ranked #1
@@ -271,3 +265,42 @@ test "engine bilingual synonym expansion bridges EN/ZH vocabulary gaps while fav
   assert_eq(zh_to_en[0].doc_id, "en_llm")
 }
 
+///|
+test "engine executes numeric and date range Query DSL filters end-to-end" {
+  let engine = @moonsearch.SearchEngine::new()
+  let m1 : Map[String, String] = Map([])
+  m1.set("year", "2024")
+  m1.set("date", "2024-06-01")
+  engine.add_document(
+    "old_rag",
+    "Legacy RAG Notes",
+    "Early hybrid retrieval experiment.",
+    tags=["rag"],
+    metadata=m1,
+  )
+  let m2 : Map[String, String] = Map([])
+  m2.set("year", "2026")
+  m2.set("date", "2026-12-11")
+  engine.add_document(
+    "new_rag",
+    "Modern MoonBit RAG Engine",
+    "Hybrid BM25F and vector retrieval in WebAssembly.",
+    tags=["rag"],
+    metadata=m2,
+  )
+
+  match engine.search_dsl("tag:rag AND year:[2025 TO 2026]") {
+    Ok(hits) => {
+      assert_eq(hits.length(), 1)
+      assert_eq(hits[0].doc_id, "new_rag")
+    }
+    Err(e) => fail("unexpected range DSL error: \{e.message}")
+  }
+  match engine.search_dsl("date:>=2026-01-01 AND retrieval") {
+    Ok(hits) => {
+      assert_eq(hits.length(), 1)
+      assert_eq(hits[0].doc_id, "new_rag")
+    }
+    Err(e) => fail("unexpected date range DSL error: \{e.message}")
+  }
+}

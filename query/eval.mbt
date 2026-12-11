@@ -72,6 +72,138 @@ fn union_scores(
 }
 
 ///|
+fn parse_range_number(s : String) -> Double? {
+  let trimmed = s.trim().to_owned()
+  let chars = trimmed.to_array()
+  if chars.is_empty() {
+    return None
+  }
+  let mut idx = 0
+  let mut sign = 1.0
+  if chars[0] == '-' {
+    sign = -1.0
+    idx = 1
+  } else if chars[0] == '+' {
+    idx = 1
+  }
+  let mut int_part = 0.0
+  let mut frac_part = 0.0
+  let mut frac_scale = 0.1
+  let mut seen_dot = false
+  let mut digits = 0
+  while idx < chars.length() {
+    let c = chars[idx]
+    if c == '.' {
+      if seen_dot {
+        return None
+      }
+      seen_dot = true
+    } else if c.is_ascii_digit() {
+      digits += 1
+      let d = (c.to_int() - '0'.to_int()).to_double()
+      if !seen_dot {
+        int_part = int_part * 10.0 + d
+      } else {
+        frac_part += d * frac_scale
+        frac_scale *= 0.1
+      }
+    } else {
+      return None
+    }
+    idx += 1
+  }
+  if digits == 0 {
+    None
+  } else {
+    Some(sign * (int_part + frac_part))
+  }
+}
+
+///|
+fn lookup_range_field(doc : @inverted.Document, field : String) -> String? {
+  if field == "id" {
+    Some(doc.id)
+  } else if field == "title" {
+    Some(doc.title)
+  } else {
+    doc.metadata.get(field)
+  }
+}
+
+///|
+fn compare_bound(val_str : String, bound_str : String) -> Int32? {
+  match (parse_range_number(val_str), parse_range_number(bound_str)) {
+    (Some(v), Some(b)) =>
+      if v < b {
+        Some(-1)
+      } else if v > b {
+        Some(1)
+      } else {
+        Some(0)
+      }
+    // Numeric range query must not accidentally match non-numeric text lexicographically
+    (None, Some(_)) => None
+    _ => {
+      let c = val_str.compare(bound_str)
+      if c < 0 {
+        Some(-1)
+      } else if c > 0 {
+        Some(1)
+      } else {
+        Some(0)
+      }
+    }
+  }
+}
+
+///|
+fn eval_range_scores(
+  index : @inverted.InvertedIndex,
+  field : String,
+  lower : String?,
+  upper : String?,
+  include_lower : Bool,
+  include_upper : Bool,
+  boost : Double,
+) -> Map[Int32, (Double, Array[String])] {
+  let out : Map[Int32, (Double, Array[String])] = Map([])
+  for slot in index.all_live_slots() {
+    match index.slot_document(slot) {
+      None => ()
+      Some(doc) =>
+        match lookup_range_field(doc, field) {
+          None => ()
+          Some(raw_val) => {
+            let ok_lo = match lower {
+              None => true
+              Some(lo) =>
+                match compare_bound(raw_val, lo) {
+                  None => false
+                  Some(cmp) => if include_lower { cmp >= 0 } else { cmp > 0 }
+                }
+            }
+            if !ok_lo {
+              continue
+            }
+            let ok_hi = match upper {
+              None => true
+              Some(hi) =>
+                match compare_bound(raw_val, hi) {
+                  None => false
+                  Some(cmp) => if include_upper { cmp <= 0 } else { cmp < 0 }
+                }
+            }
+            if ok_hi {
+              out.set(slot, (1.0 * boost, []))
+            }
+          }
+        }
+    }
+  }
+  out
+}
+
+///|
 fn eval_node_scores(
   index : @inverted.InvertedIndex,
   node : QueryNode,
@@ -94,6 +226,10 @@ fn eval_node_scores(
       scale_scores(index.prefix_slot_scores(prefix, field~, model~), boost)
     Fuzzy(field~, text~, max_edits~, boost~) =>
       scale_scores(index.fuzzy_slot_scores(text, field~, max_edits~), boost)
+    Range(field~, lower~, upper~, include_lower~, include_upper~, boost~) =>
+      eval_range_scores(
+        index, field, lower, upper, include_lower, include_upper, boost,
+      )
     Boost(inner, factor) =>
       scale_scores(eval_node_scores(index, inner, model), factor)
     Not(inner) => {

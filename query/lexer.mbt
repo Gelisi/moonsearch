@@ -15,6 +15,14 @@ pub(all) enum LexTokenKind {
   Star
   Tilde
   Caret
+  LBracket
+  RBracket
+  LBrace
+  RBrace
+  Gt
+  Gte
+  Lt
+  Lte
   Eof
 }
 
@@ -44,7 +52,13 @@ fn is_delim(c : Char) -> Bool {
   c == '^' ||
   c == '!' ||
   c == '&' ||
-  c == '|'
+  c == '|' ||
+  c == '[' ||
+  c == ']' ||
+  c == '{' ||
+  c == '}' ||
+  c == '>' ||
+  c == '<'
 }
 
 ///|
@@ -106,6 +120,46 @@ pub fn lex_query(input : String) -> Result[Array[LexToken], ParseError] {
     if c == '!' {
       tokens.push({ kind: Not, start, end: i + 1, })
       i += 1
+      continue
+    }
+    if c == '[' {
+      tokens.push({ kind: LBracket, start, end: i + 1, })
+      i += 1
+      continue
+    }
+    if c == ']' {
+      tokens.push({ kind: RBracket, start, end: i + 1, })
+      i += 1
+      continue
+    }
+    if c == '{' {
+      tokens.push({ kind: LBrace, start, end: i + 1, })
+      i += 1
+      continue
+    }
+    if c == '}' {
+      tokens.push({ kind: RBrace, start, end: i + 1, })
+      i += 1
+      continue
+    }
+    if c == '>' {
+      if i + 1 < n && chars[i + 1] == '=' {
+        tokens.push({ kind: Gte, start, end: i + 2, })
+        i += 2
+      } else {
+        tokens.push({ kind: Gt, start, end: i + 1, })
+        i += 1
+      }
+      continue
+    }
+    if c == '<' {
+      if i + 1 < n && chars[i + 1] == '=' {
+        tokens.push({ kind: Lte, start, end: i + 2, })
+        i += 2
+      } else {
+        tokens.push({ kind: Lt, start, end: i + 1, })
+        i += 1
+      }
       continue
     }
     if c == '&' {
