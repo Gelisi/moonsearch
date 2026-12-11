@@ -41,6 +41,7 @@ pub struct InvertedIndex {
   title_lengths : Array[Int32]
   body_lengths : Array[Int32]
   postings : Map[String, Array[Posting]]
+  trie : PrefixTrie
   mut live_docs : Int32
   mut total_title_len : Int32
   mut total_body_len : Int32
@@ -54,6 +55,7 @@ pub fn InvertedIndex::fuzzy_slot_scores(Self, String, field? : String?, max_edit
 pub fn InvertedIndex::get_document(Self, String) -> Document?
 pub fn InvertedIndex::hits_from_slot_scores(Self, Map[Int32, (Double, Array[String])], limit? : Int32) -> Array[SearchHit]
 pub fn InvertedIndex::live_documents(Self) -> Array[Document]
+pub fn InvertedIndex::merge(Self, Self, overwrite? : Bool) -> Int32
 pub fn InvertedIndex::new(tokenizer? : @tokenizer.Tokenizer, bm25? : Bm25Config) -> Self
 pub fn InvertedIndex::phrase_slot_scores(Self, String, field? : String?, slop? : Int32) -> Map[Int32, (Double, Array[String])]
 pub fn InvertedIndex::postings_for(Self, String) -> Array[Posting]
@@ -67,6 +69,7 @@ pub fn InvertedIndex::slot_document(Self, Int32) -> Document?
 pub fn InvertedIndex::slot_to_doc_id(Self, Int32) -> String?
 pub fn InvertedIndex::suggest(Self, String, limit? : Int32) -> Array[String]
 pub fn InvertedIndex::suggest_correction(Self, String, max_edits? : Int32) -> SpellSuggestion?
+pub fn InvertedIndex::suggest_with_stats(Self, String, limit? : Int32) -> (Array[String], Int32)
 pub fn InvertedIndex::term_slot_scores(Self, String, field? : String?, model? : ScoringModel) -> Map[Int32, (Double, Array[String])]
 pub fn InvertedIndex::upsert(Self, Document) -> Unit
 pub fn InvertedIndex::vocab_size(Self) -> Int32
@@ -78,6 +81,20 @@ pub struct Posting {
   body_tf : Int32
   positions : Array[Int32]
 }
+
+pub struct PrefixTrie {
+  // private fields
+}
+pub fn PrefixTrie::clear(Self) -> Unit
+pub fn PrefixTrie::collect_prefix_with_stats(Self, String) -> (Array[String], Int32)
+pub fn PrefixTrie::contains(Self, String) -> Bool
+pub fn PrefixTrie::insert(Self, String, weight? : Int32) -> Unit
+pub fn PrefixTrie::is_empty(Self) -> Bool
+pub fn PrefixTrie::len(Self) -> Int32
+pub fn PrefixTrie::longest_common_prefix(Self) -> String
+pub fn PrefixTrie::new() -> Self
+pub fn PrefixTrie::remove(Self, String) -> Bool
+pub fn PrefixTrie::search_prefix(Self, String, limit? : Int32) -> Array[String]
 
 #derive(Eq, @debug.Debug)
 pub(all) struct ScoreExplanation {

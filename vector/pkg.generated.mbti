@@ -70,6 +70,7 @@ pub fn HnswIndex::exact_scan(Self, Array[Double], k? : Int32) -> Array[VectorHit
 pub fn HnswIndex::get_vector(Self, String) -> Array[Double]?
 pub fn HnswIndex::len(Self) -> Int32
 pub fn HnswIndex::live_entries(Self) -> Array[(String, Array[Double])]
+pub fn HnswIndex::merge(Self, Self, overwrite? : Bool) -> Int32
 pub fn HnswIndex::new(config? : HnswConfig) -> Self
 pub fn HnswIndex::remove(Self, String) -> Bool
 pub fn HnswIndex::search(Self, Array[Double], k? : Int32, ef? : Int32) -> Array[VectorHit]
