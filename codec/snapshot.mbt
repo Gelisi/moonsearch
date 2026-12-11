@@ -1,14 +1,36 @@
 ///|
-/// Snapshot binary format version (Magic header: `"MSCH"` + version byte `1`).
-pub let snapshot_version : Int32 = 1
+/// Snapshot binary format version (Magic header: `"MSCH"` + version byte `2`).
+/// Backward-compatible decoder supports both v1 (lossless f64) and v2 (lossless f64 or SQ8 vectors).
+pub let snapshot_version : Int32 = 2
+
+///|
+/// Decoded positional posting entry restored from the compressed posting section.
+#derive(Eq, Debug)
+pub(all) struct DecodedPosting {
+  doc_index : Int32
+  title_tf : Int32
+  body_tf : Int32
+  positions : Array[Int32]
+}
+
+///|
+/// Decoded inverted list for a single vocabulary term.
+#derive(Eq, Debug)
+pub(all) struct DecodedTermPostings {
+  term : String
+  postings : Array[DecodedPosting]
+}
 
 ///|
 /// Decoded snapshot payload containing lossless documents, optional dense vectors,
-/// and posting-table diagnostics.
+/// verified decoded postings, and format diagnostics.
 #derive(Eq, Debug)
 pub struct SnapshotData {
+  version : Int32
+  vectors_quantized : Bool
   documents : Array[@inverted.Document]
   vectors : Array[(String, Array[Double])]
+  postings : Array[DecodedTermPostings]
   vocab_count : Int32
   posting_bytes : Int32
 }
@@ -62,12 +84,96 @@ fn encode_compressed_postings(
 }
 
 ///|
+/// Decode and validate a Varint + Delta compressed posting section framed within `[start, end)`.
+pub fn decode_compressed_postings(
+  bytes : Array[Byte],
+  start~ : Int32 = 0,
+  end~ : Int32 = -1,
+) -> Result[Array[DecodedTermPostings], CodecError] {
+  let limit = if end < 0 || end > bytes.length() { bytes.length() } else { end }
+  if start < 0 || start > limit {
+    return Err(TruncatedInput)
+  }
+  let (term_count_u, pos0) = match decode_varint(bytes, start) {
+    Ok(v) => v
+    Err(e) => return Err(e)
+  }
+  if pos0 > limit {
+    return Err(TruncatedInput)
+  }
+  let term_count = term_count_u.to_int()
+  let mut pos = pos0
+  let out : Array[DecodedTermPostings] = []
+
+  for ti = 0; ti < term_count; ti = ti + 1 {
+    ignore(ti)
+    let (term, p1) = match decode_string(bytes, pos) {
+      Ok(v) => v
+      Err(e) => return Err(e)
+    }
+    if p1 > limit {
+      return Err(TruncatedInput)
+    }
+    let (doc_ids, p2) = match decode_delta_ints(bytes, p1) {
+      Ok(v) => v
+      Err(e) => return Err(e)
+    }
+    if p2 > limit {
+      return Err(TruncatedInput)
+    }
+    pos = p2
+    let postings : Array[DecodedPosting] = []
+    for doc_index in doc_ids {
+      let (t_tf_u, tp1) = match decode_varint(bytes, pos) {
+        Ok(v) => v
+        Err(e) => return Err(e)
+      }
+      if tp1 > limit {
+        return Err(TruncatedInput)
+      }
+      let (b_tf_u, tp2) = match decode_varint(bytes, tp1) {
+        Ok(v) => v
+        Err(e) => return Err(e)
+      }
+      if tp2 > limit {
+        return Err(TruncatedInput)
+      }
+      let (positions, tp3) = match decode_delta_ints(bytes, tp2) {
+        Ok(v) => v
+        Err(e) => return Err(e)
+      }
+      if tp3 > limit {
+        return Err(TruncatedInput)
+      }
+      pos = tp3
+      postings.push({
+        doc_index,
+        title_tf: t_tf_u.to_int(),
+        body_tf: b_tf_u.to_int(),
+        positions,
+      })
+    }
+    out.push({ term, postings, })
+  }
+
+  if pos != limit {
+    return Err(TruncatedInput)
+  }
+  Ok(out)
+}
+
+///|
 /// Serialize an `InvertedIndex` (and optional `HnswIndex` vector table) into the
 /// versioned `"MSCH"` binary snapshot format with Varint/Delta compressed postings
 /// and an IEEE 802.3 CRC32 integrity trailer.
+///
+/// Set `quantize_vectors=true` to compress the dense vector section with SQ8
+/// scalar quantization (8-bit per dimension + min/scale header), reducing total
+/// snapshot size by ~4x–7x on vector-heavy corpora.
 pub fn encode_snapshot(
   index : @inverted.InvertedIndex,
   vectors~ : @vector.HnswIndex? = None,
+  quantize_vectors~ : Bool = false,
 ) -> Array[Byte] {
   let buf : Array[Byte] = []
   // Magic header: "MSCH"
@@ -77,13 +183,14 @@ pub fn encode_snapshot(
   buf.push(b'\x48')
   // Version
   buf.push(snapshot_version.to_byte())
-  // Flags: bit 0 = has_vectors, bit 1 = has_postings
+  // Flags: bit 0 = has_vectors, bit 1 = has_postings, bit 2 = sq8_quantized_vectors
   let vec_entries : Array[(String, Array[Double])] = match vectors {
     Some(vidx) => vidx.live_entries()
     None => []
   }
   let has_vecs = !vec_entries.is_empty()
-  let flags = (if has_vecs { 1 } else { 0 }) | 2
+  let use_sq8 = has_vecs && quantize_vectors
+  let flags = (if has_vecs { 1 } else { 0 }) | 2 | (if use_sq8 { 4 } else { 0 })
   buf.push(flags.to_byte())
 
   // Section 1: Live documents
@@ -118,17 +225,45 @@ pub fn encode_snapshot(
     buf.push(b)
   }
 
-  // Section 3: Optional dense vector table
+  // Section 3: Optional dense vector table (lossless f64 or SQ8 quantized)
   if has_vecs {
     let dim = vec_entries[0].1.length()
     encode_varint(buf, vec_entries.length().to_uint64())
     encode_varint(buf, dim.to_uint64())
-    for pair in vec_entries {
-      encode_string(buf, pair.0)
-      let v = pair.1
+    if use_sq8 {
+      let raw_vecs : Array[Array[Double]] = []
+      for pair in vec_entries {
+        let padded : Array[Double] = Array::make(dim, 0.0)
+        let v = pair.1
+        for d = 0; d < dim; d = d + 1 {
+          if d < v.length() {
+            padded[d] = v[d]
+          }
+        }
+        raw_vecs.push(padded)
+      }
+      let quantizer = @vector.Sq8Quantizer::fit(raw_vecs)
       for d = 0; d < dim; d = d + 1 {
-        let val = if d < v.length() { v[d] } else { 0.0 }
-        encode_f64_le(buf, val)
+        encode_f64_le(buf, quantizer.mins[d])
+      }
+      for d = 0; d < dim; d = d + 1 {
+        encode_f64_le(buf, quantizer.scales[d])
+      }
+      for i = 0; i < vec_entries.length(); i = i + 1 {
+        encode_string(buf, vec_entries[i].0)
+        let codes = quantizer.encode(raw_vecs[i])
+        for d = 0; d < dim; d = d + 1 {
+          buf.push(codes[d])
+        }
+      }
+    } else {
+      for pair in vec_entries {
+        encode_string(buf, pair.0)
+        let v = pair.1
+        for d = 0; d < dim; d = d + 1 {
+          let val = if d < v.length() { v[d] } else { 0.0 }
+          encode_f64_le(buf, val)
+        }
       }
     }
   }
@@ -154,7 +289,7 @@ pub fn decode_snapshot(bytes : Array[Byte]) -> Result[SnapshotData, CodecError] 
     return Err(InvalidMagic)
   }
   let ver = bytes[4].to_int()
-  if ver != snapshot_version {
+  if ver != 1 && ver != snapshot_version {
     return Err(UnsupportedVersion(ver))
   }
 
@@ -172,6 +307,7 @@ pub fn decode_snapshot(bytes : Array[Byte]) -> Result[SnapshotData, CodecError] 
   let flags = bytes[5].to_int()
   let has_vecs = (flags & 1) != 0
   let has_postings = (flags & 2) != 0
+  let vectors_quantized = ver >= 2 && (flags & 4) != 0
   let mut pos = 6
 
   // Decode Section 1: Documents
@@ -234,9 +370,10 @@ pub fn decode_snapshot(bytes : Array[Byte]) -> Result[SnapshotData, CodecError] 
     pos = cur
   }
 
-  // Decode Section 2: Posting header & bounds verification
+  // Decode Section 2: Posting header & full Varint+Delta verification
   let mut vocab_count = 0
   let mut posting_bytes = 0
+  let mut postings : Array[DecodedTermPostings] = []
   if has_postings {
     let (vc_u, pv1) = match decode_varint(bytes, pos) {
       Ok(v) => v
@@ -251,10 +388,15 @@ pub fn decode_snapshot(bytes : Array[Byte]) -> Result[SnapshotData, CodecError] 
     if pv2 + posting_bytes > payload_end {
       return Err(TruncatedInput)
     }
+    postings = match
+      decode_compressed_postings(bytes, start=pv2, end=pv2 + posting_bytes) {
+      Ok(ps) => ps
+      Err(e) => return Err(e)
+    }
     pos = pv2 + posting_bytes
   }
 
-  // Decode Section 3: Optional dense vector table
+  // Decode Section 3: Optional dense vector table (lossless f64 or SQ8 quantized)
   let vectors : Array[(String, Array[Double])] = []
   if has_vecs {
     let (vec_n_u, vp1) = match decode_varint(bytes, pos) {
@@ -268,28 +410,74 @@ pub fn decode_snapshot(bytes : Array[Byte]) -> Result[SnapshotData, CodecError] 
     pos = vp2
     let vec_n = vec_n_u.to_int()
     let dim = dim_u.to_int()
-    for vi = 0; vi < vec_n; vi = vi + 1 {
-      ignore(vi)
-      let (vid, next_p) = match decode_string(bytes, pos) {
-        Ok(v) => v
-        Err(e) => return Err(e)
-      }
-      let mut cur = next_p
-      let vals : Array[Double] = Array::make(dim, 0.0)
+    if vectors_quantized {
+      let mins : Array[Double] = Array::make(dim, 0.0)
+      let scales : Array[Double] = Array::make(dim, 0.0)
       for d = 0; d < dim; d = d + 1 {
-        let (f, fp) = match decode_f64_le(bytes, cur) {
+        let (m, mp) = match decode_f64_le(bytes, pos) {
           Ok(v) => v
           Err(e) => return Err(e)
         }
-        vals[d] = f
-        cur = fp
+        mins[d] = m
+        pos = mp
       }
-      vectors.push((vid, vals))
-      pos = cur
+      for d = 0; d < dim; d = d + 1 {
+        let (sc, sp) = match decode_f64_le(bytes, pos) {
+          Ok(v) => v
+          Err(e) => return Err(e)
+        }
+        scales[d] = sc
+        pos = sp
+      }
+      for vi = 0; vi < vec_n; vi = vi + 1 {
+        ignore(vi)
+        let (vid, next_p) = match decode_string(bytes, pos) {
+          Ok(v) => v
+          Err(e) => return Err(e)
+        }
+        if next_p + dim > payload_end {
+          return Err(TruncatedInput)
+        }
+        let vals : Array[Double] = Array::make(dim, 0.0)
+        for d = 0; d < dim; d = d + 1 {
+          let code = bytes[next_p + d].to_int().to_double()
+          vals[d] = mins[d] + code * scales[d]
+        }
+        vectors.push((vid, vals))
+        pos = next_p + dim
+      }
+    } else {
+      for vi = 0; vi < vec_n; vi = vi + 1 {
+        ignore(vi)
+        let (vid, next_p) = match decode_string(bytes, pos) {
+          Ok(v) => v
+          Err(e) => return Err(e)
+        }
+        let mut cur = next_p
+        let vals : Array[Double] = Array::make(dim, 0.0)
+        for d = 0; d < dim; d = d + 1 {
+          let (f, fp) = match decode_f64_le(bytes, cur) {
+            Ok(v) => v
+            Err(e) => return Err(e)
+          }
+          vals[d] = f
+          cur = fp
+        }
+        vectors.push((vid, vals))
+        pos = cur
+      }
     }
   }
 
-  Ok({ documents, vectors, vocab_count, posting_bytes, })
+  Ok({
+    version: ver,
+    vectors_quantized,
+    documents,
+    vectors,
+    postings,
+    vocab_count,
+    posting_bytes,
+  })
 }
 
 ///|

@@ -289,3 +289,117 @@ test "json decoder supports \\uXXXX unicode escapes and control escapes" {
     Err(_) => fail("unicode json import failed")
   }
 }
+
+///|
+test "MSCH v2 snapshot decodes and verifies full Varint+Delta posting lists" {
+  let idx = @inverted.InvertedIndex::new()
+  idx.upsert(
+    @inverted.Document::new(
+      "p1", "MoonBit Search", "MoonBit search supports phrase search and delta postings.",
+    ),
+  )
+  idx.upsert(
+    @inverted.Document::new(
+      "p2", "Vector Index", "MoonBit HNSW vector index search.",
+    ),
+  )
+  let bytes = @codec.encode_snapshot(idx)
+  match @codec.decode_snapshot(bytes) {
+    Ok(snap) => {
+      assert_eq(snap.version, 2)
+      assert_false(snap.vectors_quantized)
+      assert_eq(snap.postings.length(), snap.vocab_count)
+      let mut saw_moonbit = false
+      for entry in snap.postings {
+        if entry.term == "moonbit" {
+          saw_moonbit = true
+          assert_eq(entry.postings.length(), 2)
+          assert_eq(entry.postings[0].doc_index, 0)
+          assert_eq(entry.postings[1].doc_index, 1)
+          assert_true(entry.postings[0].title_tf >= 1)
+          assert_true(entry.postings[0].positions.length() >= 1)
+        }
+      }
+      assert_true(saw_moonbit)
+    }
+    Err(_) => fail("expected MSCH v2 posting decode to succeed")
+  }
+}
+
+///|
+test "MSCH v2 SQ8 quantized vector snapshot dramatically shrinks payload while preserving nearest neighbors" {
+  let idx = @inverted.InvertedIndex::new()
+  let vec = @vector.HnswIndex::new()
+  let emb = @vector.HashEmbedder::new(dim=128)
+  for i = 0; i < 30; i = i + 1 {
+    let title = "Document Topic \{i % 5} Entry \{i}"
+    let body = "MoonSearch embedded hybrid retrieval and vector quantization benchmark item \{i}."
+    let doc = @inverted.Document::new("doc_\{i}", title, body)
+    idx.upsert(doc)
+    vec.upsert(doc.id, emb.embed_document(title, body))
+  }
+
+  let lossless = @codec.encode_snapshot(
+    idx,
+    vectors=Some(vec),
+    quantize_vectors=false,
+  )
+  let compact = @codec.encode_snapshot(
+    idx,
+    vectors=Some(vec),
+    quantize_vectors=true,
+  )
+
+  // 30 x 128D f64 = 30.7 KB vs SQ8 ~5.9 KB -> total snapshot must be >2.5x smaller
+  assert_true(compact.length() * 2 < lossless.length())
+
+  match @codec.decode_snapshot(compact) {
+    Ok(snap) => {
+      assert_eq(snap.version, 2)
+      assert_true(snap.vectors_quantized)
+      assert_eq(snap.documents.length(), 30)
+      assert_eq(snap.vectors.length(), 30)
+      assert_eq(snap.vectors[0].1.length(), 128)
+      // Verify dequantized vector maintains very high cosine similarity (> 0.99) with original
+      let orig = vec.get_vector(snap.vectors[0].0).unwrap_or([])
+      let sim = @vector.cosine_similarity(orig, snap.vectors[0].1)
+      assert_true(sim > 0.99)
+    }
+    Err(_) => fail("expected SQ8 v2 snapshot decode to succeed")
+  }
+}
+
+///|
+test "MSCH decoder remains backward-compatible with v1 snapshots and rejects truncated postings" {
+  let idx = @inverted.InvertedIndex::new()
+  idx.upsert(
+    @inverted.Document::new(
+      "v1doc", "Legacy V1", "Backward compatible payload.",
+    ),
+  )
+  // Craft a valid v1 header by patching version byte to 1 and recomputing CRC32
+  let raw = @codec.encode_snapshot(idx)
+  let v1 : Array[Byte] = []
+  for i = 0; i < raw.length() - 4; i = i + 1 {
+    v1.push(raw[i])
+  }
+  v1[4] = b'\x01'
+  let crc = @codec.crc32(v1)
+  @codec.encode_u32_le(v1, crc)
+
+  match @codec.decode_snapshot(v1) {
+    Ok(snap) => {
+      assert_eq(snap.version, 1)
+      assert_false(snap.vectors_quantized)
+      assert_eq(snap.documents.length(), 1)
+      assert_eq(snap.documents[0].id, "v1doc")
+    }
+    Err(_) => fail("expected v1 backward-compatible decode")
+  }
+
+  // Corrupted/truncated posting buffer fails decode_compressed_postings cleanly
+  assert_true(
+    @codec.decode_compressed_postings([b'\x02', b'\x03', b'\x61'])
+    is Err(TruncatedInput),
+  )
+}

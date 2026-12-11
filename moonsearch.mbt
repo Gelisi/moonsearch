@@ -450,15 +450,26 @@ pub fn SearchEngine::vocab_size(self : SearchEngine) -> Int32 {
 ///|
 /// Serialize the entire search engine (live documents, Varint+Delta compressed postings,
 /// dense vector table, and CRC32 trailer) into a compact binary `"MSCH"` snapshot.
-pub fn SearchEngine::to_snapshot_bytes(self : SearchEngine) -> Array[Byte] {
-  @codec.encode_snapshot(self.index, vectors=Some(self.vector_index))
+/// Pass `quantize_vectors=true` to compress vectors with SQ8 scalar quantization.
+pub fn SearchEngine::to_snapshot_bytes(
+  self : SearchEngine,
+  quantize_vectors~ : Bool = false,
+) -> Array[Byte] {
+  @codec.encode_snapshot(
+    self.index,
+    vectors=Some(self.vector_index),
+    quantize_vectors~,
+  )
 }
 
 ///|
 /// Serialize the search engine snapshot into a Base64 string suitable for browser
 /// LocalStorage, JSON APIs, or text config storage.
-pub fn SearchEngine::to_snapshot_base64(self : SearchEngine) -> String {
-  @codec.encode_base64(self.to_snapshot_bytes())
+pub fn SearchEngine::to_snapshot_base64(
+  self : SearchEngine,
+  quantize_vectors~ : Bool = false,
+) -> String {
+  @codec.encode_base64(self.to_snapshot_bytes(quantize_vectors~))
 }
 
 ///|

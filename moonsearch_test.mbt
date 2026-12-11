@@ -359,3 +359,30 @@ test "engine synonym-aware hybrid search, did_you_mean, and retrieve_rag_context
     }
   }
 }
+
+///|
+test "engine SQ8 compact snapshot round-trips smaller than lossless and preserves search" {
+  let engine = @moonsearch.SearchEngine::new(vector_dim=64)
+  for i = 0; i < 20; i = i + 1 {
+    engine.add_document(
+      "sq_\{i}",
+      "Hybrid Search Topic \{i}",
+      "Embedded WebAssembly vector retrieval and BM25F scoring note \{i}.",
+      tags=["wasm", "vector"],
+    )
+  }
+  let full_b64 = engine.to_snapshot_base64(quantize_vectors=false)
+  let sq8_b64 = engine.to_snapshot_base64(quantize_vectors=true)
+  assert_true(sq8_b64.length() < full_b64.length())
+
+  match @moonsearch.SearchEngine::from_snapshot_base64(sq8_b64) {
+    Ok(restored) => {
+      assert_eq(restored.doc_count(), 20)
+      assert_eq(restored.vector_count(), 20)
+      let hits = restored.search_hybrid("Hybrid Search Topic 7", limit=3)
+      assert_true(hits.length() >= 1)
+      assert_eq(hits[0].doc_id, "sq_7")
+    }
+    Err(_) => fail("expected SQ8 snapshot restore to succeed")
+  }
+}

@@ -12,6 +12,8 @@ pub fn crc32(Array[Byte], start? : Int32, end? : Int32) -> UInt32
 
 pub fn decode_base64(String) -> Result[Array[Byte], CodecError]
 
+pub fn decode_compressed_postings(Array[Byte], start? : Int32, end? : Int32) -> Result[Array[DecodedTermPostings], CodecError]
+
 pub fn decode_delta_ints(Array[Byte], Int32) -> Result[(Array[Int32], Int32), CodecError]
 
 pub fn decode_f64_le(Array[Byte], Int32) -> Result[(Double, Int32), CodecError]
@@ -30,7 +32,7 @@ pub fn encode_delta_ints(Array[Byte], Array[Int32]) -> Unit
 
 pub fn encode_f64_le(Array[Byte], Double) -> Unit
 
-pub fn encode_snapshot(@inverted.InvertedIndex, vectors? : @vector.HnswIndex?) -> Array[Byte]
+pub fn encode_snapshot(@inverted.InvertedIndex, vectors? : @vector.HnswIndex?, quantize_vectors? : Bool) -> Array[Byte]
 
 pub fn encode_string(Array[Byte], String) -> Unit
 
@@ -62,9 +64,26 @@ pub(all) enum CodecError {
 }
 
 #derive(Eq, @debug.Debug)
+pub(all) struct DecodedPosting {
+  doc_index : Int32
+  title_tf : Int32
+  body_tf : Int32
+  positions : Array[Int32]
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) struct DecodedTermPostings {
+  term : String
+  postings : Array[DecodedPosting]
+}
+
+#derive(Eq, @debug.Debug)
 pub struct SnapshotData {
+  version : Int32
+  vectors_quantized : Bool
   documents : Array[@inverted.Document]
   vectors : Array[(String, Array[Double])]
+  postings : Array[DecodedTermPostings]
   vocab_count : Int32
   posting_bytes : Int32
 }
