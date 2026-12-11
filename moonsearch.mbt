@@ -482,6 +482,40 @@ pub fn SearchEngine::retrieve_rag_context(
 }
 
 ///|
+/// Multi-Query RAG fan-out: executes hybrid retrieval for each query rewrite in
+/// `queries` (e.g., EN/ZH translations or HyDE expansions) and fuses all result
+/// lists via N-way Reciprocal Rank Fusion (`@hybrid.fuse_ranked_lists`).
+pub fn SearchEngine::search_multi_query(
+  self : SearchEngine,
+  queries : Array[String],
+  limit~ : Int32 = 10,
+  rrf_k~ : Double = 60.0,
+  filter~ : @hybrid.Filter? = None,
+  synonyms~ : @tokenizer.SynonymMap? = None,
+) -> Array[@hybrid.MultiChannelHit] {
+  if queries.is_empty() || limit <= 0 || self.doc_count() == 0 {
+    return []
+  }
+  let per_q_limit = if limit * 3 > 30 { limit * 3 } else { 30 }
+  let channels : Array[(Array[String], Double)] = []
+  for q in queries {
+    let hits = self.search_hybrid(
+      q,
+      limit=per_q_limit,
+      filter~,
+      highlight=false,
+      synonyms~,
+    )
+    let ids : Array[String] = []
+    for h in hits {
+      ids.push(h.doc_id)
+    }
+    channels.push((ids, 1.0))
+  }
+  @hybrid.fuse_ranked_lists(channels, k=rrf_k, limit~)
+}
+
+///|
 /// Compute faceted value-frequency counts across live (optionally filtered) documents.
 pub fn SearchEngine::facets(
   self : SearchEngine,

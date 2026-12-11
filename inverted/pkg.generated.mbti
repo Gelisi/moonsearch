@@ -111,6 +111,7 @@ pub fn ScoreExplanation::to_pretty_string(Self) -> String
 #derive(Eq, @debug.Debug)
 pub(all) enum ScoringModel {
   Bm25
+  Bm25Plus(delta~ : Double)
   TfIdf
 }
 

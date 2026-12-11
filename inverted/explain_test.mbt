@@ -81,3 +81,40 @@ test "explain verifies title match receives strictly higher pseudo_tf than equal
     _ => fail("expected both explanations")
   }
 }
+
+///|
+test "bm25plus adds lower-bound delta benefiting long documents and matches explain within 1e-12" {
+  let idx = @inverted.InvertedIndex::new()
+  // Very long document matching both query terms ("moonbit" and "vector")
+  let filler = "general systems engineering handbook chapter paragraph details notes overview architecture design "
+  let long_body = "\{filler}\{filler}\{filler}\{filler} moonbit vector"
+  idx.upsert(@inverted.Document::new("long_both", "Handbook", long_body))
+  // Short document matching only one query term ("moonbit") twice
+  idx.upsert(
+    @inverted.Document::new("short_one", "Note", "moonbit moonbit summary"),
+  )
+  idx.upsert(
+    @inverted.Document::new("other_doc", "Unrelated", "database storage engine"),
+  )
+
+  let model = @inverted.ScoringModel::Bm25Plus(delta=1.0)
+  let hits = idx.search("moonbit vector", model~)
+  assert_eq(hits.length(), 2)
+  // Long document matching BOTH terms beats short doc matching only one term under BM25+
+  assert_eq(hits[0].doc_id, "long_both")
+
+  // Explain matches exact BM25+ search scores within 1e-12
+  for h in hits {
+    match idx.explain(h.doc_id, "moonbit vector", model~) {
+      Some(exp) => {
+        assert_true((exp.total_score - h.score).abs() < 1.0e-12)
+        assert_true(exp.to_pretty_string().contains("BM25+"))
+      }
+      None => fail("expected BM25+ explanation")
+    }
+  }
+
+  // Every matched term under BM25+(delta=1.0) strictly exceeds plain BM25F by idf * delta
+  let bm25_hits = idx.search("moonbit vector", model=Bm25)
+  assert_true(hits[0].score > bm25_hits[0].score)
+}

@@ -13,10 +13,7 @@ test "prefix trie inserts, looks up, ranks by weight, and removes ASCII and CJK 
   assert_true(trie.contains("moonsearch"))
   assert_false(trie.contains("moon"))
 
-  assert_eq(
-    trie.search_prefix("moon"),
-    ["moonsearch", "moonbit", "mooncakes"],
-  )
+  assert_eq(trie.search_prefix("moon"), ["moonsearch", "moonbit", "mooncakes"])
   assert_eq(trie.search_prefix("moon", limit=2), ["moonsearch", "moonbit"])
   assert_eq(trie.search_prefix("混合"), ["混合检索", "混合排序"])
   assert_eq(trie.search_prefix("zzz"), [])
