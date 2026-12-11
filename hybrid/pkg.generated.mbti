@@ -11,6 +11,8 @@ import {
 // Values
 pub fn average_pairwise_diversity(Array[String], Map[String, Array[Double]]) -> Double
 
+pub fn average_precision(Array[HybridHit], Map[String, Double], k? : Int32) -> Double
+
 pub fn build_rag_context(Array[HybridHit], Map[String, @inverted.Document], config? : RagContextConfig) -> RagContext
 
 pub fn compute_facets(Array[@inverted.Document], Array[String]) -> Map[String, Array[FacetBucket]]
@@ -19,9 +21,17 @@ pub fn filter_documents(Array[@inverted.Document], Filter) -> Array[@inverted.Do
 
 pub fn fuse_hits(Array[@inverted.SearchHit], Array[@vector.VectorHit], strategy? : FusionStrategy, limit? : Int32) -> Array[HybridHit]
 
+pub fn fuse_ranked_lists(Array[(Array[String], Double)], k? : Double, limit? : Int32) -> Array[MultiChannelHit]
+
 pub fn highlight_snippet(String, Array[String], tokenizer? : @tokenizer.Tokenizer, config? : HighlightConfig) -> String
 
+pub fn mrr_at_k(Array[HybridHit], Map[String, Double], k? : Int32) -> Double
+
 pub fn ndcg_at_k(Array[HybridHit], Map[String, Double], k? : Int32) -> Double
+
+pub fn precision_at_k(Array[HybridHit], Map[String, Double], k? : Int32) -> Double
+
+pub fn recall_at_k(Array[HybridHit], Map[String, Double], k? : Int32) -> Double
 
 pub fn rerank_mmr(Array[HybridHit], Map[String, Array[Double]], lambda? : Double, limit? : Int32) -> Array[HybridHit]
 
@@ -77,6 +87,13 @@ pub(all) struct HybridHit {
   vector_rank : Int32
   matched_terms : Array[String]
   snippet : String
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) struct MultiChannelHit {
+  doc_id : String
+  score : Double
+  channel_ranks : Array[Int32]
 }
 
 #derive(Eq, @debug.Debug)

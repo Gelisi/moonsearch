@@ -433,3 +433,35 @@ test "engine multi-shard merge, batch add_documents, get_document, and custom ve
   assert_eq(shard_en.search_vector([1.0, 0.0, 0.0, 0.0], limit=1)[0].id, "zh1")
   assert_eq(shard_en.search_vector([0.0, 1.0, 0.0, 0.0], limit=1)[0].id, "en1")
 }
+
+///|
+test "engine search_multi_query fuses bilingual query rewrites via N-way RRF" {
+  let engine = @moonsearch.SearchEngine::new()
+  engine.add_document(
+    "consensus",
+    "MoonBit Hybrid Vector Search",
+    "Combines BM25F lexical search with HNSW vector embeddings in WebAssembly.",
+    tags=["moonbit", "wasm", "vector"],
+  )
+  engine.add_document(
+    "lex_only",
+    "BM25F Text Scoring Guide",
+    "Detailed field length normalization for BM25F.",
+    tags=["bm25"],
+  )
+  engine.add_document(
+    "vec_only",
+    "HNSW Graph Construction",
+    "Multi-layer small-world graph vector indexing.",
+    tags=["vector"],
+  )
+
+  let fused = engine.search_multi_query(
+    ["BM25F lexical search", "HNSW vector embeddings", "WebAssembly hybrid"],
+    limit=3,
+  )
+  assert_eq(fused.length(), 3)
+  // "consensus" hits across all 3 query rewrites and takes #1
+  assert_eq(fused[0].doc_id, "consensus")
+  assert_eq(fused[0].channel_ranks.length(), 3)
+}

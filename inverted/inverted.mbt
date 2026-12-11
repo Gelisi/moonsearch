@@ -3,6 +3,10 @@
 #derive(Eq, Debug)
 pub(all) enum ScoringModel {
   Bm25
+  /// BM25+ (Lv & Zhai, CIKM 2011): adds a lower-bound `delta` (typically `1.0`)
+  /// to the normalized term-frequency saturation term to prevent over-penalizing
+  /// very long documents.
+  Bm25Plus(delta~ : Double)
   TfIdf
 }
 
@@ -332,6 +336,15 @@ fn InvertedIndex::score_posting(
     Bm25 => {
       let k1 = self.bm25.k1
       idf * (pseudo_tf * (k1 + 1.0)) / (pseudo_tf + k1)
+    }
+    Bm25Plus(delta~) => {
+      let k1 = self.bm25.k1
+      let d = if delta > 0.0 { delta } else { 0.0 }
+      if pseudo_tf > 0.0 {
+        idf * (pseudo_tf * (k1 + 1.0) / (pseudo_tf + k1) + d)
+      } else {
+        0.0
+      }
     }
     TfIdf => (1.0 + @math.ln(pseudo_tf + 1.0)) * idf
   }
@@ -778,6 +791,11 @@ fn InvertedIndex::score_posting_field(
             idf *
             (pseudo_tf * (self.bm25.k1 + 1.0)) /
             (pseudo_tf + self.bm25.k1)
+          Bm25Plus(delta~) => {
+            let d = if delta > 0.0 { delta } else { 0.0 }
+            idf *
+            (pseudo_tf * (self.bm25.k1 + 1.0) / (pseudo_tf + self.bm25.k1) + d)
+          }
           TfIdf => (1.0 + @math.ln(pseudo_tf + 1.0)) * idf
         }
       } else if fl == "body" {
@@ -799,6 +817,11 @@ fn InvertedIndex::score_posting_field(
             idf *
             (pseudo_tf * (self.bm25.k1 + 1.0)) /
             (pseudo_tf + self.bm25.k1)
+          Bm25Plus(delta~) => {
+            let d = if delta > 0.0 { delta } else { 0.0 }
+            idf *
+            (pseudo_tf * (self.bm25.k1 + 1.0) / (pseudo_tf + self.bm25.k1) + d)
+          }
           TfIdf => (1.0 + @math.ln(pseudo_tf + 1.0)) * idf
         }
       } else {

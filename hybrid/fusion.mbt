@@ -239,15 +239,7 @@ pub fn ndcg_at_k(
       ideal_rels.push(rel)
     }
   }
-  ideal_rels.sort_by(fn(a, b) {
-    if b > a {
-      1
-    } else if b < a {
-      -1
-    } else {
-      0
-    }
-  })
+  ideal_rels.sort_by(fn(a, b) { if b > a { 1 } else if b < a { -1 } else { 0 } })
   let mut idcg = 0.0
   let ideal_n = if ideal_rels.length() < k { ideal_rels.length() } else { k }
   for i = 0; i < ideal_n; i = i + 1 {
@@ -259,4 +251,191 @@ pub fn ndcg_at_k(
   } else {
     dcg / idcg
   }
+}
+
+///|
+/// Ranked hit produced by general N-way Reciprocal Rank Fusion (`fuse_ranked_lists`).
+/// `channel_ranks[i]` holds the 1-based rank in channel `i`, or `-1` if absent.
+#derive(Eq, Debug)
+pub(all) struct MultiChannelHit {
+  doc_id : String
+  score : Double
+  channel_ranks : Array[Int32]
+}
+
+///|
+/// General N-way weighted Reciprocal Rank Fusion across an arbitrary number of
+/// ranked ID lists (`channels[i] = (ranked_doc_ids, channel_weight)`).
+/// Ideal for multi-query RAG fan-out, HyDE query rewrites, or 3+ retriever ensembles.
+pub fn fuse_ranked_lists(
+  channels : Array[(Array[String], Double)],
+  k~ : Double = 60.0,
+  limit~ : Int32 = 10,
+) -> Array[MultiChannelHit] {
+  let num_ch = channels.length()
+  if num_ch == 0 {
+    return []
+  }
+  let eff_k = if k > 0.0 { k } else { 60.0 }
+  let all_ids : Array[String] = []
+  let scores : Map[String, Double] = Map([])
+  let ranks : Map[String, Array[Int32]] = Map([])
+
+  for ci = 0; ci < num_ch; ci = ci + 1 {
+    let (doc_ids, weight) = channels[ci]
+    let seen_in_ch : Map[String, Bool] = Map([])
+    let mut rank = 0
+    for id in doc_ids {
+      if seen_in_ch.get(id) is Some(_) {
+        continue
+      }
+      seen_in_ch.set(id, true)
+      rank += 1
+      if ranks.get(id) is None {
+        all_ids.push(id)
+        ranks.set(id, Array::make(num_ch, -1))
+      }
+      match ranks.get(id) {
+        Some(arr) => arr[ci] = rank
+        None => ()
+      }
+      let contrib = weight / (eff_k + rank.to_double())
+      scores.set(id, scores.get(id).unwrap_or(0.0) + contrib)
+    }
+  }
+
+  let out : Array[MultiChannelHit] = []
+  for id in all_ids {
+    out.push({
+      doc_id: id,
+      score: scores.get(id).unwrap_or(0.0),
+      channel_ranks: ranks.get(id).unwrap_or([]),
+    })
+  }
+  out.sort_by(fn(a, b) {
+    if b.score > a.score {
+      1
+    } else if b.score < a.score {
+      -1
+    } else {
+      a.doc_id.compare(b.doc_id)
+    }
+  })
+
+  if limit > 0 && out.length() > limit {
+    let trimmed : Array[MultiChannelHit] = []
+    for i = 0; i < limit; i = i + 1 {
+      trimmed.push(out[i])
+    }
+    trimmed
+  } else {
+    out
+  }
+}
+
+///|
+/// Mean Reciprocal Rank (MRR@K): `1 / rank` of the first relevant document (`rel > 0`)
+/// within the top `k` hits, or `0.0` if none appears.
+pub fn mrr_at_k(
+  hits : Array[HybridHit],
+  relevance : Map[String, Double],
+  k~ : Int32 = 10,
+) -> Double {
+  if k <= 0 || relevance.is_empty() {
+    return 0.0
+  }
+  let n = if hits.length() < k { hits.length() } else { k }
+  for i = 0; i < n; i = i + 1 {
+    if relevance.get(hits[i].doc_id).unwrap_or(0.0) > 0.0 {
+      return 1.0 / (i + 1).to_double()
+    }
+  }
+  0.0
+}
+
+///|
+/// Precision@K: fraction of top `k` retrieved hits that are relevant (`rel > 0`).
+pub fn precision_at_k(
+  hits : Array[HybridHit],
+  relevance : Map[String, Double],
+  k~ : Int32 = 10,
+) -> Double {
+  if k <= 0 || hits.is_empty() || relevance.is_empty() {
+    return 0.0
+  }
+  let n = if hits.length() < k { hits.length() } else { k }
+  let mut rel_found = 0
+  for i = 0; i < n; i = i + 1 {
+    if relevance.get(hits[i].doc_id).unwrap_or(0.0) > 0.0 {
+      rel_found += 1
+    }
+  }
+  rel_found.to_double() / k.to_double()
+}
+
+///|
+/// Recall@K: fraction of all ground-truth relevant documents (`rel > 0`) retrieved
+/// within the top `k` hits.
+pub fn recall_at_k(
+  hits : Array[HybridHit],
+  relevance : Map[String, Double],
+  k~ : Int32 = 10,
+) -> Double {
+  if k <= 0 || relevance.is_empty() {
+    return 0.0
+  }
+  let mut total_rel = 0
+  for _, rel in relevance {
+    if rel > 0.0 {
+      total_rel += 1
+    }
+  }
+  if total_rel == 0 {
+    return 0.0
+  }
+  let n = if hits.length() < k { hits.length() } else { k }
+  let seen : Map[String, Bool] = Map([])
+  let mut rel_found = 0
+  for i = 0; i < n; i = i + 1 {
+    let id = hits[i].doc_id
+    if seen.get(id) is None && relevance.get(id).unwrap_or(0.0) > 0.0 {
+      seen.set(id, true)
+      rel_found += 1
+    }
+  }
+  rel_found.to_double() / total_rel.to_double()
+}
+
+///|
+/// Average Precision (AP, or AP@K when `k > 0`), the per-query building block of MAP.
+pub fn average_precision(
+  hits : Array[HybridHit],
+  relevance : Map[String, Double],
+  k~ : Int32 = 0,
+) -> Double {
+  if relevance.is_empty() || hits.is_empty() {
+    return 0.0
+  }
+  let mut total_rel = 0
+  for _, rel in relevance {
+    if rel > 0.0 {
+      total_rel += 1
+    }
+  }
+  if total_rel == 0 {
+    return 0.0
+  }
+  let limit = if k > 0 && k < hits.length() { k } else { hits.length() }
+  let seen : Map[String, Bool] = Map([])
+  let mut rel_so_far = 0
+  let mut prec_sum = 0.0
+  for i = 0; i < limit; i = i + 1 {
+    let id = hits[i].doc_id
+    if seen.get(id) is None && relevance.get(id).unwrap_or(0.0) > 0.0 {
+      seen.set(id, true)
+      rel_so_far += 1
+      prec_sum += rel_so_far.to_double() / (i + 1).to_double()
+    }
+  }
+  prec_sum / total_rel.to_double()
 }

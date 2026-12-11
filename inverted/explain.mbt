@@ -33,6 +33,7 @@ pub fn ScoreExplanation::to_pretty_string(self : ScoreExplanation) -> String {
   let sb = StringBuilder()
   let model_name = match self.model {
     Bm25 => "BM25F"
+    Bm25Plus(delta~) => "BM25+(delta=\{delta})"
     TfIdf => "TF-IDF"
   }
   sb.write_string(
@@ -162,6 +163,18 @@ pub fn InvertedIndex::explain(
             idf *
             (pseudo_tf * (self.bm25.k1 + 1.0)) /
             (pseudo_tf + self.bm25.k1)
+          Bm25Plus(delta~) => {
+            let d = if delta > 0.0 { delta } else { 0.0 }
+            if pseudo_tf > 0.0 {
+              idf *
+              (
+                pseudo_tf * (self.bm25.k1 + 1.0) / (pseudo_tf + self.bm25.k1) +
+                d
+              )
+            } else {
+              0.0
+            }
+          }
           TfIdf => (1.0 + @math.ln(pseudo_tf + 1.0)) * idf
         }
         let ts = base_s * q_weight

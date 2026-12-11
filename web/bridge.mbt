@@ -163,7 +163,9 @@ pub fn ms_reset() -> String {
 #export_name("ms_init_demo")
 pub fn ms_init_demo() -> String {
   state.engine = @moonsearch.SearchEngine::new()
-  let seed : Array[(String, String, String, Array[String], String, String, String)] = [
+  let seed : Array[
+    (String, String, String, Array[String], String, String, String),
+  ] = [
     (
       "moonsearch-arch",
       "MoonSearch Hybrid Retrieval Architecture",
@@ -470,6 +472,12 @@ pub fn ms_search_json(
         limit=eff_limit * 2,
         model=@inverted.ScoringModel::TfIdf,
       )
+    } else if mode == "bm25plus" {
+      state.engine.search(
+        query,
+        limit=eff_limit * 2,
+        model=@inverted.ScoringModel::Bm25Plus(delta=1.0),
+      )
     } else if mode == "synonyms" {
       state.engine.search_with_synonyms(query, limit=eff_limit * 2)
     } else if mode == "fuzzy" {
@@ -603,6 +611,8 @@ pub fn ms_explain_json(
 ) -> String {
   let scoring : @inverted.ScoringModel = if model == "tfidf" {
     TfIdf
+  } else if model == "bm25plus" {
+    Bm25Plus(delta=1.0)
   } else {
     Bm25
   }
@@ -611,6 +621,7 @@ pub fn ms_explain_json(
     Some(exp) => {
       let model_str = match exp.model {
         Bm25 => "BM25F"
+        Bm25Plus(delta~) => "BM25+(\{delta})"
         TfIdf => "TF-IDF"
       }
       let sb = StringBuilder()
