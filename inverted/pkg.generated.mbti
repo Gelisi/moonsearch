@@ -66,6 +66,7 @@ pub fn InvertedIndex::search_with_synonyms(Self, String, @tokenizer.SynonymMap, 
 pub fn InvertedIndex::slot_document(Self, Int32) -> Document?
 pub fn InvertedIndex::slot_to_doc_id(Self, Int32) -> String?
 pub fn InvertedIndex::suggest(Self, String, limit? : Int32) -> Array[String]
+pub fn InvertedIndex::suggest_correction(Self, String, max_edits? : Int32) -> SpellSuggestion?
 pub fn InvertedIndex::term_slot_scores(Self, String, field? : String?, model? : ScoringModel) -> Map[Int32, (Double, Array[String])]
 pub fn InvertedIndex::upsert(Self, Document) -> Unit
 pub fn InvertedIndex::vocab_size(Self) -> Int32
@@ -101,6 +102,21 @@ pub(all) struct SearchHit {
   doc_id : String
   score : Double
   matched_terms : Array[String]
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) struct SpellCorrection {
+  original : String
+  suggestion : String
+  distance : Int32
+  doc_freq : Int32
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) struct SpellSuggestion {
+  original_query : String
+  suggested_query : String
+  corrections : Array[SpellCorrection]
 }
 
 #derive(Eq, @debug.Debug)

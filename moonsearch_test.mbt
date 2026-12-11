@@ -304,3 +304,58 @@ test "engine executes numeric and date range Query DSL filters end-to-end" {
     Err(e) => fail("unexpected date range DSL error: \{e.message}")
   }
 }
+
+///|
+test "engine synonym-aware hybrid search, did_you_mean, and retrieve_rag_context" {
+  let engine = @moonsearch.SearchEngine::new(
+    chunker_config=@chunker.ChunkerConfig::new(max_chars=180, overlap_chars=20),
+  )
+  let md =
+    #|# MoonBit RAG Manual
+    #|
+    #|## Introduction
+    #|MoonSearch provides offline WebAssembly retrieval for LLM knowledge bases.
+    #|
+    #|## Vector Search
+    #|HNSW and SQ8 scalar quantization deliver compact semantic similarity search.
+    #|
+    #|## Hybrid Ranking
+    #|Combining BM25F with dense vectors via RRF improves LLM retrieval quality.
+  let chunks = engine.add_markdown("manual", md, tags=["rag", "llm"])
+  assert_true(chunks.length() >= 3)
+
+  // Did You Mean corrects typo back to clean surface form
+  match engine.did_you_mean("quantizaton retrival") {
+    Some(sug) => assert_eq(sug.suggested_query, "quantization retrieval")
+    None => fail("expected SearchEngine::did_you_mean suggestion")
+  }
+
+  // Cross-lingual hybrid query "大模型 向量" finds English LLM/Vector chunks via SynonymMap
+  let hyb = engine.search_hybrid(
+    "大模型 向量",
+    limit=3,
+    synonyms=Some(@tokenizer.SynonymMap::default_tech()),
+  )
+  assert_true(hyb.length() >= 1)
+  assert_true(hyb[0].lexical_rank > 0)
+  assert_true(hyb[0].snippet.contains("<mark>"))
+
+  // One-shot RAG context assembly builds cited, parent-ordered prompt context within budget
+  let ctx = engine.retrieve_rag_context(
+    "WebAssembly LLM vector retrieval",
+    limit=5,
+    synonyms=Some(@tokenizer.SynonymMap::default_tech()),
+    context_config=@hybrid.RagContextConfig::new(max_chars=500, max_chunks=4),
+  )
+  assert_true(ctx.citations.length() >= 2)
+  assert_true(ctx.total_chars <= 500)
+  assert_true(ctx.prompt_text.contains("[1]"))
+  // Within parent "manual", chunk_index is monotonically increasing
+  for i = 1; i < ctx.citations.length(); i = i + 1 {
+    if ctx.citations[i].parent_doc == ctx.citations[i - 1].parent_doc {
+      assert_true(
+        ctx.citations[i].chunk_index >= ctx.citations[i - 1].chunk_index,
+      )
+    }
+  }
+}

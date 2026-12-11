@@ -135,6 +135,16 @@ pub fn SearchEngine::search_with_synonyms(
 }
 
 ///|
+/// Suggest corpus-grounded spelling corrections ("Did You Mean?") for misspelled query terms.
+pub fn SearchEngine::did_you_mean(
+  self : SearchEngine,
+  query : String,
+  max_edits~ : Int32 = 2,
+) -> @inverted.SpellSuggestion? {
+  self.index.suggest_correction(query, max_edits~)
+}
+
+///|
 /// Exact phrase or proximity search.
 pub fn SearchEngine::search_phrase(
   self : SearchEngine,
@@ -217,8 +227,9 @@ pub fn SearchEngine::search_semantic(
 
 ///|
 /// Unified hybrid RAG retrieval combining BM25F lexical retrieval and HNSW vector
-/// search via RRF / Linear / Z-Score fusion, optional metadata filtering, optional
-/// MMR diversity reranking, and bilingual context-window match highlighting.
+/// search via RRF / Linear / Z-Score fusion, optional bilingual synonym expansion,
+/// optional metadata filtering, optional MMR diversity reranking, and bilingual
+/// context-window match highlighting.
 pub fn SearchEngine::search_hybrid(
   self : SearchEngine,
   query : String,
@@ -229,15 +240,48 @@ pub fn SearchEngine::search_hybrid(
   highlight~ : Bool = true,
   highlight_config~ : @hybrid.HighlightConfig = @hybrid.HighlightConfig::default(),
   query_vector~ : Array[Double]? = None,
+  synonyms~ : @tokenizer.SynonymMap? = None,
+  synonym_weight~ : Double = 0.65,
 ) -> Array[@hybrid.HybridHit] {
   if limit <= 0 || self.doc_count() == 0 {
     return []
   }
   let cand_k = if limit * 4 > 40 { limit * 4 } else { 40 }
-  let raw_lex = self.index.search(query, limit=cand_k)
+  let raw_lex = match synonyms {
+    Some(syn) =>
+      self.index.search_with_synonyms(query, syn, synonym_weight~, limit=cand_k)
+    None => self.index.search(query, limit=cand_k)
+  }
+  let expanded_terms : Array[String] = match synonyms {
+    Some(syn) => {
+      let pairs = syn.expand_query(
+        query,
+        tokenizer=self.index.tokenizer,
+        synonym_weight~,
+      )
+      let acc : Array[String] = []
+      for p in pairs {
+        acc.push(p.0)
+      }
+      acc
+    }
+    None => self.index.tokenizer.terms(query)
+  }
   let qvec = match query_vector {
     Some(v) => v
-    None => self.embedder.embed(query)
+    None =>
+      match synonyms {
+        Some(_) => {
+          let sb = StringBuilder()
+          sb.write_string(query)
+          for t in expanded_terms {
+            sb.write_char(' ')
+            sb.write_string(t)
+          }
+          self.embedder.embed(sb.to_string())
+        }
+        None => self.embedder.embed(query)
+      }
   }
   let raw_vec = self.vector_index.search(qvec, k=cand_k)
 
@@ -297,7 +341,7 @@ pub fn SearchEngine::search_hybrid(
     return ranked
   }
 
-  let q_terms = self.index.tokenizer.terms(query)
+  let q_terms = expanded_terms
   let out : Array[@hybrid.HybridHit] = []
   for h in ranked {
     let snippet = match self.index.get_document(h.doc_id) {
@@ -322,6 +366,43 @@ pub fn SearchEngine::search_hybrid(
     })
   }
   out
+}
+
+///|
+/// One-shot RAG retrieval pipeline: executes hybrid RRF/MMR search (with optional
+/// metadata filtering and bilingual synonym expansion) and assembles the resulting
+/// chunks into a budget-constrained, parent-ordered, cited LLM context window.
+pub fn SearchEngine::retrieve_rag_context(
+  self : SearchEngine,
+  query : String,
+  limit~ : Int32 = 8,
+  strategy~ : @hybrid.FusionStrategy = @hybrid.FusionStrategy::default_rrf(),
+  filter~ : @hybrid.Filter? = None,
+  mmr_lambda~ : Double? = Some(0.7),
+  synonyms~ : @tokenizer.SynonymMap? = None,
+  synonym_weight~ : Double = 0.65,
+  query_vector~ : Array[Double]? = None,
+  context_config~ : @hybrid.RagContextConfig = @hybrid.RagContextConfig::default(),
+) -> @hybrid.RagContext {
+  let hits = self.search_hybrid(
+    query,
+    limit~,
+    strategy~,
+    filter~,
+    mmr_lambda~,
+    highlight=false,
+    query_vector~,
+    synonyms~,
+    synonym_weight~,
+  )
+  let docs : Map[String, @inverted.Document] = Map([])
+  for h in hits {
+    match self.index.get_document(h.doc_id) {
+      Some(doc) => docs.set(h.doc_id, doc)
+      None => ()
+    }
+  }
+  @hybrid.build_rag_context(hits, docs, config=context_config)
 }
 
 ///|
