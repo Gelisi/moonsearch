@@ -47,8 +47,8 @@ pub fn SearchEngine::search_semantic(Self, String, limit? : Int32, ef? : Int32) 
 pub fn SearchEngine::search_vector(Self, Array[Double], limit? : Int32, ef? : Int32) -> Array[@vector.VectorHit]
 pub fn SearchEngine::search_with_synonyms(Self, String, synonyms? : @tokenizer.SynonymMap, synonym_weight? : Double, limit? : Int32, model? : @inverted.ScoringModel) -> Array[@inverted.SearchHit]
 pub fn SearchEngine::suggest(Self, String, limit? : Int32) -> Array[String]
-pub fn SearchEngine::to_snapshot_base64(Self) -> String
-pub fn SearchEngine::to_snapshot_bytes(Self) -> Array[Byte]
+pub fn SearchEngine::to_snapshot_base64(Self, quantize_vectors? : Bool) -> String
+pub fn SearchEngine::to_snapshot_bytes(Self, quantize_vectors? : Bool) -> Array[Byte]
 pub fn SearchEngine::vector_count(Self) -> Int32
 pub fn SearchEngine::vocab_size(Self) -> Int32
 
