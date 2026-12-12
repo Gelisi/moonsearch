@@ -22,6 +22,8 @@ pub fn ms_import_corpus_json(String) -> String
 
 pub fn ms_import_snapshot_b64(String) -> String
 
+pub fn ms_init_api_docs() -> String
+
 pub fn ms_init_demo() -> String
 
 pub fn ms_remove_document(String) -> String
@@ -35,6 +37,8 @@ pub fn ms_search_json(String, String, Int32, String, String, Int32) -> String
 pub fn ms_stats_json() -> String
 
 pub fn ms_suggest_json(String, Int32) -> String
+
+pub fn ms_tokenize_json(String, Bool) -> String
 
 // Errors
 

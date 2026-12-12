@@ -807,6 +807,130 @@ pub fn ms_import_snapshot_b64(b64 : String) -> String {
 }
 
 ///|
+/// Reset and load MoonSearch's own 9-subpackage bilingual API & architecture handbook
+/// via Markdown heading-aware RAG chunking, letting users search MoonSearch's own docs live.
+#export_name("ms_init_api_docs")
+pub fn ms_init_api_docs() -> String {
+  state.engine = @moonsearch.SearchEngine::new()
+  let docs : Array[(String, String, Array[String], String, String)] = [
+    (
+      "pkg-tokenizer",
+      "# Gelisi/moonsearch/tokenizer\n\n## Bilingual Analyzer\nASCII lowercasing, English Porter stemming, EN/ZH stopwords, CJK unigrams + sliding bigrams, and exact Unicode codepoint offsets.\n\n## CjkDict Word Segmentation\nCjkDict::default_tech() provides Forward (FMM), Backward (BMM), and Bidirectional Maximum Matching Chinese word segmentation via TokenizerConfig::bilingual_dict().\n\n## Bilingual SynonymMap\nSynonymMap::default_tech() bridges EN/ZH technical synonyms such as wasm/WebAssembly, llm/大模型, vector/向量, and rag/检索增强生成.",
+      ["tokenizer", "cjk", "synonyms", "api"],
+      "en",
+      "core",
+    ),
+    (
+      "pkg-chunker",
+      "# Gelisi/moonsearch/chunker\n\n## Markdown Heading Chunker\nchunk_markdown() preserves multi-level heading breadcrumbs (H1-H6) and protects fenced code blocks (backticks and tildes) from false heading splits.\n\n## Bilingual Sentence Overlap\nchunk_text() and split_sentences() split long Chinese and English documents along sentence boundaries with configurable max_chars and overlap_chars.",
+      ["chunker", "markdown", "rag", "api"],
+      "en",
+      "core",
+    ),
+    (
+      "pkg-inverted",
+      "# Gelisi/moonsearch/inverted\n\n## BM25F, BM25+, and TF-IDF\nInvertedIndex supports multi-field BM25F, long-document-friendly BM25Plus(delta=1.0), TF-IDF, exact phrase + slop queries, bounded Damerau-Levenshtein fuzzy search, and soft delete + compaction.\n\n## PrefixTrie, Explain, Spellcheck & Merge\nArena PrefixTrie accelerates suggest() and prefix wildcards. explain() returns per-term IDF/TF breakdowns, suggest_correction() powers Did-You-Mean, and merge() combines shards.",
+      ["inverted", "bm25", "trie", "explain", "api"],
+      "en",
+      "core",
+    ),
+    (
+      "pkg-query",
+      "# Gelisi/moonsearch/query\n\n## Lucene-Style Query DSL\nRecursive-descent parser supporting NOT > AND > OR precedence, field selectors (title:, body:, tag:, metadata), quoted phrases with slop, prefix wildcards (*), fuzzy edits (~), boosts (^), and strict vs lenient modes.\n\n## Numeric & Date Range Queries\nSupports inclusive/exclusive bracket intervals ([2024 TO 2026], {0.5 TO 1.0], [* TO *]) and comparison shorthands (year:>=2025, date:>=2026-01-01).",
+      ["query", "dsl", "range", "api"],
+      "en",
+      "guide",
+    ),
+    (
+      "pkg-vector",
+      "# Gelisi/moonsearch/vector\n\n## Pure MoonBit Vector Indexes\nSupports Cosine, Dot, L2, and L1 metrics across exact VP-Tree (triangle-inequality pruning), deterministic K-Means++ IVF-Flat, HNSW-lite graph ANN, SQ8 scalar quantization (8x compression + ADC), and offline bilingual HashEmbedder.\n\n## Pre-Filtered Vector Search\nsearch_filtered(query, predicate, k~) across HNSW, VP-Tree, IVF-Flat, and SQ8 prevents selective-filter recall starvation.",
+      ["vector", "hnsw", "vptree", "ivf", "sq8", "api"],
+      "en",
+      "core",
+    ),
+    (
+      "pkg-hybrid-codec",
+      "# Gelisi/moonsearch/hybrid & codec\n\n## Fusion, MMR, IR Metrics & RAG Context\nfuse_hits (RRF/Linear/Z-Score), fuse_ranked_lists (N-way RRF), rerank_mmr, build_rag_context (budgeted cited prompt assembly), Filter DSL, facets, highlight_snippet, and NDCG/MRR/MAP/P@K/R@K metrics.\n\n## MSCH v2 & MIVF Binary Persistence\nencode_snapshot / decode_snapshot (Varint+Delta verified postings, lossless f64 or SQ8 vectors, CRC32, Base64), encode_ivf_snapshot / decode_ivf_snapshot (MIVF zero-reclustering restore), and RFC 8259 JSON export/import.",
+      ["hybrid", "codec", "msch", "mivf", "rag", "api"],
+      "en",
+      "core",
+    ),
+    (
+      "zh-api-handbook",
+      "# MoonSearch 中文 API 速查\n\n## 中文词典分词与混合检索\n支持 CjkDict 双向最大匹配中文分词、中英同义词扩展、BM25F/BM25+ 打分溯源与多查询扇出融合（search_multi_query）。\n\n## 预过滤向量检索与二进制持久化\n支持 HNSW/VP-Tree/IVF-Flat/SQ8 预过滤检索，以及 MSCH v2 与 MIVF 零重聚类二进制快照与 CRC32 校验。",
+      ["中文", "api", "rag", "向量", "持久化"],
+      "zh",
+      "guide",
+    ),
+  ]
+  for item in docs {
+    let chunks = @chunker.chunk_markdown(
+      item.0,
+      item.1,
+      config=@chunker.ChunkerConfig::new(max_chars=360, overlap_chars=40),
+    )
+    for c in chunks {
+      let cid = "\{item.0}#\{c.chunk_index}"
+      let title = if c.headings.is_empty() {
+        item.0
+      } else {
+        c.headings[c.headings.length() - 1]
+      }
+      let meta : Map[String, String] = Map([])
+      meta.set("parent_doc", item.0)
+      meta.set("chunk_index", c.chunk_index.to_string())
+      meta.set("lang", item.3)
+      meta.set("tier", item.4)
+      meta.set("year", "2026")
+      state.engine.add_document(cid, title, c.text, tags=item.2, metadata=meta)
+    }
+  }
+  ms_stats_json()
+}
+
+///|
+/// Tokenize arbitrary EN/ZH text using either default CJK 1+2-gram mode (`use_dict=false`)
+/// or `CjkDict::default_tech()` Bidirectional Max-Matching mode (`use_dict=true`), returning
+/// JSON tokens with exact character offsets for the live Analyzer Inspector.
+#export_name("ms_tokenize_json")
+pub fn ms_tokenize_json(text : String, use_dict : Bool) -> String {
+  let tok = if use_dict {
+    @tokenizer.Tokenizer::new(
+      config=@tokenizer.TokenizerConfig::bilingual_dict(),
+    )
+  } else {
+    @tokenizer.Tokenizer::new()
+  }
+  let toks = tok.tokenize(text)
+  let mode_name = if use_dict { "cjk_dict_bmm" } else { "cjk_1_2gram" }
+  let sb = StringBuilder()
+  sb.write_string("{\"mode\":")
+  sb.write_string(json_escape(mode_name))
+  sb.write_string(",\"count\":")
+  sb.write_string(toks.length().to_string())
+  sb.write_string(",\"tokens\":[")
+  for i = 0; i < toks.length(); i = i + 1 {
+    if i > 0 {
+      sb.write_char(',')
+    }
+    let t = toks[i]
+    sb.write_string("{\"text\":")
+    sb.write_string(json_escape(t.text))
+    sb.write_string(",\"position\":")
+    sb.write_string(t.position.to_string())
+    sb.write_string(",\"start\":")
+    sb.write_string(t.start_offset.to_string())
+    sb.write_string(",\"end\":")
+    sb.write_string(t.end_offset.to_string())
+    sb.write_string(",\"is_cjk\":")
+    sb.write_string(if t.is_cjk { "true" } else { "false" })
+    sb.write_char('}')
+  }
+  sb.write_string("]}")
+  sb.to_string()
+}
+
+///|
 /// Export all live documents as RFC 8259 JSON.
 #export_name("ms_export_corpus_json")
 pub fn ms_export_corpus_json() -> String {

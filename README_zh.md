@@ -33,15 +33,15 @@ MoonSearch 将完整的本地检索引擎与 AI Agent RAG 检索层封装为模�
 
 | 子包 | 职责 | 核心能力 |
 |---|---|---|
-| `Gelisi/moonsearch` | 统一门面 | `SearchEngine` 一站式整合全文/BM25+、同义词、拼写纠错、范围 DSL、向量召回、多查询扇出与混合重排、`retrieve_rag_context`、多分片 `merge()` 与快照持久化 |
-| `Gelisi/moonsearch/tokenizer` | 双语文本分析 | ASCII 规范化、英文 Porter 词干提取、中英停用词过滤、CJK 单字+滑动二元语法、字符偏移、中英 `SynonymMap` 同义词扩展 |
+| `Gelisi/moonsearch` | 统一门面 | `SearchEngine` 一站式整合全文/BM25+、同义词、拼写纠错、范围 DSL、预过滤向量召回、多查询扇出与混合重排、`retrieve_rag_context`、多分片 `merge()` 与快照持久化 |
+| `Gelisi/moonsearch/tokenizer` | 双语文本分析 | ASCII 规范化、英文 Porter 词干提取、中英停用词过滤、CJK 单字+二元语法、`CjkDict` 双向最大匹配中文词典分词（`bilingual_dict()`）、字符偏移、中英 `SynonymMap` 同义词扩展 |
 | `Gelisi/moonsearch/chunker` | RAG 文档分块 | Markdown 多级标题面包屑、代码块（```` ``` ```` 与 `~~~`）保护、中英文句界滑动重叠切分 |
 | `Gelisi/moonsearch/inverted` | 位置倒排索引 | 多字段 BM25F / BM25+ / TF-IDF、`explain()` 逐词打分溯源、扁平数组 `PrefixTrie` 前缀补全加速、短语与邻近度（slop）、Damerau-Levenshtein 模糊检索、拼写纠错 `suggest_correction`、分片 `merge()`、软删除与索引压缩 |
-| `Gelisi/moonsearch/query` | 类 Lucene 查询 DSL | 词法与递归下降解析器（`NOT > AND > OR`）、字段限定、数值与 ISO 日期区间（`[a TO b]`、`{a TO b}`、`>=`、`>`、`<=`、`*`）、通配符、模糊、加权（`^`），支持严格报错与宽容模式 |
-| `Gelisi/moonsearch/vector` | 纯 MoonBit 向量检索 | Cosine / Dot / L2 / L1 度量、SQ8 标量量化（8x 压缩 + ADC）、精确 VP-Tree、确定性 K-Means++ IVF-Flat、HNSW-lite 图索引（含 `merge()`）、离线双语 `HashEmbedder` |
+| `Gelisi/moonsearch/query` | 类 Lucene 查询 DSL | 词法与递归下降解析器（`NOT > AND > OR`）、字段限定、数值与字典序/ISO 日期区间（`[a TO b]`、`{a TO b}`、`>=`、`>`、`<=`、`*`）、通配符、模糊、加权（`^`），支持严格报错与宽容模式 |
+| `Gelisi/moonsearch/vector` | 纯 MoonBit 向量检索 | Cosine / Dot / L2 / L1 度量、SQ8 标量量化（8x 压缩 + ADC）、精确 VP-Tree、确定性 K-Means++ IVF-Flat、HNSW-lite 图索引（含 `merge()`）、全 4 类索引原生 `search_filtered()` 预过滤检索、离线双语 `HashEmbedder` |
 | `Gelisi/moonsearch/hybrid` | 混合重排与 IR 评测 | 二路及任意 N 路 RRF（`fuse_ranked_lists`）/ Linear / Z-Score 融合、NDCG@K / MRR@K / P@K / R@K / MAP 指标、MMR 多样性重排、按父文档顺序组装的 `build_rag_context`、元数据 `Filter` DSL、分面统计、中英 `<mark>` 高亮摘要 |
-| `Gelisi/moonsearch/codec` | 二进制快照与 JSON | LEB128 Varint + Delta 倒排编解码与完整性验证、`MSCH` v1/v2 二进制快照（可选 SQ8 向量压缩）、IEEE 802.3 CRC32 防篡改校验、RFC 4648 Base64、零依赖 RFC 8259 JSON 导入导出 |
-| `Gelisi/moonsearch/web` | JS/浏览器桥接 | `foreign_library` 导出 17 个 `#export_name` ESM 接口，直接驱动 `demo/index.html` |
+| `Gelisi/moonsearch/codec` | 二进制快照与 JSON | LEB128 Varint + Delta 倒排编解码与完整性验证、`MSCH` v1/v2 快照与 `MIVF` 零重聚类 IVF-Flat 快照（可选 SQ8 向量压缩）、IEEE 802.3 CRC32 防篡改校验、RFC 4648 Base64、零依赖 RFC 8259 JSON 导入导出 |
+| `Gelisi/moonsearch/web` | JS/浏览器桥接 | `foreign_library` 导出 19 个 `#export_name` ESM 接口（含自身 API 文档库切换与实时分词对比器），直接驱动 `demo/index.html` |
 
 ---
 
@@ -106,23 +106,25 @@ let restored = @moonsearch.SearchEngine::from_snapshot_base64(b64)
 
 ---
 
-## 可复现基准评测结果（`v0.3.0`）
+## 可复现基准评测结果（`v0.4.0`）
 
 以下数据均由 `moon run cmd/bench --target wasm` 在 `moonc v1.0.0-rc2` 下实测产出：
 
-- **向量索引（`N = 500`, `D = 16`, `K = 10`, 20 次查询）**：
-  - **VP-Tree（L2 / Cosine）**：精确 `Recall@10 = 1.000`，三角不等式剪枝率 **72.1%（L2） / 83.4%（Cosine）**
-  - **IVF-Flat（12 聚类, `nprobe = 3`）**：`Recall@10 = 1.000`，仅扫描 **25.0%** 向量（75.0% 剪枝）
-  - **SQ8 ADC（Cosine）**：`Recall@10 = 0.935`，向量载荷 **8.0x 压缩**
-  - **HNSW-lite（`ef = 16 / 32 / 64`）**：`Recall@10 = 1.000`
+- **向量索引与 5% 高选择性预过滤（`N = 500`, `D = 16`, 20 次查询）**：
+  - **VP-Tree（L2 / Cosine, `K=10`）**：精确 `Recall@10 = 1.000`，三角不等式剪枝率 **72.1%（L2） / 83.4%（Cosine）**
+  - **IVF-Flat（12 聚类, `nprobe = 3`, `K=10`）**：`Recall@10 = 1.000`，仅扫描 **25.0%** 向量（75.0% 剪枝）
+  - **SQ8 ADC（Cosine, `K=10`）**：`Recall@10 = 0.935`，向量载荷 **8.0x 压缩**
+  - **5% 选择性过滤对比（`K=5`）**：朴素后过滤（top-20）`Recall@5 = 0.000` → **原生预过滤 HNSW / VP-Tree / IVF-Flat 全部达到 `Recall@5 = 1.000`**
 - **双语与跨语种 RAG 排序（NDCG@5 / MRR@5 / MAP@5 / 多样性）**：
   - 纯 BM25F / BM25+ `0.811` → 纯 HNSW `0.795` → Hybrid RRF `0.835` → **Hybrid RRF + 中英同义词 `NDCG@5 = 0.985`、`MRR@5 = 1.000`、`MAP@5 = 0.979`**（相对纯 BM25F 提升 **+17.5 个百分点**）
   - 开启 MMR（`λ = 0.6`）后，结果对间多样性从 `0.577` 提升至 **`0.624`**（**+8.1%**）
-- **PrefixTrie 前缀剪枝**：在 268 词表上跨 5 个中英前缀平均仅访问 **`5.4` 个 Trie 节点**（相对线性词表扫描剪枝 **98.0%**）
-- **MSCH v2 二进制快照（40 篇文档 × 128 维向量）**：
-  - 倒排表 LEB128 Varint + Delta 压缩率 **`3.42x`**，反序列化全程逐条解码校验
-  - 总快照体积从无损 `f64` 的 `56,833` 字节降至 SQ8 压缩模式的 **`23,041` 字节**（**整体缩小 `2.47x`**，节省 59.5%）
-- **测试覆盖**：**`201/201` 项测试**（含全 9 子包数学与系统不变量测试）在 `wasm` / `wasm-gc` / `js` 三端全部通过，`moon check --deny-warn` 零警告。
+- **分词降噪与 Trie 剪枝**：
+  - **`CjkDict` 双向最大匹配**：中文技术句词元数由 1+2-gram 的 `64` 降至 **`9`**（**降低 85.9% 跨词噪声**）
+  - **`PrefixTrie` 前缀剪枝**：在 268 词表上跨 5 个中英前缀平均仅访问 **`5.4` 个节点**（剪枝 **98.0%**）
+- **二进制持久化（`MSCH v2` & `MIVF`）**：
+  - **`MSCH v2`**（40 篇 × 128D）：倒排压缩 **`3.42x`**；SQ8 模式下总快照从 `56,833` B 降至 **`23,041` B**（缩小 **`2.47x`**）
+  - **`MIVF` 零重聚类 IVF-Flat 快照**（500 × 16D, 12 质心）：SQ8 模式下从 `69,965` B 降至 **`14,221` B**（缩小 **`4.92x`**）
+- **测试覆盖**：**`253/253` 项测试**在 `wasm` / `wasm-gc` / `js` 三端全部通过，`moon check --deny-warn` 零警告。
 
 ---
 

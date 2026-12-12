@@ -131,6 +131,21 @@ fn lookup_range_field(doc : @inverted.Document, field : String) -> String? {
 }
 
 ///|
+fn lex_compare_str(a : String, b : String) -> Int32 {
+  let ca = a.to_array()
+  let cb = b.to_array()
+  let n = if ca.length() < cb.length() { ca.length() } else { cb.length() }
+  for i = 0; i < n; i = i + 1 {
+    let da = ca[i].to_int()
+    let db = cb[i].to_int()
+    if da != db {
+      return da - db
+    }
+  }
+  ca.length() - cb.length()
+}
+
+///|
 fn compare_bound(val_str : String, bound_str : String) -> Int32? {
   match (parse_range_number(val_str), parse_range_number(bound_str)) {
     (Some(v), Some(b)) =>
@@ -144,7 +159,7 @@ fn compare_bound(val_str : String, bound_str : String) -> Int32? {
     // Numeric range query must not accidentally match non-numeric text lexicographically
     (None, Some(_)) => None
     _ => {
-      let c = val_str.compare(bound_str)
+      let c = lex_compare_str(val_str, bound_str)
       if c < 0 {
         Some(-1)
       } else if c > 0 {

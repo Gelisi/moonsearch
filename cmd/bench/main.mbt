@@ -37,7 +37,7 @@ fn make_clustered_vectors(
 ///|
 fn main {
   println("=================================================================")
-  println("  MoonSearch v0.3.0 Reproducible Evaluation & Benchmark Suite")
+  println("  MoonSearch v0.4.0 Reproducible Evaluation & Benchmark Suite")
   println("=================================================================")
 
   // 1. Vector ANN Recall@10 & Pruning Benchmark (500 x 16D clustered corpus)
@@ -377,5 +377,80 @@ fn main {
   )
   println(
     "  Verified postings + CRC32 + SQ8 round-trip : postings_ok=\{verified_postings} | restore_ok=\{ok_restore}",
+  )
+
+  // 5. Pre-Filtered vs Naive Post-Filtered Vector Search under 5% Filter Selectivity
+  let is_sel = fn(id : String) -> Bool {
+    // 25 out of 500 vectors (5% selectivity: vec_0, vec_20, vec_40, ...)
+    id.has_suffix("0") &&
+    (id == "vec_0" ||
+    id.has_suffix("20") ||
+    id.has_suffix("40") ||
+    id.has_suffix("60") ||
+    id.has_suffix("80") ||
+    id.has_suffix("00"))
+  }
+  let mut post_rec = 0.0
+  let mut pre_hnsw_rec = 0.0
+  let mut pre_vp_rec = 0.0
+  let mut pre_ivf_rec = 0.0
+  for qi in probes {
+    let q = items[qi].1
+    let exact_f = hnsw.exact_scan_filtered(q, is_sel, k=5)
+    // Naive post-filter on top-20 unfiltered HNSW results
+    let raw20 = hnsw.search(q, k=20)
+    let post_hits : Array[@vector.VectorHit] = []
+    for h in raw20 {
+      if is_sel(h.id) && post_hits.length() < 5 {
+        post_hits.push(h)
+      }
+    }
+    post_rec += @vector.recall_at_k(post_hits, exact_f)
+    pre_hnsw_rec += @vector.recall_at_k(
+      hnsw.search_filtered(q, is_sel, k=5),
+      exact_f,
+    )
+    pre_vp_rec += @vector.recall_at_k(
+      vp_cos.search_filtered(q, is_sel, k=5),
+      exact_f,
+    )
+    pre_ivf_rec += @vector.recall_at_k(
+      ivf_cos.search_filtered(q, is_sel, k=5, nprobe=3),
+      exact_f,
+    )
+  }
+  println("\n[5] Filtered Vector Search (N=500, 5% Filter Selectivity, K=5)")
+  println("  Naive Post-Filter (top-20) : Recall@5=\{post_rec / pn}")
+  println("  Pre-Filtered HNSW          : Recall@5=\{pre_hnsw_rec / pn}")
+  println("  Pre-Filtered VP-Tree       : Recall@5=\{pre_vp_rec / pn}")
+  println("  Pre-Filtered IVF-Flat      : Recall@5=\{pre_ivf_rec / pn}")
+
+  // 6. MIVF Standalone Zero-Reclustering Binary Persistence
+  let mivf_full = @codec.encode_ivf_snapshot(ivf_cos, quantize=false)
+  let mivf_sq8 = @codec.encode_ivf_snapshot(ivf_cos, quantize=true)
+  let mivf_ratio = mivf_full.length().to_double() /
+    mivf_sq8.length().to_double()
+  let mivf_ok = match @codec.decode_ivf_snapshot(mivf_sq8) {
+    Ok(rest) => rest.len() == ivf_cos.len() && rest.num_cells() == ivf_cos.num_cells()
+    Err(_) => false
+  }
+  println("\n[6] MIVF Zero-Reclustering IVF-Flat Persistence (500 x 16D, 12 cells)")
+  println("  Lossless f64 MIVF : \{mivf_full.length()} bytes")
+  println(
+    "  SQ8 Compact  MIVF : \{mivf_sq8.length()} bytes (\{mivf_ratio}x smaller) | restore_ok=\{mivf_ok}",
+  )
+
+  // 7. CjkDict Bidirectional Word Segmentation vs CJK 1+2-Gram
+  let zh_sample = "纯零依赖搜索引擎支持倒排索引、向量数据库、标量量化、余弦相似度与检索增强生成。"
+  let gram_tok = @tokenizer.Tokenizer::new()
+  let dict_tok = @tokenizer.Tokenizer::new(
+    config=@tokenizer.TokenizerConfig::bilingual_dict(),
+  )
+  let g_cnt = gram_tok.terms(zh_sample).length()
+  let d_cnt = dict_tok.terms(zh_sample).length()
+  let reduction = (1.0 - d_cnt.to_double() / g_cnt.to_double()) * 100.0
+  println("\n[7] CjkDict Bidirectional Word Segmentation")
+  println(
+    "  CJK 1+2-gram tokens=\{g_cnt} -> CjkDict BMM tokens=\{d_cnt} (-\{reduction}% token noise)",
   )
 }
