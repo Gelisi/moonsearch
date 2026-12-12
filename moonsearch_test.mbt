@@ -465,3 +465,30 @@ test "engine search_multi_query fuses bilingual query rewrites via N-way RRF" {
   assert_eq(fused[0].doc_id, "consensus")
   assert_eq(fused[0].channel_ranks.length(), 3)
 }
+
+///|
+test "engine with CjkDict bilingual_dict reduces lexicon noise and improves precision" {
+  let dict_engine = @moonsearch.SearchEngine::new(
+    tokenizer_config=@tokenizer.TokenizerConfig::bilingual_dict(),
+  )
+  let bigram_engine = @moonsearch.SearchEngine::new()
+
+  let docs : Array[(String, String, String)] = [
+    (
+      "d1", "搜索引擎倒排索引架构", "纯离线搜索引擎支持倒排索引与检索增强生成。",
+    ),
+    (
+      "d2", "向量数据库与标量量化", "向量数据库通过标量量化压缩嵌入向量并计算余弦相似度。",
+    ),
+  ]
+  for d in docs {
+    dict_engine.add_document(d.0, d.1, d.2)
+    bigram_engine.add_document(d.0, d.1, d.2)
+  }
+
+  // Dictionary mode produces a much cleaner, smaller vocabulary without spurious cross-word bigrams
+  assert_true(dict_engine.vocab_size() < bigram_engine.vocab_size())
+  let hits = dict_engine.search("倒排索引 检索增强生成")
+  assert_eq(hits.length(), 1)
+  assert_eq(hits[0].doc_id, "d1")
+}

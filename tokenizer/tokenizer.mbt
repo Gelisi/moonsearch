@@ -22,6 +22,7 @@ pub(all) struct TokenizerConfig {
   min_token_len : Int32
   max_token_len : Int32
   custom_stopwords : Array[String]
+  cjk_dict : CjkDict?
 }
 
 ///|
@@ -40,6 +41,7 @@ pub fn TokenizerConfig::default() -> TokenizerConfig {
     min_token_len: 1,
     max_token_len: 64,
     custom_stopwords: [],
+    cjk_dict: None,
   }
 }
 
@@ -55,6 +57,28 @@ pub fn TokenizerConfig::exact() -> TokenizerConfig {
     min_token_len: 1,
     max_token_len: 64,
     custom_stopwords: [],
+    cjk_dict: None,
+  }
+}
+
+///|
+/// Bilingual configuration powered by `CjkDict` bidirectional maximum-matching
+/// Chinese word segmentation (defaults to `CjkDict::default_tech()`).
+/// Set `keep_unigrams=true` for multi-granularity indexing (dictionary word + constituent chars).
+pub fn TokenizerConfig::bilingual_dict(
+  dict~ : CjkDict = CjkDict::default_tech(),
+  keep_unigrams~ : Bool = false,
+) -> TokenizerConfig {
+  {
+    lowercase: true,
+    stem_english: true,
+    remove_stopwords: true,
+    cjk_bigrams: false,
+    cjk_unigrams: keep_unigrams,
+    min_token_len: 1,
+    max_token_len: 64,
+    custom_stopwords: [],
+    cjk_dict: Some(dict),
   }
 }
 
@@ -126,55 +150,103 @@ pub fn Tokenizer::tokenize(self : Tokenizer, text : String) -> Array[Token] {
       }
       let run_len = i - run_start
 
-      // Emit CJK unigrams and sliding bigrams aligned by logical position
-      for k = 0; k < run_len; k = k + 1 {
-        let ch_idx = run_start + k
-        let uni = chars[ch_idx].to_string()
-        let mut emitted_at_pos = false
-
-        if self.config.cjk_unigrams {
-          let skip = self.config.remove_stopwords &&
-            (
-              is_chinese_stopword(uni) ||
-              is_custom_stopword(uni, self.config.custom_stopwords)
-            )
-          if !skip {
-            tokens.push({
-              text: uni,
-              position: pos,
-              start_offset: ch_idx,
-              end_offset: ch_idx + 1,
-              is_cjk: true,
-            })
-            emitted_at_pos = true
+      match self.config.cjk_dict {
+        Some(dict) => {
+          let segs = dict.segment_bidirectional_chars(chars, run_start, run_len)
+          for seg in segs {
+            let (word, s_off, e_off) = seg
+            let mut emitted_at_pos = false
+            let skip = self.config.remove_stopwords &&
+              (
+                is_chinese_stopword(word) ||
+                is_custom_stopword(word, self.config.custom_stopwords)
+              )
+            if !skip {
+              tokens.push({
+                text: word,
+                position: pos,
+                start_offset: s_off,
+                end_offset: e_off,
+                is_cjk: true,
+              })
+              emitted_at_pos = true
+            }
+            if self.config.cjk_unigrams && e_off - s_off > 1 {
+              for ch_idx = s_off; ch_idx < e_off; ch_idx = ch_idx + 1 {
+                let uni = chars[ch_idx].to_string()
+                let skip_u = self.config.remove_stopwords &&
+                  (
+                    is_chinese_stopword(uni) ||
+                    is_custom_stopword(uni, self.config.custom_stopwords)
+                  )
+                if !skip_u {
+                  tokens.push({
+                    text: uni,
+                    position: pos,
+                    start_offset: ch_idx,
+                    end_offset: ch_idx + 1,
+                    is_cjk: true,
+                  })
+                  emitted_at_pos = true
+                }
+              }
+            }
+            if emitted_at_pos {
+              pos += 1
+            }
           }
         }
+        None =>
+          // Emit CJK unigrams and sliding bigrams aligned by logical position
+          for k = 0; k < run_len; k = k + 1 {
+            let ch_idx = run_start + k
+            let uni = chars[ch_idx].to_string()
+            let mut emitted_at_pos = false
 
-        if self.config.cjk_bigrams && k + 1 < run_len {
-          let sb = StringBuilder()
-          sb.write_char(chars[ch_idx])
-          sb.write_char(chars[ch_idx + 1])
-          let bi = sb.to_string()
-          let skip_bi = self.config.remove_stopwords &&
-            (
-              is_chinese_stopword(bi) ||
-              is_custom_stopword(bi, self.config.custom_stopwords)
-            )
-          if !skip_bi {
-            tokens.push({
-              text: bi,
-              position: pos,
-              start_offset: ch_idx,
-              end_offset: ch_idx + 2,
-              is_cjk: true,
-            })
-            emitted_at_pos = true
+            if self.config.cjk_unigrams {
+              let skip = self.config.remove_stopwords &&
+                (
+                  is_chinese_stopword(uni) ||
+                  is_custom_stopword(uni, self.config.custom_stopwords)
+                )
+              if !skip {
+                tokens.push({
+                  text: uni,
+                  position: pos,
+                  start_offset: ch_idx,
+                  end_offset: ch_idx + 1,
+                  is_cjk: true,
+                })
+                emitted_at_pos = true
+              }
+            }
+
+            if self.config.cjk_bigrams && k + 1 < run_len {
+              let sb = StringBuilder()
+              sb.write_char(chars[ch_idx])
+              sb.write_char(chars[ch_idx + 1])
+              let bi = sb.to_string()
+              let skip_bi = self.config.remove_stopwords &&
+                (
+                  is_chinese_stopword(bi) ||
+                  is_custom_stopword(bi, self.config.custom_stopwords)
+                )
+              if !skip_bi {
+                tokens.push({
+                  text: bi,
+                  position: pos,
+                  start_offset: ch_idx,
+                  end_offset: ch_idx + 2,
+                  is_cjk: true,
+                })
+                emitted_at_pos = true
+              }
+            }
+
+            if emitted_at_pos {
+              pos += 1
+            }
           }
-        }
-
-        if emitted_at_pos {
-          pos += 1
-        }
       }
     } else if is_word_char(c) {
       let start = i

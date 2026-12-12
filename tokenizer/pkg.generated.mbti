@@ -19,6 +19,26 @@ pub fn stem_english(String) -> String
 // Errors
 
 // Types and methods
+#derive(Eq, @debug.Debug)
+pub struct CjkDict {
+  words : Map[String, Int32]
+  mut max_len : Int32
+}
+pub fn CjkDict::add_word(Self, String, freq? : Int32) -> Unit
+pub fn CjkDict::add_words(Self, Array[String], freq? : Int32) -> Unit
+pub fn CjkDict::contains(Self, String) -> Bool
+pub fn CjkDict::default_tech() -> Self
+pub fn CjkDict::len(Self) -> Int32
+pub fn CjkDict::max_word_len(Self) -> Int32
+pub fn CjkDict::new() -> Self
+pub fn CjkDict::segment_backward(Self, String) -> Array[(String, Int32, Int32)]
+pub fn CjkDict::segment_backward_chars(Self, Array[Char], Int32, Int32) -> Array[(String, Int32, Int32)]
+pub fn CjkDict::segment_bidirectional(Self, String) -> Array[(String, Int32, Int32)]
+pub fn CjkDict::segment_bidirectional_chars(Self, Array[Char], Int32, Int32) -> Array[(String, Int32, Int32)]
+pub fn CjkDict::segment_forward(Self, String) -> Array[(String, Int32, Int32)]
+pub fn CjkDict::segment_forward_chars(Self, Array[Char], Int32, Int32) -> Array[(String, Int32, Int32)]
+pub fn CjkDict::word_freq(Self, String) -> Int32
+
 pub struct SynonymMap {
   rules : Map[String, Array[String]]
 }
@@ -57,7 +77,9 @@ pub(all) struct TokenizerConfig {
   min_token_len : Int32
   max_token_len : Int32
   custom_stopwords : Array[String]
+  cjk_dict : CjkDict?
 }
+pub fn TokenizerConfig::bilingual_dict(dict? : CjkDict, keep_unigrams? : Bool) -> Self
 pub fn TokenizerConfig::default() -> Self
 pub fn TokenizerConfig::exact() -> Self
 
