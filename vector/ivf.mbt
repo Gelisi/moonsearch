@@ -211,6 +211,20 @@ pub fn IvfIndex::build(
 }
 
 ///|
+/// Reconstruct an `IvfIndex` directly from pre-clustered centroids, cells, IDs,
+/// and vectors without re-running K-Means++ (used by binary snapshot codecs).
+pub fn IvfIndex::from_parts(
+  config : IvfConfig,
+  dim : Int32,
+  centroids : Array[Array[Double]],
+  cells : Array[Array[Int32]],
+  ids : Array[String],
+  vectors : Array[Array[Double]],
+) -> IvfIndex {
+  { config, dim, centroids, cells, ids, vectors, }
+}
+
+///|
 pub fn IvfIndex::len(self : IvfIndex) -> Int32 {
   self.ids.length()
 }
@@ -293,6 +307,65 @@ pub fn IvfIndex::search_with_stats(
     }
   }
   (sort_and_truncate_vector_hits(hits, k), scanned)
+}
+
+///|
+/// Adaptive predicate-filtered IVF-Flat search: probes the `nprobe` closest coarse
+/// cells first and progressively expands to additional cells if fewer than `k`
+/// predicate-matching vectors have been found.
+pub fn IvfIndex::search_filtered(
+  self : IvfIndex,
+  query : Array[Double],
+  predicate : (String) -> Bool,
+  k~ : Int32 = 10,
+  nprobe~ : Int32 = 0,
+) -> Array[VectorHit] {
+  if self.ids.is_empty() || self.centroids.is_empty() || k <= 0 {
+    return []
+  }
+  let q = ivf_prep(query, self.config.metric)
+  let eff_probe_raw = if nprobe > 0 { nprobe } else { self.config.nprobe }
+  let min_probe = if eff_probe_raw > self.centroids.length() {
+    self.centroids.length()
+  } else if eff_probe_raw < 1 {
+    1
+  } else {
+    eff_probe_raw
+  }
+
+  let cell_dists : Array[(Int32, Double)] = []
+  for c = 0; c < self.centroids.length(); c = c + 1 {
+    cell_dists.push((c, ivf_dist(q, self.centroids[c], self.config.metric)))
+  }
+  cell_dists.sort_by(fn(a, b) {
+    if a.1 < b.1 {
+      -1
+    } else if a.1 > b.1 {
+      1
+    } else {
+      a.0 - b.0
+    }
+  })
+
+  let hits : Array[VectorHit] = []
+  for pi = 0; pi < cell_dists.length(); pi = pi + 1 {
+    if pi >= min_probe && hits.length() >= k {
+      break
+    }
+    let cid = cell_dists[pi].0
+    for slot in self.cells[cid] {
+      if !predicate(self.ids[slot]) {
+        continue
+      }
+      let d = ivf_dist(q, self.vectors[slot], self.config.metric)
+      hits.push({
+        id: self.ids[slot],
+        score: distance_to_similarity(d, self.config.metric),
+        distance: d,
+      })
+    }
+  }
+  sort_and_truncate_vector_hits(hits, k)
 }
 
 ///|

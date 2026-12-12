@@ -67,6 +67,7 @@ pub struct HnswIndex {
   mut rng_state : UInt64
 }
 pub fn HnswIndex::exact_scan(Self, Array[Double], k? : Int32) -> Array[VectorHit]
+pub fn HnswIndex::exact_scan_filtered(Self, Array[Double], (String) -> Bool, k? : Int32) -> Array[VectorHit]
 pub fn HnswIndex::get_vector(Self, String) -> Array[Double]?
 pub fn HnswIndex::len(Self) -> Int32
 pub fn HnswIndex::live_entries(Self) -> Array[(String, Array[Double])]
@@ -74,6 +75,7 @@ pub fn HnswIndex::merge(Self, Self, overwrite? : Bool) -> Int32
 pub fn HnswIndex::new(config? : HnswConfig) -> Self
 pub fn HnswIndex::remove(Self, String) -> Bool
 pub fn HnswIndex::search(Self, Array[Double], k? : Int32, ef? : Int32) -> Array[VectorHit]
+pub fn HnswIndex::search_filtered(Self, Array[Double], (String) -> Bool, k? : Int32, ef? : Int32) -> Array[VectorHit]
 pub fn HnswIndex::upsert(Self, String, Array[Double]) -> Unit
 
 #derive(Eq, @debug.Debug)
@@ -97,9 +99,11 @@ pub struct IvfIndex {
 }
 pub fn IvfIndex::add(Self, String, Array[Double]) -> Unit
 pub fn IvfIndex::build(Array[(String, Array[Double])], config? : IvfConfig) -> Self
+pub fn IvfIndex::from_parts(IvfConfig, Int32, Array[Array[Double]], Array[Array[Int32]], Array[String], Array[Array[Double]]) -> Self
 pub fn IvfIndex::len(Self) -> Int32
 pub fn IvfIndex::num_cells(Self) -> Int32
 pub fn IvfIndex::search(Self, Array[Double], k? : Int32, nprobe? : Int32) -> Array[VectorHit]
+pub fn IvfIndex::search_filtered(Self, Array[Double], (String) -> Bool, k? : Int32, nprobe? : Int32) -> Array[VectorHit]
 pub fn IvfIndex::search_with_stats(Self, Array[Double], k? : Int32, nprobe? : Int32) -> (Array[VectorHit], Int32)
 
 #derive(Eq, @debug.Debug)
@@ -119,6 +123,7 @@ pub struct Sq8Index {
 pub fn Sq8Index::build(Array[(String, Array[Double])], metric? : Metric) -> Self
 pub fn Sq8Index::len(Self) -> Int32
 pub fn Sq8Index::search(Self, Array[Double], k? : Int32) -> Array[VectorHit]
+pub fn Sq8Index::search_filtered(Self, Array[Double], (String) -> Bool, k? : Int32) -> Array[VectorHit]
 
 #derive(Eq, @debug.Debug)
 pub struct Sq8Quantizer {
@@ -158,6 +163,8 @@ pub struct VpTree {
 pub fn VpTree::build(Array[(String, Array[Double])], metric? : Metric) -> Self
 pub fn VpTree::len(Self) -> Int32
 pub fn VpTree::search(Self, Array[Double], k? : Int32) -> Array[VectorHit]
+pub fn VpTree::search_filtered(Self, Array[Double], (String) -> Bool, k? : Int32) -> Array[VectorHit]
+pub fn VpTree::search_filtered_with_stats(Self, Array[Double], (String) -> Bool, k? : Int32) -> (Array[VectorHit], Int32)
 pub fn VpTree::search_with_stats(Self, Array[Double], k? : Int32) -> (Array[VectorHit], Int32)
 
 // Type aliases

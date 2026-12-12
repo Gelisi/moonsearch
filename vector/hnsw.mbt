@@ -434,6 +434,76 @@ pub fn HnswIndex::search(
 }
 
 ///|
+/// Exact brute-force scan filtered by `predicate(doc_id)`.
+pub fn HnswIndex::exact_scan_filtered(
+  self : HnswIndex,
+  query : Array[Double],
+  predicate : (String) -> Bool,
+  k~ : Int32 = 10,
+) -> Array[VectorHit] {
+  if self.live_count == 0 || k <= 0 {
+    return []
+  }
+  let q = self.prep_vec(query)
+  let hits : Array[VectorHit] = []
+  for slot = 0; slot < self.ids.length(); slot = slot + 1 {
+    if !self.deleted[slot] && predicate(self.ids[slot]) {
+      let d = self.dist_to_slot(q, slot)
+      hits.push({
+        id: self.ids[slot],
+        score: distance_to_similarity(d, self.config.metric),
+        distance: d,
+      })
+    }
+  }
+  sort_and_truncate_vector_hits(hits, k)
+}
+
+///|
+/// Pre-filtered approximate K-nearest-neighbor search through the HNSW graph.
+/// Graph traversal explores non-matching bridge nodes to preserve connectivity,
+/// collects only `predicate(id) == true` candidates, and automatically falls back
+/// to `exact_scan_filtered` under extreme filter selectivity so top-K recall never starves.
+pub fn HnswIndex::search_filtered(
+  self : HnswIndex,
+  query : Array[Double],
+  predicate : (String) -> Bool,
+  k~ : Int32 = 10,
+  ef~ : Int32 = 0,
+) -> Array[VectorHit] {
+  if self.live_count == 0 || self.entry_point < 0 || k <= 0 {
+    return []
+  }
+  let q = self.prep_vec(query)
+  let mut curr_ep = self.entry_point
+  let mut l = self.max_level
+  while l > 0 {
+    let (next_ep, _) = self.greedy_descent_layer(q, curr_ep, l)
+    curr_ep = next_ep
+    l -= 1
+  }
+  let base_ef = if ef > 0 { ef } else { self.config.ef_search }
+  let wide_ef = if k * 4 > 64 { k * 4 } else { 64 }
+  let eff_ef = if base_ef > wide_ef { base_ef } else { wide_ef }
+
+  let cands = self.search_layer(q, curr_ep, eff_ef, 0)
+  let hits : Array[VectorHit] = []
+  for pair in cands {
+    if !self.deleted[pair.0] && predicate(self.ids[pair.0]) {
+      hits.push({
+        id: self.ids[pair.0],
+        score: distance_to_similarity(pair.1, self.config.metric),
+        distance: pair.1,
+      })
+    }
+  }
+  if hits.length() < k && cands.length() < self.live_count {
+    return self.exact_scan_filtered(query, predicate, k~)
+  }
+  sort_and_truncate_vector_hits(hits, k)
+}
+
+///|
 /// Exact brute-force scan over all live vectors in the index (used for ground-truth
 /// verification, Recall@K benchmarks, and small-corpus exact fallback).
 pub fn HnswIndex::exact_scan(

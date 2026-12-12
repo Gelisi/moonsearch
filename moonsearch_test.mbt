@@ -492,3 +492,52 @@ test "engine with CjkDict bilingual_dict reduces lexicon noise and improves prec
   assert_eq(hits.length(), 1)
   assert_eq(hits[0].doc_id, "d1")
 }
+
+///|
+test "engine pre-filtered vector and hybrid search never starve under 3% selective filters" {
+  let engine = @moonsearch.SearchEngine::new(vector_dim=32)
+  // Insert 90 noisy English background docs + 3 rare target docs ("rare_zh")
+  for i = 0; i < 90; i = i + 1 {
+    let m : Map[String, String] = Map([])
+    m.set("bucket", "noise")
+    engine.add_document(
+      "bg_\{i}",
+      "MoonBit Search Engine Note \{i}",
+      "Hybrid BM25F and HNSW vector search note \{i}.",
+      metadata=m,
+    )
+  }
+  for j = 0; j < 3; j = j + 1 {
+    let m : Map[String, String] = Map([])
+    m.set("bucket", "target")
+    engine.add_document(
+      "target_\{j}",
+      "Rare Target \{j}",
+      "Distinct niche documentation about quantum topology \{j}.",
+      metadata=m,
+    )
+  }
+
+  let f = @hybrid.Filter::Eq("bucket", "target")
+  // Pre-filtered semantic search finds all 3 rare docs despite 90 closer background docs!
+  let vec_hits = engine.search_semantic_filtered(
+    "MoonBit Search Engine",
+    f,
+    limit=3,
+  )
+  assert_eq(vec_hits.length(), 3)
+  for h in vec_hits {
+    assert_true(h.id.has_prefix("target_"))
+  }
+
+  // Hybrid search with selective filter also retrieves all 3 target docs cleanly
+  let hyb_hits = engine.search_hybrid(
+    "MoonBit Search Engine",
+    limit=3,
+    filter=Some(f),
+  )
+  assert_eq(hyb_hits.length(), 3)
+  for h in hyb_hits {
+    assert_true(h.doc_id.has_prefix("target_"))
+  }
+}

@@ -18,6 +18,8 @@ pub fn decode_delta_ints(Array[Byte], Int32) -> Result[(Array[Int32], Int32), Co
 
 pub fn decode_f64_le(Array[Byte], Int32) -> Result[(Double, Int32), CodecError]
 
+pub fn decode_ivf_snapshot(Array[Byte]) -> Result[@vector.IvfIndex, CodecError]
+
 pub fn decode_snapshot(Array[Byte]) -> Result[SnapshotData, CodecError]
 
 pub fn decode_string(Array[Byte], Int32) -> Result[(String, Int32), CodecError]
@@ -32,6 +34,8 @@ pub fn encode_delta_ints(Array[Byte], Array[Int32]) -> Unit
 
 pub fn encode_f64_le(Array[Byte], Double) -> Unit
 
+pub fn encode_ivf_snapshot(@vector.IvfIndex, quantize? : Bool) -> Array[Byte]
+
 pub fn encode_snapshot(@inverted.InvertedIndex, vectors? : @vector.HnswIndex?, quantize_vectors? : Bool) -> Array[Byte]
 
 pub fn encode_string(Array[Byte], String) -> Unit
@@ -43,6 +47,8 @@ pub fn encode_varint(Array[Byte], UInt64) -> Unit
 pub fn export_documents_json(Array[@inverted.Document]) -> String
 
 pub fn import_documents_json(String) -> Result[Array[@inverted.Document], CodecError]
+
+pub let ivf_snapshot_version : Int32
 
 pub fn posting_compression_ratio(@inverted.InvertedIndex) -> Double
 
