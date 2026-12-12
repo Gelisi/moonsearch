@@ -4,6 +4,11 @@ export function ms_import_corpus_json(json: MoonBit.String): MoonBit.String;
 
 export function ms_export_corpus_json(): MoonBit.String;
 
+export function ms_tokenize_json(text: MoonBit.String,
+                                 use_dict: MoonBit.Bool): MoonBit.String;
+
+export function ms_init_api_docs(): MoonBit.String;
+
 export function ms_import_snapshot_b64(b64: MoonBit.String): MoonBit.String;
 
 export function ms_retrieve_rag_context_json(query: MoonBit.String,

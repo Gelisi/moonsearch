@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>MoonSearch v0.3.0 — Pure MoonBit Offline Hybrid Search &amp; RAG Playground</title>
+  <title>MoonSearch v0.4.0 — Pure MoonBit Offline Hybrid Search &amp; RAG Playground</title>
   <style>
     :root {
       --bg: #0b1020;
@@ -427,10 +427,10 @@
     <div class="brand">
       <h1>
         MoonSearch
-        <span class="pill ver">v0.3.0</span>
+        <span class="pill ver">v0.4.0</span>
         <span class="pill">Pure MoonBit · Zero Backend</span>
       </h1>
-      <p>Embedded EN/ZH Hybrid Search &amp; RAG Engine (BM25F/BM25+ · Explain · PrefixTrie · Range DSL · Synonyms · HNSW/IVF/VP-Tree · RAG Context · MSCH v2 SQ8)</p>
+      <p>Embedded EN/ZH Hybrid Search &amp; RAG Engine (CjkDict · BM25F/BM25+ · PrefixTrie · Range DSL · Filtered HNSW/VP-Tree/IVF/SQ8 · MSCH v2 &amp; MIVF)</p>
     </div>
     <div class="telemetry" id="telemetry"></div>
   </header>
@@ -475,7 +475,8 @@
             placeholder="Search English or 中文, Range DSL (year:[2026 TO 2026]), or bilingual synonyms (大模型 向量)..."
             value="BM25F hybrid vector"
           />
-          <button id="btn-reset" class="btn secondary" title="Reload curated bilingual corpus">Reset Demo</button>
+          <button id="btn-api-docs" class="btn secondary" title="Index MoonSearch's own 9-subpackage API &amp; architecture handbook via Markdown chunking">Load API Docs</button>
+          <button id="btn-reset" class="btn secondary" title="Reload curated bilingual corpus">Demo Corpus</button>
         </div>
 
         <div class="modes" id="modes"></div>
@@ -500,6 +501,15 @@
       </div>
       <div id="error-banner" class="error-banner"></div>
       <div class="results" id="results"></div>
+
+      <details>
+        <summary>Live Bilingual Tokenizer &amp; CjkDict Word Segmentation Inspector</summary>
+        <p style="margin:8px 0 6px;font-size:0.8rem;color:var(--muted);">
+          Compare default CJK 1+2-gram indexing against <code>CjkDict::default_tech()</code> Bidirectional Maximum-Matching Chinese word segmentation in real time.
+        </p>
+        <input id="tok-input" class="field" value="纯MoonBit搜索引擎支持倒排索引、标量量化与检索增强生成" />
+        <div id="tok-compare" style="margin-top:10px;display:grid;grid-template-columns:1fr 1fr;gap:10px;"></div>
+      </details>
 
       <details>
         <summary>LLM RAG Context Window Builder (Budgeted, Parent-Ordered &amp; Cited)</summary>
@@ -558,7 +568,7 @@ MoonSearch compiles directly to compact WebAssembly and JavaScript without any e
   </main>
 
   <footer style="max-width:1180px;margin:24px auto 32px;padding:14px 20px;border-top:1px solid var(--border);font-size:0.78rem;color:var(--muted);display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px;">
-    <span>Gelisi/moonsearch v0.3.0 &copy; 2026 Gelisi &middot; Licensed under <a href="./LICENSE" style="color:var(--accent);">Apache-2.0</a> &middot; <a href="https://github.com/Gelisi/moonsearch" target="_blank" rel="noopener" style="color:var(--accent);">GitHub</a></span>
+    <span>Gelisi/moonsearch v0.4.0 &copy; 2026 Gelisi &middot; Licensed under <a href="./LICENSE" style="color:var(--accent);">Apache-2.0</a> &middot; <a href="https://github.com/Gelisi/moonsearch" target="_blank" rel="noopener" style="color:var(--accent);">GitHub</a></span>
     <span>Browser bundle embeds <a href="https://github.com/moonbitlang/core" target="_blank" rel="noopener" style="color:var(--accent);">moonbitlang/core</a> (Copyright International Digital Economy Academy, Apache-2.0) &middot; See <a href="./NOTICE" style="color:var(--accent);">NOTICE</a></span>
   </footer>
 
@@ -882,10 +892,45 @@ MoonSearch compiles directly to compact WebAssembly and JavaScript without any e
       const s = JSON.parse(ms.ms_init_demo());
       langFilter = "all";
       tierFilter = "all";
+      elQ.value = "BM25F hybrid vector";
       renderTelemetry(s);
       renderFacets();
       runSearch();
     };
+
+    document.getElementById("btn-api-docs").onclick = () => {
+      const s = JSON.parse(ms.ms_init_api_docs());
+      langFilter = "all";
+      tierFilter = "all";
+      activeMode = "hybrid_rrf";
+      elQ.value = "CjkDict pre-filtered vector MIVF";
+      renderModes();
+      renderTelemetry(s);
+      renderFacets();
+      runSearch();
+    };
+
+    const elTokInput = document.getElementById("tok-input");
+    const elTokCompare = document.getElementById("tok-compare");
+    function renderTokenizerCompare() {
+      const txt = elTokInput.value;
+      const g = JSON.parse(ms.ms_tokenize_json(txt, false));
+      const d = JSON.parse(ms.ms_tokenize_json(txt, true));
+      const saved = g.count > 0 ? Math.round((1 - d.count / g.count) * 100) : 0;
+      const renderPills = (toks) =>
+        toks.map((t) => `<span class="tag" style="margin:2px;">${escHtml(t.text)}<span style="opacity:0.6;margin-left:3px;">@${t.position}</span></span>`).join("");
+      elTokCompare.innerHTML = `
+        <div style="background:var(--surface-2);border:1px solid var(--border);border-radius:8px;padding:10px;">
+          <div style="font-size:0.78rem;color:var(--muted);margin-bottom:6px;">Default CJK 1+2-gram · <strong style="color:var(--text);">${g.count} tokens</strong></div>
+          <div style="display:flex;flex-wrap:wrap;gap:4px;">${renderPills(g.tokens)}</div>
+        </div>
+        <div style="background:var(--surface-2);border:1px solid var(--ok);border-radius:8px;padding:10px;">
+          <div style="font-size:0.78rem;color:var(--ok);margin-bottom:6px;">CjkDict Bidirectional Max-Match · <strong>${d.count} tokens (-${saved}%)</strong></div>
+          <div style="display:flex;flex-wrap:wrap;gap:4px;">${renderPills(d.tokens)}</div>
+        </div>
+      `;
+    }
+    elTokInput.addEventListener("input", renderTokenizerCompare);
 
     document.getElementById("btn-build-rag").onclick = () => {
       const budget = Number(elRagBudget.value);
@@ -995,6 +1040,7 @@ MoonSearch compiles directly to compact WebAssembly and JavaScript without any e
     renderTelemetry(initStats);
     renderModes();
     renderFacets();
+    renderTokenizerCompare();
     runSearch();
   </script>
 </body>

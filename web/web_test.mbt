@@ -158,3 +158,23 @@ test "web bridge exposes explain, did_you_mean, bilingual synonyms, range DSL, R
   assert_true(imp_sq8.contains("\"ok\":true"))
   assert_true(imp_sq8.contains("\"doc_count\":10"))
 }
+
+///|
+test "web bridge loads MoonSearch API docs corpus and exposes live CjkDict tokenizer inspector" {
+  let stats = @web.ms_init_api_docs()
+  assert_true(stats.contains("\"doc_count\":"))
+  let api_hit = @web.ms_search_json("CjkDict MIVF", "hybrid_rrf", 5, "", "", 100)
+  assert_true(api_hit.contains("pkg-tokenizer") || api_hit.contains("pkg-hybrid-codec"))
+
+  let zh_hit = @web.ms_search_json("预过滤 零重聚类", "hybrid_rrf", 5, "zh", "", 100)
+  assert_true(zh_hit.contains("zh-api-handbook"))
+
+  let dict_toks = @web.ms_tokenize_json("搜索引擎支持倒排索引与检索增强生成", true)
+  let gram_toks = @web.ms_tokenize_json("搜索引擎支持倒排索引与检索增强生成", false)
+  assert_true(dict_toks.contains("\"mode\":\"cjk_dict_bmm\""))
+  assert_true(dict_toks.contains("\"搜索引擎\""))
+  assert_true(dict_toks.contains("\"检索增强生成\""))
+  assert_true(gram_toks.contains("\"mode\":\"cjk_1_2gram\""))
+  // Dictionary mode emits strictly fewer tokens than unigram+bigram mode
+  assert_true(dict_toks.length() < gram_toks.length())
+}
