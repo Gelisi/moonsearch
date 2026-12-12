@@ -236,6 +236,84 @@ pub fn VpTree::search_with_stats(
 }
 
 ///|
+fn VpTree::search_node_filtered(
+  self : VpTree,
+  node_id : Int32,
+  query : Array[Double],
+  predicate : (String) -> Bool,
+  state : VpSearchState,
+) -> Unit {
+  if node_id < 0 {
+    return
+  }
+  state.visited += 1
+  let node = self.nodes[node_id]
+  let d = vp_metric_dist(query, self.vectors[node.item_idx], self.metric)
+  if predicate(self.ids[node.item_idx]) {
+    state.consider(node.item_idx, d)
+  }
+
+  if node.left < 0 && node.right < 0 {
+    return
+  }
+
+  let mu = node.radius
+  if d < mu {
+    if node.left >= 0 && d - state.tau <= mu {
+      self.search_node_filtered(node.left, query, predicate, state)
+    }
+    if node.right >= 0 && d + state.tau >= mu {
+      self.search_node_filtered(node.right, query, predicate, state)
+    }
+  } else {
+    if node.right >= 0 && d + state.tau >= mu {
+      self.search_node_filtered(node.right, query, predicate, state)
+    }
+    if node.left >= 0 && d - state.tau <= mu {
+      self.search_node_filtered(node.left, query, predicate, state)
+    }
+  }
+}
+
+///|
+/// Execute an exact predicate-filtered K-nearest-neighbor query with triangle-inequality
+/// pruning, returning `(hits, nodes_visited)`.
+pub fn VpTree::search_filtered_with_stats(
+  self : VpTree,
+  query : Array[Double],
+  predicate : (String) -> Bool,
+  k~ : Int32 = 10,
+) -> (Array[VectorHit], Int32) {
+  if self.root < 0 || k <= 0 {
+    return ([], 0)
+  }
+  let q = vp_prepare_vec(query, self.metric)
+  let state : VpSearchState = { k, best: [], tau: 1.0e300, visited: 0, }
+  self.search_node_filtered(self.root, q, predicate, state)
+  let hits : Array[VectorHit] = []
+  for pair in state.best {
+    let pub_dist = vp_tree_dist_to_public(pair.1, self.metric)
+    hits.push({
+      id: self.ids[pair.0],
+      score: distance_to_similarity(pub_dist, self.metric),
+      distance: pub_dist,
+    })
+  }
+  (sort_and_truncate_vector_hits(hits, k), state.visited)
+}
+
+///|
+/// Execute an exact predicate-filtered K-nearest-neighbor query using VP-Tree pruning.
+pub fn VpTree::search_filtered(
+  self : VpTree,
+  query : Array[Double],
+  predicate : (String) -> Bool,
+  k~ : Int32 = 10,
+) -> Array[VectorHit] {
+  self.search_filtered_with_stats(query, predicate, k~).0
+}
+
+///|
 /// Execute an exact K-nearest-neighbor query using VP-Tree triangle-inequality pruning.
 pub fn VpTree::search(
   self : VpTree,

@@ -49,7 +49,9 @@ pub fn SearchEngine::search_hybrid(Self, String, limit? : Int32, strategy? : @hy
 pub fn SearchEngine::search_multi_query(Self, Array[String], limit? : Int32, rrf_k? : Double, filter? : @hybrid.Filter?, synonyms? : @tokenizer.SynonymMap?) -> Array[@hybrid.MultiChannelHit]
 pub fn SearchEngine::search_phrase(Self, String, slop? : Int32, limit? : Int32) -> Array[@inverted.SearchHit]
 pub fn SearchEngine::search_semantic(Self, String, limit? : Int32, ef? : Int32) -> Array[@vector.VectorHit]
+pub fn SearchEngine::search_semantic_filtered(Self, String, @hybrid.Filter, limit? : Int32, ef? : Int32) -> Array[@vector.VectorHit]
 pub fn SearchEngine::search_vector(Self, Array[Double], limit? : Int32, ef? : Int32) -> Array[@vector.VectorHit]
+pub fn SearchEngine::search_vector_filtered(Self, Array[Double], @hybrid.Filter, limit? : Int32, ef? : Int32) -> Array[@vector.VectorHit]
 pub fn SearchEngine::search_with_synonyms(Self, String, synonyms? : @tokenizer.SynonymMap, synonym_weight? : Double, limit? : Int32, model? : @inverted.ScoringModel) -> Array[@inverted.SearchHit]
 pub fn SearchEngine::suggest(Self, String, limit? : Int32) -> Array[String]
 pub fn SearchEngine::to_snapshot_base64(Self, quantize_vectors? : Bool) -> String

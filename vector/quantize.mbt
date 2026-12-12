@@ -12,7 +12,7 @@ pub struct Sq8Quantizer {
 /// Calibrate an `Sq8Quantizer` from a training corpus of dense vectors.
 pub fn Sq8Quantizer::fit(vectors : Array[Array[Double]]) -> Sq8Quantizer {
   if vectors.is_empty() || vectors[0].is_empty() {
-    return { dim: 0, mins: [], scales: [] }
+    return { dim: 0, mins: [], scales: [], }
   }
   let dim = vectors[0].length()
   let mins : Array[Double] = Array::make(dim, vectors[0][0])
@@ -39,7 +39,7 @@ pub fn Sq8Quantizer::fit(vectors : Array[Array[Double]]) -> Sq8Quantizer {
     let span = maxs[d] - mins[d]
     scales[d] = if span > 1.0e-12 { span / 255.0 } else { 0.0 }
   }
-  { dim, mins, scales }
+  { dim, mins, scales, }
 }
 
 ///|
@@ -92,11 +92,7 @@ pub fn Sq8Quantizer::asymmetric_l2_sq(
   query : Array[Double],
   codes : Array[Byte],
 ) -> Double {
-  let limit = if query.length() < self.dim {
-    query.length()
-  } else {
-    self.dim
-  }
+  let limit = if query.length() < self.dim { query.length() } else { self.dim }
   let n = if codes.length() < limit { codes.length() } else { limit }
   let mut acc = 0.0
   for d = 0; d < n; d = d + 1 {
@@ -114,11 +110,7 @@ pub fn Sq8Quantizer::asymmetric_dot(
   query : Array[Double],
   codes : Array[Byte],
 ) -> Double {
-  let limit = if query.length() < self.dim {
-    query.length()
-  } else {
-    self.dim
-  }
+  let limit = if query.length() < self.dim { query.length() } else { self.dim }
   let n = if codes.length() < limit { codes.length() } else { limit }
   let mut acc = 0.0
   for d = 0; d < n; d = d + 1 {
@@ -153,7 +145,7 @@ pub struct Sq8Index {
 /// product directly estimates cosine similarity.
 pub fn Sq8Index::build(
   items : Array[(String, Array[Double])],
-  metric? : Metric = Cosine,
+  metric~ : Metric = Cosine,
 ) -> Sq8Index {
   let prepped : Array[Array[Double]] = []
   let ids : Array[String] = []
@@ -169,7 +161,7 @@ pub fn Sq8Index::build(
   for v in prepped {
     codes.push(quantizer.encode(v))
   }
-  { metric, quantizer, ids, codes }
+  { metric, quantizer, ids, codes, }
 }
 
 ///|
@@ -182,7 +174,7 @@ pub fn Sq8Index::len(self : Sq8Index) -> Int32 {
 pub fn Sq8Index::search(
   self : Sq8Index,
   query : Array[Double],
-  k? : Int32 = 10,
+  k~ : Int32 = 10,
 ) -> Array[VectorHit] {
   if self.ids.is_empty() || k <= 0 {
     return []
@@ -193,6 +185,45 @@ pub fn Sq8Index::search(
   }
   let hits : Array[VectorHit] = []
   for i = 0; i < self.ids.length(); i = i + 1 {
+    let dist = match self.metric {
+      Cosine => 1.0 - self.quantizer.asymmetric_dot(q, self.codes[i])
+      Dot => -self.quantizer.asymmetric_dot(q, self.codes[i])
+      L2 => self.quantizer.asymmetric_l2_sq(q, self.codes[i]).sqrt()
+      L1 => {
+        let dec = self.quantizer.decode(self.codes[i])
+        l1_distance(q, dec)
+      }
+    }
+    hits.push({
+      id: self.ids[i],
+      score: distance_to_similarity(dist, self.metric),
+      distance: dist,
+    })
+  }
+  sort_and_truncate_vector_hits(hits, k)
+}
+
+///|
+/// Predicate-filtered SQ8 search: evaluates `predicate(id)` before computing ADC
+/// distances, skipping non-matching quantized codes entirely.
+pub fn Sq8Index::search_filtered(
+  self : Sq8Index,
+  query : Array[Double],
+  predicate : (String) -> Bool,
+  k~ : Int32 = 10,
+) -> Array[VectorHit] {
+  if self.ids.is_empty() || k <= 0 {
+    return []
+  }
+  let q = match self.metric {
+    Cosine => normalize(query)
+    _ => query
+  }
+  let hits : Array[VectorHit] = []
+  for i = 0; i < self.ids.length(); i = i + 1 {
+    if !predicate(self.ids[i]) {
+      continue
+    }
     let dist = match self.metric {
       Cosine => 1.0 - self.quantizer.asymmetric_dot(q, self.codes[i])
       Dot => -self.quantizer.asymmetric_dot(q, self.codes[i])

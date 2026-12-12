@@ -302,6 +302,38 @@ pub fn SearchEngine::search_semantic(
 }
 
 ///|
+/// Pre-filtered dense vector search using a structured `@hybrid.Filter` predicate.
+pub fn SearchEngine::search_vector_filtered(
+  self : SearchEngine,
+  query_vector : Array[Double],
+  filter : @hybrid.Filter,
+  limit~ : Int32 = 10,
+  ef~ : Int32 = 0,
+) -> Array[@vector.VectorHit] {
+  let pred = fn(doc_id : String) -> Bool {
+    match self.index.get_document(doc_id) {
+      Some(doc) => filter.matches(doc)
+      None => false
+    }
+  }
+  self.vector_index.search_filtered(query_vector, pred, k=limit, ef~)
+}
+
+///|
+/// Pre-filtered semantic vector search using the built-in bilingual hash embedder
+/// and a structured `@hybrid.Filter` predicate.
+pub fn SearchEngine::search_semantic_filtered(
+  self : SearchEngine,
+  query : String,
+  filter : @hybrid.Filter,
+  limit~ : Int32 = 10,
+  ef~ : Int32 = 0,
+) -> Array[@vector.VectorHit] {
+  let qvec = self.embedder.embed(query)
+  self.search_vector_filtered(qvec, filter, limit~, ef~)
+}
+
+///|
 /// Unified hybrid RAG retrieval combining BM25F lexical retrieval and HNSW vector
 /// search via RRF / Linear / Z-Score fusion, optional bilingual synonym expansion,
 /// optional metadata filtering, optional MMR diversity reranking, and bilingual
@@ -323,10 +355,19 @@ pub fn SearchEngine::search_hybrid(
     return []
   }
   let cand_k = if limit * 4 > 40 { limit * 4 } else { 40 }
+  let lex_cand_k = match filter {
+    Some(_) => self.doc_count()
+    None => cand_k
+  }
   let raw_lex = match synonyms {
     Some(syn) =>
-      self.index.search_with_synonyms(query, syn, synonym_weight~, limit=cand_k)
-    None => self.index.search(query, limit=cand_k)
+      self.index.search_with_synonyms(
+        query,
+        syn,
+        synonym_weight~,
+        limit=lex_cand_k,
+      )
+    None => self.index.search(query, limit=lex_cand_k)
   }
   let expanded_terms : Array[String] = match synonyms {
     Some(syn) => {
@@ -359,7 +400,18 @@ pub fn SearchEngine::search_hybrid(
         None => self.embedder.embed(query)
       }
   }
-  let raw_vec = self.vector_index.search(qvec, k=cand_k)
+  let filtered_vec : Array[@vector.VectorHit] = match filter {
+    None => self.vector_index.search(qvec, k=cand_k)
+    Some(f) => {
+      let pred = fn(doc_id : String) -> Bool {
+        match self.index.get_document(doc_id) {
+          Some(doc) => f.matches(doc)
+          None => false
+        }
+      }
+      self.vector_index.search_filtered(qvec, pred, k=cand_k)
+    }
+  }
 
   let filtered_lex : Array[@inverted.SearchHit] = match filter {
     None => raw_lex
@@ -367,20 +419,13 @@ pub fn SearchEngine::search_hybrid(
       let acc : Array[@inverted.SearchHit] = []
       for h in raw_lex {
         match self.index.get_document(h.doc_id) {
-          Some(doc) => if f.matches(doc) { acc.push(h) }
-          None => ()
-        }
-      }
-      acc
-    }
-  }
-  let filtered_vec : Array[@vector.VectorHit] = match filter {
-    None => raw_vec
-    Some(f) => {
-      let acc : Array[@vector.VectorHit] = []
-      for h in raw_vec {
-        match self.index.get_document(h.id) {
-          Some(doc) => if f.matches(doc) { acc.push(h) }
+          Some(doc) =>
+            if f.matches(doc) {
+              acc.push(h)
+              if acc.length() >= cand_k {
+                break
+              }
+            }
           None => ()
         }
       }
