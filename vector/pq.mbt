@@ -312,6 +312,10 @@ pub fn PqQuantizer::build_distance_table(
   query : Array[Double],
   metric : Metric,
 ) -> Array[Array[Double]] {
+  let q_eff = match metric {
+    Cosine => normalize(query)
+    _ => query
+  }
   let table : Array[Array[Double]] = []
   for s = 0; s < self.m; s = s + 1 {
     let start = self.sub_starts[s]
@@ -322,7 +326,7 @@ pub fn PqQuantizer::build_distance_table(
       let cent = cb[c]
       let mut acc = 0.0
       for d = 0; d < slen; d = d + 1 {
-        let qv = if start + d < query.length() { query[start + d] } else { 0.0 }
+        let qv = if start + d < q_eff.length() { q_eff[start + d] } else { 0.0 }
         match metric {
           Dot => acc += qv * cent[d]
           Cosine | L2 => {
@@ -457,11 +461,7 @@ pub fn PqIndex::search_filtered(
   if self.ids.is_empty() || self.quantizer.m <= 0 || k <= 0 {
     return []
   }
-  let q = match self.config.metric {
-    Cosine => normalize(query)
-    _ => query
-  }
-  let table = self.quantizer.build_distance_table(q, self.config.metric)
+  let table = self.quantizer.build_distance_table(query, self.config.metric)
   let hits : Array[VectorHit] = []
   for i = 0; i < self.ids.length(); i = i + 1 {
     if !predicate(self.ids[i]) {
