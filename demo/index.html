@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>MoonSearch v0.4.0 — Pure MoonBit Offline Hybrid Search &amp; RAG Playground</title>
+  <title>MoonSearch v0.5.0 — Pure MoonBit Offline Hybrid Search &amp; RAG Playground</title>
   <style>
     :root {
       --bg: #0b1020;
@@ -427,10 +427,10 @@
     <div class="brand">
       <h1>
         MoonSearch
-        <span class="pill ver">v0.4.0</span>
+        <span class="pill ver">v0.5.0</span>
         <span class="pill">Pure MoonBit · Zero Backend</span>
       </h1>
-      <p>Embedded EN/ZH Hybrid Search &amp; RAG Engine (CjkDict · BM25F/BM25+ · PrefixTrie · Range DSL · Filtered HNSW/VP-Tree/IVF/SQ8 · MSCH v2 &amp; MIVF)</p>
+      <p>Embedded EN/ZH Hybrid Search &amp; RAG Engine (CjkDict · BM25F/BM25+ · Strict Hybrid DSL · Recency Decay · Filtered HNSW/VP-Tree/IVF/SQ8/PQ8 · MSCH v2 / MIVF / MPQ8)</p>
     </div>
     <div class="telemetry" id="telemetry"></div>
   </header>
@@ -446,6 +446,18 @@
         <input id="mmr-slider" type="range" min="30" max="100" step="5" value="70" />
         <p style="margin:6px 0 0;font-size:0.76rem;color:var(--muted);">
           Lower λ favors chunk diversity; 1.00 disables MMR. Applies to Hybrid modes &amp; RAG Context.
+        </p>
+      </div>
+
+      <div class="card">
+        <h3 class="section-title">Recency Decay (year)</h3>
+        <div class="slider-row">
+          <span>Decay Weight</span>
+          <strong id="decay-val">0% (Off)</strong>
+        </div>
+        <input id="decay-slider" type="range" min="0" max="100" step="10" value="0" />
+        <p style="margin:6px 0 0;font-size:0.76rem;color:var(--muted);">
+          Exponential decay from <code>origin=2026</code> (half-life=1 yr). Boosts 2026 docs over 2025 entries.
         </p>
       </div>
 
@@ -486,6 +498,7 @@
         <div class="samples">
           <span>Try:</span>
           <button class="chip sample-q" data-mode="hybrid_rrf" data-q="BM25F hybrid vector">EN Hybrid RAG</button>
+          <button class="chip sample-q" data-mode="hybrid_dsl" data-q="year:[2026 TO 2026] AND (hybrid OR vector) AND -fuzzy">Strict Hybrid DSL</button>
           <button class="chip sample-q" data-mode="hybrid_synonyms" data-q="大模型 向量">EN↔ZH Synonyms (大模型)</button>
           <button class="chip sample-q" data-mode="dsl" data-q="year:[2026 TO 2026] AND (rag OR vector)">Range Query DSL</button>
           <button class="chip sample-q" data-mode="hybrid_rrf" data-q="浏览器 离线 向量 检索">中文混合检索</button>
@@ -568,7 +581,7 @@ MoonSearch compiles directly to compact WebAssembly and JavaScript without any e
   </main>
 
   <footer style="max-width:1180px;margin:24px auto 32px;padding:14px 20px;border-top:1px solid var(--border);font-size:0.78rem;color:var(--muted);display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px;">
-    <span>Gelisi/moonsearch v0.4.0 &copy; 2026 Gelisi &middot; Licensed under <a href="./LICENSE" style="color:var(--accent);">Apache-2.0</a> &middot; <a href="https://github.com/Gelisi/moonsearch" target="_blank" rel="noopener" style="color:var(--accent);">GitHub</a></span>
+    <span>Gelisi/moonsearch v0.5.0 &copy; 2026 Gelisi &middot; Licensed under <a href="./LICENSE" style="color:var(--accent);">Apache-2.0</a> &middot; <a href="https://github.com/Gelisi/moonsearch" target="_blank" rel="noopener" style="color:var(--accent);">GitHub</a></span>
     <span>Browser bundle embeds <a href="https://github.com/moonbitlang/core" target="_blank" rel="noopener" style="color:var(--accent);">moonbitlang/core</a> (Copyright International Digital Economy Academy, Apache-2.0) &middot; See <a href="./NOTICE" style="color:var(--accent);">NOTICE</a></span>
   </footer>
 
@@ -577,6 +590,7 @@ MoonSearch compiles directly to compact WebAssembly and JavaScript without any e
 
     const MODES = [
       ["hybrid_rrf", "Hybrid RRF"],
+      ["hybrid_dsl", "Hybrid DSL"],
       ["hybrid_synonyms", "Hybrid + Synonyms"],
       ["hybrid_linear", "Hybrid Linear"],
       ["hybrid_zscore", "Hybrid Z-Score"],
@@ -604,6 +618,8 @@ MoonSearch compiles directly to compact WebAssembly and JavaScript without any e
     const elDym = document.getElementById("dym-banner");
     const elMmr = document.getElementById("mmr-slider");
     const elMmrVal = document.getElementById("mmr-val");
+    const elDecay = document.getElementById("decay-slider");
+    const elDecayVal = document.getElementById("decay-val");
     const elRagBudget = document.getElementById("rag-budget");
     const elRagBudgetVal = document.getElementById("rag-budget-val");
 
@@ -723,7 +739,7 @@ MoonSearch compiles directly to compact WebAssembly and JavaScript without any e
     }
 
     function renderDidYouMean(query) {
-      if (activeMode === "dsl" || !query.trim()) {
+      if (activeMode === "dsl" || activeMode === "hybrid_dsl" || !query.trim()) {
         elDym.style.display = "none";
         return;
       }
@@ -792,15 +808,29 @@ MoonSearch compiles directly to compact WebAssembly and JavaScript without any e
     function runSearch() {
       const query = elQ.value;
       const mmrX100 = Number(elMmr.value);
+      const decayX100 = Number(elDecay.value);
       const t0 = performance.now();
-      const raw = ms.ms_search_json(
-        query,
-        activeMode,
-        10,
-        langFilter === "all" ? "" : langFilter,
-        tierFilter === "all" ? "" : tierFilter,
-        mmrX100
-      );
+      const raw = decayX100 > 0
+        ? ms.ms_search_decay_json(
+            query,
+            activeMode,
+            10,
+            langFilter === "all" ? "" : langFilter,
+            tierFilter === "all" ? "" : tierFilter,
+            mmrX100,
+            "year",
+            2026.0,
+            1.0,
+            decayX100
+          )
+        : ms.ms_search_json(
+            query,
+            activeMode,
+            10,
+            langFilter === "all" ? "" : langFilter,
+            tierFilter === "all" ? "" : tierFilter,
+            mmrX100
+          );
       const elapsed = performance.now() - t0;
       const res = JSON.parse(raw);
 
@@ -814,7 +844,8 @@ MoonSearch compiles directly to compact WebAssembly and JavaScript without any e
         elErr.style.display = "none";
       }
 
-      elMeta.textContent = `${res.hits.length} results · mode=${res.mode}`;
+      const decayTag = decayX100 > 0 ? ` · decay=${decayX100}%` : "";
+      elMeta.textContent = `${res.hits.length} results · mode=${res.mode}${decayTag}`;
       elLat.textContent = `${elapsed.toFixed(2)} ms (client-side MoonBit)`;
 
       if (!res.hits.length) {
@@ -872,6 +903,11 @@ MoonSearch compiles directly to compact WebAssembly and JavaScript without any e
       elMmrVal.textContent = v >= 100 ? "1.00 (Off)" : `${(v / 100).toFixed(2)} (Active)`;
       runSearch();
     });
+    elDecay.addEventListener("input", () => {
+      const v = Number(elDecay.value);
+      elDecayVal.textContent = v <= 0 ? "0% (Off)" : `${v}% (Active)`;
+      runSearch();
+    });
     elRagBudget.addEventListener("input", () => {
       elRagBudgetVal.textContent = `${elRagBudget.value} chars`;
     });
@@ -903,7 +939,7 @@ MoonSearch compiles directly to compact WebAssembly and JavaScript without any e
       langFilter = "all";
       tierFilter = "all";
       activeMode = "hybrid_rrf";
-      elQ.value = "CjkDict pre-filtered vector MIVF";
+      elQ.value = "PQ8 MPQ8 decay strict Hybrid DSL";
       renderModes();
       renderTelemetry(s);
       renderFacets();

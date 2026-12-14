@@ -327,17 +327,14 @@ pub fn ms_remove_document(id : String) -> String {
 }
 
 ///|
-/// Execute a search query in the selected retrieval mode and return JSON:
-/// `mode` in `"hybrid_rrf" | "hybrid_synonyms" | "hybrid_linear" | "hybrid_zscore" | "bm25" | "synonyms" | "tfidf" | "dsl" | "semantic" | "fuzzy" | "phrase"`.
-/// Pass `mmr_lambda_x100` in `[0..100]` (`>= 100` disables MMR reranking).
-#export_name("ms_search_json")
-pub fn ms_search_json(
+fn run_search_json(
   query : String,
   mode : String,
   limit : Int32,
   lang_filter : String,
   tier_filter : String,
   mmr_lambda_x100 : Int32,
+  decay : (String, @hybrid.DecayConfig)?,
 ) -> String {
   let eff_limit = if limit <= 0 { 10 } else { limit }
   let filter = build_filter(lang_filter, tier_filter)
@@ -347,35 +344,15 @@ pub fn ms_search_json(
     None
   }
   let q_terms = state.engine.index.tokenizer.terms(query)
+  let scan_limit = match decay {
+    Some(_) => if eff_limit * 4 > 40 { eff_limit * 4 } else { 40 }
+    None => eff_limit * 2
+  }
 
   let items : Array[String] = []
   let mut err_msg = ""
 
-  if mode == "hybrid_rrf" ||
-    mode == "hybrid_synonyms" ||
-    mode == "hybrid_linear" ||
-    mode == "hybrid_zscore" {
-    let strategy : @hybrid.FusionStrategy = if mode == "hybrid_linear" {
-      Linear(lexical_weight=0.6, vector_weight=0.4)
-    } else if mode == "hybrid_zscore" {
-      ZScore(lexical_weight=0.6, vector_weight=0.4)
-    } else {
-      @hybrid.FusionStrategy::default_rrf()
-    }
-    let syns : @tokenizer.SynonymMap? = if mode == "hybrid_synonyms" {
-      Some(@tokenizer.SynonymMap::default_tech())
-    } else {
-      None
-    }
-    let hits = state.engine.search_hybrid(
-      query,
-      limit=eff_limit,
-      strategy~,
-      filter~,
-      mmr_lambda=mmr,
-      highlight=true,
-      synonyms=syns,
-    )
+  let push_hybrid_hits = fn(hits : Array[@hybrid.HybridHit]) -> Unit {
     for h in hits {
       items.push(
         format_hit_json(
@@ -390,10 +367,94 @@ pub fn ms_search_json(
         ),
       )
     }
+  }
+
+  let finish_single_channel = fn(cands : Array[@hybrid.HybridHit]) -> Unit {
+    let ordered = match decay {
+      Some((key, cfg)) => state.engine.rerank_with_decay(cands, key, cfg)
+      None => cands
+    }
+    let count = if ordered.length() < eff_limit {
+      ordered.length()
+    } else {
+      eff_limit
+    }
+    for i = 0; i < count; i = i + 1 {
+      let h = ordered[i]
+      let snip = match state.engine.index.get_document(h.doc_id) {
+        Some(doc) =>
+          @hybrid.highlight_snippet(
+            doc.body,
+            if h.matched_terms.is_empty() {
+              q_terms
+            } else {
+              h.matched_terms
+            },
+            tokenizer=state.engine.index.tokenizer,
+          )
+        None => ""
+      }
+      items.push(
+        format_hit_json(
+          h.doc_id,
+          h.score,
+          h.lexical_score,
+          h.vector_score,
+          h.lexical_rank,
+          h.vector_rank,
+          h.matched_terms,
+          snip,
+        ),
+      )
+    }
+  }
+
+  if mode == "hybrid_rrf" ||
+    mode == "hybrid_synonyms" ||
+    mode == "hybrid_linear" ||
+    mode == "hybrid_zscore" {
+    let strategy : @hybrid.FusionStrategy = if mode == "hybrid_linear" {
+      Linear(lexical_weight=0.6, vector_weight=0.4)
+    } else if mode == "hybrid_zscore" {
+      ZScore(lexical_weight=0.6, vector_weight=0.4)
+    } else {
+      @hybrid.FusionStrategy::default_rrf()
+    }
+    let syns : @tokenizer.SynonymMap? = if mode == "hybrid_synonyms" {
+      Some(state.engine.synonyms)
+    } else {
+      None
+    }
+    let hits = state.engine.search_hybrid(
+      query,
+      limit=eff_limit,
+      strategy~,
+      filter~,
+      decay~,
+      mmr_lambda=mmr,
+      highlight=true,
+      synonyms=syns,
+    )
+    push_hybrid_hits(hits)
+  } else if mode == "hybrid_dsl" {
+    match
+      state.engine.search_hybrid_dsl(
+        query,
+        limit=eff_limit,
+        filter~,
+        decay~,
+        mmr_lambda=mmr,
+        highlight=true,
+        strict_dsl=true,
+      ) {
+      Err(e) => err_msg = "\{e.message} (at offset \{e.position})"
+      Ok(hits) => push_hybrid_hits(hits)
+    }
   } else if mode == "dsl" {
-    match state.engine.search_dsl(query, limit=eff_limit * 2) {
+    match state.engine.search_dsl(query, limit=scan_limit) {
       Err(e) => err_msg = "\{e.message} (at offset \{e.position})"
       Ok(raw) => {
+        let cands : Array[@hybrid.HybridHit] = []
         let mut rank = 0
         for h in raw {
           match state.engine.index.get_document(h.doc_id) {
@@ -406,87 +467,73 @@ pub fn ms_search_json(
                 continue
               }
               rank += 1
-              let snip = @hybrid.highlight_snippet(
-                doc.body,
-                if h.matched_terms.is_empty() {
-                  q_terms
-                } else {
-                  h.matched_terms
-                },
-                tokenizer=state.engine.index.tokenizer,
-              )
-              items.push(
-                format_hit_json(
-                  h.doc_id,
-                  h.score,
-                  h.score,
-                  0.0,
-                  rank,
-                  -1,
-                  h.matched_terms,
-                  snip,
-                ),
-              )
-              if items.length() >= eff_limit {
-                break
-              }
+              cands.push({
+                doc_id: h.doc_id,
+                score: h.score,
+                lexical_score: h.score,
+                vector_score: 0.0,
+                lexical_rank: rank,
+                vector_rank: -1,
+                matched_terms: h.matched_terms,
+                snippet: "",
+              })
             }
             None => ()
           }
         }
+        finish_single_channel(cands)
       }
     }
   } else if mode == "semantic" {
-    let raw = state.engine.search_semantic(query, limit=eff_limit * 2)
+    let raw = match filter {
+      Some(f) =>
+        state.engine.search_semantic_filtered(query, f, limit=scan_limit)
+      None => state.engine.search_semantic(query, limit=scan_limit)
+    }
+    let cands : Array[@hybrid.HybridHit] = []
     let mut rank = 0
     for h in raw {
       match state.engine.index.get_document(h.id) {
-        Some(doc) => {
-          let pass = match filter {
-            Some(f) => f.matches(doc)
-            None => true
-          }
-          if !pass {
-            continue
-          }
+        Some(_) => {
           rank += 1
-          let snip = @hybrid.highlight_snippet(
-            doc.body,
-            q_terms,
-            tokenizer=state.engine.index.tokenizer,
-          )
-          items.push(
-            format_hit_json(h.id, h.score, 0.0, h.score, -1, rank, [], snip),
-          )
-          if items.length() >= eff_limit {
-            break
-          }
+          cands.push({
+            doc_id: h.id,
+            score: h.score,
+            lexical_score: 0.0,
+            vector_score: h.score,
+            lexical_rank: -1,
+            vector_rank: rank,
+            matched_terms: [],
+            snippet: "",
+          })
         }
         None => ()
       }
     }
+    finish_single_channel(cands)
   } else {
     let raw = if mode == "tfidf" {
       state.engine.search(
         query,
-        limit=eff_limit * 2,
+        limit=scan_limit,
         model=@inverted.ScoringModel::TfIdf,
       )
     } else if mode == "bm25plus" {
       state.engine.search(
         query,
-        limit=eff_limit * 2,
+        limit=scan_limit,
         model=@inverted.ScoringModel::Bm25Plus(delta=1.0),
       )
     } else if mode == "synonyms" {
-      state.engine.search_with_synonyms(query, limit=eff_limit * 2)
+      state.engine.search_with_synonyms(query, limit=scan_limit)
     } else if mode == "fuzzy" {
-      state.engine.search_fuzzy(query, max_edits=1, limit=eff_limit * 2)
+      state.engine.search_fuzzy(query, max_edits=1, limit=scan_limit)
     } else if mode == "phrase" {
-      state.engine.search_phrase(query, slop=1, limit=eff_limit * 2)
+      state.engine.search_phrase(query, slop=1, limit=scan_limit)
     } else {
-      state.engine.search(query, limit=eff_limit * 2)
+      state.engine.search(query, limit=scan_limit)
     }
+    let cands : Array[@hybrid.HybridHit] = []
     let mut rank = 0
     for h in raw {
       match state.engine.index.get_document(h.doc_id) {
@@ -499,34 +546,21 @@ pub fn ms_search_json(
             continue
           }
           rank += 1
-          let snip = @hybrid.highlight_snippet(
-            doc.body,
-            if h.matched_terms.is_empty() {
-              q_terms
-            } else {
-              h.matched_terms
-            },
-            tokenizer=state.engine.index.tokenizer,
-          )
-          items.push(
-            format_hit_json(
-              h.doc_id,
-              h.score,
-              h.score,
-              0.0,
-              rank,
-              -1,
-              h.matched_terms,
-              snip,
-            ),
-          )
-          if items.length() >= eff_limit {
-            break
-          }
+          cands.push({
+            doc_id: h.doc_id,
+            score: h.score,
+            lexical_score: h.score,
+            vector_score: 0.0,
+            lexical_rank: rank,
+            vector_rank: -1,
+            matched_terms: h.matched_terms,
+            snippet: "",
+          })
         }
         None => ()
       }
     }
+    finish_single_channel(cands)
   }
 
   let sb = StringBuilder()
@@ -543,6 +577,73 @@ pub fn ms_search_json(
   }
   sb.write_string("]}")
   sb.to_string()
+}
+
+///|
+/// Execute a search query in the selected retrieval mode and return JSON:
+/// `mode` in `"hybrid_rrf" | "hybrid_dsl" | "hybrid_synonyms" | "hybrid_linear" | "hybrid_zscore" | "bm25" | "bm25plus" | "synonyms" | "tfidf" | "dsl" | "semantic" | "fuzzy" | "phrase"`.
+/// Pass `mmr_lambda_x100` in `[0..100]` (`>= 100` disables MMR reranking).
+#export_name("ms_search_json")
+pub fn ms_search_json(
+  query : String,
+  mode : String,
+  limit : Int32,
+  lang_filter : String,
+  tier_filter : String,
+  mmr_lambda_x100 : Int32,
+) -> String {
+  run_search_json(
+    query,
+    mode,
+    limit,
+    lang_filter,
+    tier_filter,
+    mmr_lambda_x100,
+    None,
+  )
+}
+
+///|
+/// Execute a search query with optional exponential numeric/date recency decay reranking.
+/// Set `decay_weight_x100 <= 0` or empty `decay_key` to disable decay.
+#export_name("ms_search_decay_json")
+pub fn ms_search_decay_json(
+  query : String,
+  mode : String,
+  limit : Int32,
+  lang_filter : String,
+  tier_filter : String,
+  mmr_lambda_x100 : Int32,
+  decay_key : String,
+  decay_origin : Double,
+  decay_scale : Double,
+  decay_weight_x100 : Int32,
+) -> String {
+  let clean_key = decay_key.trim().to_owned()
+  let decay : (String, @hybrid.DecayConfig)? = if clean_key.length() > 0 &&
+    decay_weight_x100 > 0 {
+    let w = if decay_weight_x100 >= 100 {
+      1.0
+    } else {
+      decay_weight_x100.to_double() / 100.0
+    }
+    Some(
+      (
+        clean_key,
+        @hybrid.DecayConfig::exponential(
+          origin=decay_origin,
+          scale=if decay_scale <= 0.0 { 1.0 } else { decay_scale },
+          decay=0.5,
+          weight=w,
+        ),
+      ),
+    )
+  } else {
+    None
+  }
+  run_search_json(
+    query, mode, limit, lang_filter, tier_filter, mmr_lambda_x100, decay,
+  )
 }
 
 ///|
@@ -843,22 +944,22 @@ pub fn ms_init_api_docs() -> String {
     ),
     (
       "pkg-vector",
-      "# Gelisi/moonsearch/vector\n\n## Pure MoonBit Vector Indexes\nSupports Cosine, Dot, L2, and L1 metrics across exact VP-Tree (triangle-inequality pruning), deterministic K-Means++ IVF-Flat, HNSW-lite graph ANN, SQ8 scalar quantization (8x compression + ADC), and offline bilingual HashEmbedder.\n\n## Pre-Filtered Vector Search\nsearch_filtered(query, predicate, k~) across HNSW, VP-Tree, IVF-Flat, and SQ8 prevents selective-filter recall starvation.",
-      ["vector", "hnsw", "vptree", "ivf", "sq8", "api"],
+      "# Gelisi/moonsearch/vector\n\n## Pure MoonBit Vector Indexes\nSupports Cosine, Dot, L2, and L1 metrics across exact VP-Tree (triangle-inequality pruning), deterministic K-Means++ IVF-Flat, HNSW-lite graph ANN, SQ8 scalar quantization (8x compression + ADC), PQ8 Product Quantization (16x-64x subspace codebook compression + O(M) ADC lookup tables), and offline bilingual HashEmbedder.\n\n## Pre-Filtered Vector Search\nsearch_filtered(query, predicate, k~) across HNSW, VP-Tree, IVF-Flat, SQ8, and PQ8 prevents selective-filter recall starvation.",
+      ["vector", "hnsw", "vptree", "ivf", "sq8", "pq8", "api"],
       "en",
       "core",
     ),
     (
       "pkg-hybrid-codec",
-      "# Gelisi/moonsearch/hybrid & codec\n\n## Fusion, MMR, IR Metrics & RAG Context\nfuse_hits (RRF/Linear/Z-Score), fuse_ranked_lists (N-way RRF), rerank_mmr, build_rag_context (budgeted cited prompt assembly), Filter DSL, facets, highlight_snippet, and NDCG/MRR/MAP/P@K/R@K metrics.\n\n## MSCH v2 & MIVF Binary Persistence\nencode_snapshot / decode_snapshot (Varint+Delta verified postings, lossless f64 or SQ8 vectors, CRC32, Base64), encode_ivf_snapshot / decode_ivf_snapshot (MIVF zero-reclustering restore), and RFC 8259 JSON export/import.",
-      ["hybrid", "codec", "msch", "mivf", "rag", "api"],
+      "# Gelisi/moonsearch/hybrid & codec\n\n## Fusion, Decay, MMR, IR Metrics & RAG Context\nfuse_hits (RRF/Linear/Z-Score), fuse_ranked_lists (N-way RRF), apply_decay (Exponential/Gaussian/Linear numeric & ISO-8601 date recency reranking), strict Hybrid DSL, rerank_mmr, build_rag_context, Filter DSL, facets, highlight_snippet, and NDCG/MRR/MAP/P@K/R@K metrics.\n\n## MSCH v2, MIVF & MPQ8 Binary Persistence\nencode_snapshot / decode_snapshot (Varint+Delta verified postings, lossless f64 or SQ8 vectors, CRC32, Base64), MIVF zero-reclustering IVF snapshots, MPQ8 zero-retraining PQ8 snapshots, and RFC 8259 JSON export/import.",
+      ["hybrid", "codec", "msch", "mivf", "mpq8", "decay", "rag", "api"],
       "en",
       "core",
     ),
     (
       "zh-api-handbook",
-      "# MoonSearch 中文 API 速查\n\n## 中文词典分词与混合检索\n支持 CjkDict 双向最大匹配中文分词、中英同义词扩展、BM25F/BM25+ 打分溯源与多查询扇出融合（search_multi_query）。\n\n## 预过滤向量检索与二进制持久化\n支持 HNSW/VP-Tree/IVF-Flat/SQ8 预过滤检索，以及 MSCH v2 与 MIVF 零重聚类二进制快照与 CRC32 校验。",
-      ["中文", "api", "rag", "向量", "持久化"],
+      "# MoonSearch 中文 API 速查\n\n## 中文词典分词、时效衰减与严格混合 DSL\n支持 CjkDict 双向最大匹配中文分词、中英同义词注册与扩展、Exponential/Gaussian/Linear 时效衰减重排、严格布尔/区间混合检索（search_hybrid_dsl）与多查询扇出融合。\n\n## 预过滤向量、PQ8 乘积量化与二进制持久化\n支持 HNSW/VP-Tree/IVF-Flat/SQ8/PQ8 预过滤向量检索（16x-64x 压缩），以及 MSCH v2、MIVF 与 MPQ8 零重训练二进制快照与 CRC32 校验。",
+      ["中文", "api", "rag", "向量", "pq8", "衰减", "持久化"],
       "zh",
       "guide",
     ),

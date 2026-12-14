@@ -9,11 +9,15 @@ import {
 }
 
 // Values
+pub fn apply_decay(Array[HybridHit], Map[String, @inverted.Document], String, DecayConfig) -> Array[HybridHit]
+
 pub fn average_pairwise_diversity(Array[String], Map[String, Array[Double]]) -> Double
 
 pub fn average_precision(Array[HybridHit], Map[String, Double], k? : Int32) -> Double
 
 pub fn build_rag_context(Array[HybridHit], Map[String, @inverted.Document], config? : RagContextConfig) -> RagContext
+
+pub fn compute_decay_factor(Double, DecayConfig) -> Double
 
 pub fn compute_facets(Array[@inverted.Document], Array[String]) -> Map[String, Array[FacetBucket]]
 
@@ -29,6 +33,10 @@ pub fn mrr_at_k(Array[HybridHit], Map[String, Double], k? : Int32) -> Double
 
 pub fn ndcg_at_k(Array[HybridHit], Map[String, Double], k? : Int32) -> Double
 
+pub fn parse_decay_value(String) -> Double?
+
+pub fn parse_iso_date_days(String) -> Double?
+
 pub fn precision_at_k(Array[HybridHit], Map[String, Double], k? : Int32) -> Double
 
 pub fn recall_at_k(Array[HybridHit], Map[String, Double], k? : Int32) -> Double
@@ -38,6 +46,28 @@ pub fn rerank_mmr(Array[HybridHit], Map[String, Array[Double]], lambda? : Double
 // Errors
 
 // Types and methods
+#derive(Eq, @debug.Debug)
+pub(all) struct DecayConfig {
+  curve : DecayCurve
+  origin : Double
+  scale : Double
+  offset : Double
+  decay : Double
+  weight : Double
+  missing_factor : Double
+}
+pub fn DecayConfig::exponential(origin~ : Double, scale~ : Double, offset? : Double, decay? : Double, weight? : Double, missing_factor? : Double) -> Self
+pub fn DecayConfig::gaussian(origin~ : Double, scale~ : Double, offset? : Double, decay? : Double, weight? : Double, missing_factor? : Double) -> Self
+pub fn DecayConfig::linear(origin~ : Double, scale~ : Double, offset? : Double, decay? : Double, weight? : Double, missing_factor? : Double) -> Self
+pub fn DecayConfig::new(curve? : DecayCurve, origin~ : Double, scale~ : Double, offset? : Double, decay? : Double, weight? : Double, missing_factor? : Double) -> Self
+
+#derive(Eq, @debug.Debug)
+pub(all) enum DecayCurve {
+  Exponential
+  Gaussian
+  Linear
+}
+
 #derive(Eq, @debug.Debug)
 pub(all) struct FacetBucket {
   value : String
