@@ -114,6 +114,47 @@ pub(all) enum Metric {
   L1
 }
 
+#derive(Eq, @debug.Debug)
+pub(all) struct PqConfig {
+  m : Int32
+  ksub : Int32
+  max_iters : Int32
+  metric : Metric
+  seed : UInt64
+}
+pub fn PqConfig::default() -> Self
+pub fn PqConfig::new(m? : Int32, ksub? : Int32, max_iters? : Int32, metric? : Metric, seed? : UInt64) -> Self
+
+pub struct PqIndex {
+  config : PqConfig
+  quantizer : PqQuantizer
+  ids : Array[String]
+  codes : Array[Array[Byte]]
+}
+pub fn PqIndex::add(Self, String, Array[Double]) -> Unit
+pub fn PqIndex::build(Array[(String, Array[Double])], config? : PqConfig) -> Self
+pub fn PqIndex::compression_ratio(Self) -> Double
+pub fn PqIndex::from_parts(PqConfig, PqQuantizer, Array[String], Array[Array[Byte]]) -> Self
+pub fn PqIndex::len(Self) -> Int32
+pub fn PqIndex::search(Self, Array[Double], k? : Int32) -> Array[VectorHit]
+pub fn PqIndex::search_filtered(Self, Array[Double], (String) -> Bool, k? : Int32) -> Array[VectorHit]
+
+#derive(Eq, @debug.Debug)
+pub struct PqQuantizer {
+  dim : Int32
+  m : Int32
+  sub_starts : Array[Int32]
+  sub_lens : Array[Int32]
+  codebooks : Array[Array[Array[Double]]]
+}
+pub fn PqQuantizer::adc_distance(Self, Array[Array[Double]], Array[Byte], Metric) -> Double
+pub fn PqQuantizer::build_distance_table(Self, Array[Double], Metric) -> Array[Array[Double]]
+pub fn PqQuantizer::compression_ratio(Self) -> Double
+pub fn PqQuantizer::decode(Self, Array[Byte]) -> Array[Double]
+pub fn PqQuantizer::encode(Self, Array[Double]) -> Array[Byte]
+pub fn PqQuantizer::fit(Array[Array[Double]], config? : PqConfig) -> Self
+pub fn PqQuantizer::from_parts(Int32, Array[Array[Array[Double]]]) -> Self
+
 pub struct Sq8Index {
   metric : Metric
   quantizer : Sq8Quantizer
