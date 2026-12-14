@@ -541,3 +541,81 @@ test "engine pre-filtered vector and hybrid search never starve under 3% selecti
     assert_true(h.doc_id.has_prefix("target_"))
   }
 }
+
+///|
+test "search_hybrid_dsl fuses Query DSL with vector search and excludes negated highlights" {
+  let engine = @moonsearch.SearchEngine::new(vector_dim=4)
+  let m2025 : Map[String, String] = Map([])
+  m2025.set("year", "2025")
+  let m2026 : Map[String, String] = Map([])
+  m2026.set("year", "2026")
+  engine.add_document_with_vector(
+    "doc_new",
+    "WASM Hybrid Engine",
+    "Pure MoonBit hybrid retrieval with HNSW vector fusion and delta postings.",
+    [1.0, 0.0, 0.0, 0.0],
+    tags=["core"],
+    metadata=m2026,
+  )
+  engine.add_document_with_vector(
+    "doc_legacy",
+    "Legacy Engine",
+    "Pure MoonBit hybrid retrieval using legacy deprecated storage.",
+    [0.9, 0.1, 0.0, 0.0],
+    tags=["legacy"],
+    metadata=m2025,
+  )
+  engine.add_document_with_vector(
+    "doc_sem",
+    "Semantic Vector Store",
+    "Dense vector similarity with HNSW quantization and CRC32 snapshots.",
+    [0.98, 0.02, 0.0, 0.0],
+    tags=["core"],
+    metadata=m2026,
+  )
+
+  match
+    engine.search_hybrid_dsl(
+      "year:[2026 TO 2027] AND (hybrid OR \"vector fusion\") AND -legacy",
+      limit=3,
+      query_vector=Some([1.0, 0.0, 0.0, 0.0]),
+      model=@inverted.ScoringModel::Bm25Plus(delta=1.0),
+    ) {
+    Ok(hits) => {
+      assert_true(hits.length() >= 2)
+      assert_eq(hits[0].doc_id, "doc_new")
+      // Negated term "legacy" must not be highlighted in snippets
+      for h in hits {
+        assert_true(!h.snippet.contains("<mark>legacy</mark>"))
+      }
+      assert_true(hits[0].snippet.contains("<mark>"))
+    }
+    Err(_) => fail("expected valid DSL query")
+  }
+
+  // Strict DSL returns Err on malformed syntax; lenient DSL falls back gracefully
+  assert_true(engine.search_hybrid_dsl("(\"unclosed hybrid") is Err(_))
+  let lenient_hits = engine.search_hybrid_dsl_lenient(
+    "(\"unclosed hybrid",
+    limit=2,
+  )
+  assert_true(lenient_hits.length() >= 1)
+
+  // ScoringModel::Bm25Plus works through search_hybrid and retrieve_rag_context_dsl
+  let bm25p_hits = engine.search_hybrid(
+    "hybrid vector",
+    limit=2,
+    model=@inverted.ScoringModel::Bm25Plus(delta=1.0),
+  )
+  assert_true(bm25p_hits.length() >= 1)
+
+  match
+    engine.retrieve_rag_context_dsl(
+      "year:>=2026 AND hybrid",
+      limit=2,
+      context_config=@hybrid.RagContextConfig::new(max_chars=500, max_chunks=2),
+    ) {
+    Ok(ctx) => assert_true(ctx.citations.length() >= 1)
+    Err(_) => fail("expected valid RAG DSL context")
+  }
+}

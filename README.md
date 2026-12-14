@@ -74,7 +74,7 @@ Features in the playground:
 
 | Package | Purpose | Key Capabilities |
 |---|---|---|
-| `Gelisi/moonsearch` | Unified facade | `SearchEngine` integrating full-text, BM25+, synonyms, spellcheck, range DSL, pre-filtered vector search, hybrid & multi-query RAG, `retrieve_rag_context`, shard `merge()`, facets, and MSCH v2 snapshots |
+| `Gelisi/moonsearch` | Unified facade | `SearchEngine` integrating full-text (`BM25F`/`BM25+`/`TF-IDF`), synonyms, spellcheck, range DSL, hybrid DSL (`search_hybrid_dsl`), pre-filtered vector search, hybrid & multi-query RAG, `retrieve_rag_context` / `retrieve_rag_context_dsl`, shard `merge()`, facets, and MSCH v2 snapshots |
 | `Gelisi/moonsearch/tokenizer` | Bilingual analyzer | ASCII lowercasing, English Porter stemmer, EN/ZH stopwords, CJK unigrams + sliding bigrams, `CjkDict` FMM/BMM/Bidirectional Chinese word segmenter (`bilingual_dict()`), exact offsets, bidirectional/directional `SynonymMap` |
 | `Gelisi/moonsearch/chunker` | RAG document splitter | Markdown heading-hierarchy breadcrumbs, fenced code-block protection (```` ``` ```` & `~~~`), EN/ZH sentence-boundary sliding overlap |
 | `Gelisi/moonsearch/inverted` | Positional inverted index | Multi-field BM25F, BM25+, & TF-IDF, `explain()` per-term debugger, arena `PrefixTrie` autocomplete, exact phrase + proximity slop, bounded Damerau-Levenshtein fuzzy, corpus spellcheck (`suggest_correction`), multi-shard `merge()`, soft delete, compaction |
