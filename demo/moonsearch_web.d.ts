@@ -35,6 +35,17 @@ export function ms_facets_json(lang_filter: MoonBit.String,
 export function ms_suggest_json(prefix: MoonBit.String,
                                 limit: MoonBit.Int): MoonBit.String;
 
+export function ms_search_decay_json(query: MoonBit.String,
+                                     mode: MoonBit.String,
+                                     limit: MoonBit.Int,
+                                     lang_filter: MoonBit.String,
+                                     tier_filter: MoonBit.String,
+                                     mmr_lambda_x100: MoonBit.Int,
+                                     decay_key: MoonBit.String,
+                                     decay_origin: MoonBit.Double,
+                                     decay_scale: MoonBit.Double,
+                                     decay_weight_x100: MoonBit.Int): MoonBit.String;
+
 export function ms_search_json(query: MoonBit.String,
                                mode: MoonBit.String,
                                limit: MoonBit.Int,

@@ -32,6 +32,8 @@ pub fn ms_reset() -> String
 
 pub fn ms_retrieve_rag_context_json(String, Int32, String, String, Int32, Bool, Int32) -> String
 
+pub fn ms_search_decay_json(String, String, Int32, String, String, Int32, String, Double, Double, Int32) -> String
+
 pub fn ms_search_json(String, String, Int32, String, String, Int32) -> String
 
 pub fn ms_stats_json() -> String

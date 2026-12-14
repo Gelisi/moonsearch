@@ -163,18 +163,66 @@ test "web bridge exposes explain, did_you_mean, bilingual synonyms, range DSL, R
 test "web bridge loads MoonSearch API docs corpus and exposes live CjkDict tokenizer inspector" {
   let stats = @web.ms_init_api_docs()
   assert_true(stats.contains("\"doc_count\":"))
-  let api_hit = @web.ms_search_json("CjkDict MIVF", "hybrid_rrf", 5, "", "", 100)
-  assert_true(api_hit.contains("pkg-tokenizer") || api_hit.contains("pkg-hybrid-codec"))
+  let api_hit = @web.ms_search_json(
+    "CjkDict MIVF", "hybrid_rrf", 5, "", "", 100,
+  )
+  assert_true(
+    api_hit.contains("pkg-tokenizer") || api_hit.contains("pkg-hybrid-codec"),
+  )
 
-  let zh_hit = @web.ms_search_json("预过滤 零重聚类", "hybrid_rrf", 5, "zh", "", 100)
+  let zh_hit = @web.ms_search_json(
+    "预过滤 零重聚类", "hybrid_rrf", 5, "zh", "", 100,
+  )
   assert_true(zh_hit.contains("zh-api-handbook"))
 
-  let dict_toks = @web.ms_tokenize_json("搜索引擎支持倒排索引与检索增强生成", true)
-  let gram_toks = @web.ms_tokenize_json("搜索引擎支持倒排索引与检索增强生成", false)
+  let dict_toks = @web.ms_tokenize_json(
+    "搜索引擎支持倒排索引与检索增强生成", true,
+  )
+  let gram_toks = @web.ms_tokenize_json(
+    "搜索引擎支持倒排索引与检索增强生成", false,
+  )
   assert_true(dict_toks.contains("\"mode\":\"cjk_dict_bmm\""))
   assert_true(dict_toks.contains("\"搜索引擎\""))
   assert_true(dict_toks.contains("\"检索增强生成\""))
   assert_true(gram_toks.contains("\"mode\":\"cjk_1_2gram\""))
   // Dictionary mode emits strictly fewer tokens than unigram+bigram mode
   assert_true(dict_toks.length() < gram_toks.length())
+}
+
+///|
+test "web bridge supports strict hybrid_dsl mode and exponential recency decay" {
+  let _ = @web.ms_init_demo()
+
+  // Strict Hybrid DSL enforces year:[2026 TO 2026] and -fuzzy across lexical + vector channels
+  let hdsl = @web.ms_search_json(
+    "year:[2026 TO 2026] AND (hybrid OR vector) AND -fuzzy", "hybrid_dsl", 10, "",
+    "", 100,
+  )
+  assert_true(hdsl.contains("\"error\":\"\""))
+  assert_true(hdsl.contains("moonsearch-arch"))
+  // 2025 docs and query-dsl-guide (contains "fuzzy") must be strictly excluded
+  assert_false(hdsl.contains("rag-mmr-diversity"))
+  assert_false(hdsl.contains("query-dsl-guide"))
+
+  // Malformed Hybrid DSL reports parse error cleanly
+  let hdsl_err = @web.ms_search_json(
+    "(unclosed \"hybrid", "hybrid_dsl", 5, "", "", 100,
+  )
+  assert_false(hdsl_err.contains("\"error\":\"\""))
+
+  // Recency decay boosts 2026 docs over 2025 docs via ms_search_decay_json
+  let with_decay = @web.ms_search_decay_json(
+    "RAG chunk context", "hybrid_rrf", 5, "", "", 100, "year", 2026.0, 1.0, 80,
+  )
+  assert_true(with_decay.contains("\"error\":\"\""))
+  assert_true(with_decay.contains("\"hits\":[{"))
+
+  // Disabled decay (weight=0) matches ms_search_json exactly
+  let no_decay = @web.ms_search_decay_json(
+    "BM25F hybrid vector", "hybrid_rrf", 5, "", "", 70, "year", 2026.0, 1.0, 0,
+  )
+  let baseline = @web.ms_search_json(
+    "BM25F hybrid vector", "hybrid_rrf", 5, "", "", 70,
+  )
+  assert_eq(no_decay, baseline)
 }

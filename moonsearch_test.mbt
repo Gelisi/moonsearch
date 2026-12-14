@@ -619,3 +619,148 @@ test "search_hybrid_dsl fuses Query DSL with vector search and excludes negated 
     Err(_) => fail("expected valid RAG DSL context")
   }
 }
+
+///|
+test "strict_dsl=true blocks negated and out-of-range docs even when vectors match identically" {
+  let engine = @moonsearch.SearchEngine::new(vector_dim=4)
+  let m2024 : Map[String, String] = Map([("year", "2024"), ("tier", "core")])
+  let m2026 : Map[String, String] = Map([("year", "2026"), ("tier", "core")])
+  let m2026_guide : Map[String, String] = Map([
+    ("year", "2026"),
+    ("tier", "guide"),
+  ])
+
+  // doc_legacy has an IDENTICAL vector to the query vector [1,0,0,0],
+  // but contains "legacy" and has year=2024.
+  engine.add_document_with_vector(
+    "doc_legacy",
+    "Legacy Hybrid Engine",
+    "Hybrid vector retrieval with legacy index format.",
+    [1.0, 0.0, 0.0, 0.0],
+    metadata=m2024,
+  )
+  engine.add_document_with_vector(
+    "doc_modern_core",
+    "Modern Hybrid Engine",
+    "Hybrid vector retrieval with PQ8 and MPQ8 binary snapshots.",
+    [0.8, 0.6, 0.0, 0.0],
+    metadata=m2026,
+  )
+  engine.add_document_with_vector(
+    "doc_modern_guide",
+    "Modern Hybrid Guide",
+    "Hybrid vector tutorial for offline browser apps.",
+    [0.7, 0.7, 0.0, 0.0],
+    metadata=m2026_guide,
+  )
+
+  // Strict DSL enforces BOTH year:>=2026 and -legacy across lexical AND vector channels
+  match
+    engine.search_hybrid_dsl(
+      "year:>=2026 AND hybrid AND -legacy",
+      limit=5,
+      query_vector=Some([1.0, 0.0, 0.0, 0.0]),
+      strict_dsl=true,
+    ) {
+    Ok(hits) => {
+      assert_eq(hits.length(), 2)
+      for h in hits {
+        assert_true(h.doc_id != "doc_legacy")
+        assert_true(h.vector_rank > 0)
+      }
+    }
+    Err(_) => fail("expected valid strict hybrid DSL query")
+  }
+
+  // strict_dsl=true composes cleanly with @hybrid.Filter
+  let only_core = @hybrid.Filter::Eq("tier", "core")
+  match
+    engine.search_hybrid_dsl(
+      "year:>=2026 AND hybrid",
+      limit=5,
+      filter=Some(only_core),
+      query_vector=Some([1.0, 0.0, 0.0, 0.0]),
+      strict_dsl=true,
+    ) {
+    Ok(hits) => {
+      assert_eq(hits.length(), 1)
+      assert_eq(hits[0].doc_id, "doc_modern_core")
+    }
+    Err(_) => fail("expected valid strict hybrid DSL + filter query")
+  }
+
+  // Strict DSL with zero lexical matches must return empty (never leak unfiltered vectors)
+  match
+    engine.search_hybrid_dsl(
+      "year:>=2030 AND hybrid",
+      limit=5,
+      query_vector=Some([1.0, 0.0, 0.0, 0.0]),
+      strict_dsl=true,
+    ) {
+    Ok(hits) => assert_eq(hits.length(), 0)
+    Err(_) => fail("expected valid strict DSL query")
+  }
+}
+
+///|
+test "engine recency decay promotes fresher docs pre-truncation and custom synonym registration works" {
+  let engine = @moonsearch.SearchEngine::new(vector_dim=4)
+  engine.register_synonym_group(["mbt", "moonbit"])
+  engine.register_synonym_rule("pq", ["quantization"])
+
+  let m_old : Map[String, String] = Map([("published", "2021-01-15")])
+  let m_new : Map[String, String] = Map([("published", "2026-12-01")])
+  engine.add_document_with_vector(
+    "old_doc",
+    "MoonBit Search Guide",
+    "MoonBit search engine quantization architecture with MoonBit search notes.",
+    [1.0, 0.0, 0.0, 0.0],
+    metadata=m_old,
+  )
+  engine.add_document_with_vector(
+    "new_doc",
+    "MoonBit Search Guide",
+    "MoonBit search engine quantization architecture.",
+    [0.95, 0.31, 0.0, 0.0],
+    metadata=m_new,
+  )
+
+  // Custom registered synonyms work directly in search_with_synonyms without passing a map
+  let mbt_hits = engine.search_with_synonyms("mbt pq")
+  assert_eq(mbt_hits.length(), 2)
+
+  // Without decay, old_doc wins because of higher TF and exact query vector match
+  let base = engine.search_hybrid(
+    "MoonBit search",
+    limit=1,
+    query_vector=Some([1.0, 0.0, 0.0, 0.0]),
+  )
+  assert_eq(base[0].doc_id, "old_doc")
+
+  // With inline ISO-date exponential decay, new_doc promotes to #1 even with limit=1
+  let origin = @hybrid.parse_iso_date_days("2026-12-14").unwrap()
+  let decay_cfg = @hybrid.DecayConfig::exponential(
+    origin~,
+    scale=365.0,
+    decay=0.5,
+    weight=0.75,
+  )
+  let fresh = engine.search_hybrid(
+    "MoonBit search",
+    limit=1,
+    decay=Some(("published", decay_cfg)),
+    query_vector=Some([1.0, 0.0, 0.0, 0.0]),
+  )
+  assert_eq(fresh.length(), 1)
+  assert_eq(fresh[0].doc_id, "new_doc")
+
+  // Standalone rerank_with_decay also promotes new_doc over old_doc
+  let both = engine.search_hybrid(
+    "MoonBit search",
+    limit=2,
+    query_vector=Some([1.0, 0.0, 0.0, 0.0]),
+  )
+  let reranked = engine.rerank_with_decay(both, "published", decay_cfg)
+  assert_eq(reranked[0].doc_id, "new_doc")
+  assert_eq(reranked[1].doc_id, "old_doc")
+}
