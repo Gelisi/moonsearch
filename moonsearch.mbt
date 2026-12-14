@@ -334,85 +334,52 @@ pub fn SearchEngine::search_semantic_filtered(
 }
 
 ///|
-/// Unified hybrid RAG retrieval combining BM25F lexical retrieval and HNSW vector
-/// search via RRF / Linear / Z-Score fusion, optional bilingual synonym expansion,
-/// optional metadata filtering, optional MMR diversity reranking, and bilingual
-/// context-window match highlighting.
-pub fn SearchEngine::search_hybrid(
+fn SearchEngine::finish_hybrid_pipeline(
   self : SearchEngine,
-  query : String,
-  limit~ : Int32 = 10,
-  strategy~ : @hybrid.FusionStrategy = @hybrid.FusionStrategy::default_rrf(),
-  filter~ : @hybrid.Filter? = None,
-  mmr_lambda~ : Double? = None,
-  highlight~ : Bool = true,
-  highlight_config~ : @hybrid.HighlightConfig = @hybrid.HighlightConfig::default(),
-  query_vector~ : Array[Double]? = None,
-  synonyms~ : @tokenizer.SynonymMap? = None,
-  synonym_weight~ : Double = 0.65,
+  raw_lex : Array[@inverted.SearchHit],
+  q_terms : Array[String],
+  embed_text : String?,
+  limit : Int32,
+  strategy : @hybrid.FusionStrategy,
+  filter : @hybrid.Filter?,
+  mmr_lambda : Double?,
+  highlight : Bool,
+  highlight_config : @hybrid.HighlightConfig,
+  query_vector : Array[Double]?,
 ) -> Array[@hybrid.HybridHit] {
   if limit <= 0 || self.doc_count() == 0 {
     return []
   }
   let cand_k = if limit * 4 > 40 { limit * 4 } else { 40 }
-  let lex_cand_k = match filter {
-    Some(_) => self.doc_count()
-    None => cand_k
-  }
-  let raw_lex = match synonyms {
-    Some(syn) =>
-      self.index.search_with_synonyms(
-        query,
-        syn,
-        synonym_weight~,
-        limit=lex_cand_k,
-      )
-    None => self.index.search(query, limit=lex_cand_k)
-  }
-  let expanded_terms : Array[String] = match synonyms {
-    Some(syn) => {
-      let pairs = syn.expand_query(
-        query,
-        tokenizer=self.index.tokenizer,
-        synonym_weight~,
-      )
-      let acc : Array[String] = []
-      for p in pairs {
-        acc.push(p.0)
-      }
-      acc
-    }
-    None => self.index.tokenizer.terms(query)
-  }
-  let qvec = match query_vector {
-    Some(v) => v
+  let qvec_opt : Array[Double]? = match query_vector {
+    Some(v) => Some(v)
     None =>
-      match synonyms {
-        Some(_) => {
-          let sb = StringBuilder()
-          sb.write_string(query)
-          for t in expanded_terms {
-            sb.write_char(' ')
-            sb.write_string(t)
+      match embed_text {
+        Some(text) =>
+          if text.trim().length() > 0 {
+            Some(self.embedder.embed(text))
+          } else {
+            None
           }
-          self.embedder.embed(sb.to_string())
-        }
-        None => self.embedder.embed(query)
+        None => None
       }
   }
-  let filtered_vec : Array[@vector.VectorHit] = match filter {
-    None => self.vector_index.search(qvec, k=cand_k)
-    Some(f) => {
-      let pred = fn(doc_id : String) -> Bool {
-        match self.index.get_document(doc_id) {
-          Some(doc) => f.matches(doc)
-          None => false
+  let filtered_vec : Array[@vector.VectorHit] = match qvec_opt {
+    None => []
+    Some(qvec) =>
+      match filter {
+        None => self.vector_index.search(qvec, k=cand_k)
+        Some(f) => {
+          let pred = fn(doc_id : String) -> Bool {
+            match self.index.get_document(doc_id) {
+              Some(doc) => f.matches(doc)
+              None => false
+            }
+          }
+          self.vector_index.search_filtered(qvec, pred, k=cand_k)
         }
       }
-      self.vector_index.search_filtered(qvec, pred, k=cand_k)
-    }
   }
-
   let filtered_lex : Array[@inverted.SearchHit] = match filter {
     None => raw_lex
     Some(f) => {
@@ -432,7 +399,6 @@ pub fn SearchEngine::search_hybrid(
       acc
     }
   }
-
   let pool_limit = match mmr_lambda {
     Some(_) => cand_k
     None => limit
@@ -443,7 +409,6 @@ pub fn SearchEngine::search_hybrid(
     strategy~,
     limit=pool_limit,
   )
-
   let ranked = match mmr_lambda {
     None => fused
     Some(lam) => {
@@ -457,12 +422,9 @@ pub fn SearchEngine::search_hybrid(
       @hybrid.rerank_mmr(fused, vec_map, lambda=lam, limit~)
     }
   }
-
   if !highlight {
     return ranked
   }
-
-  let q_terms = expanded_terms
   let out : Array[@hybrid.HybridHit] = []
   for h in ranked {
     let snippet = match self.index.get_document(h.doc_id) {
@@ -490,9 +452,221 @@ pub fn SearchEngine::search_hybrid(
 }
 
 ///|
+fn SearchEngine::run_hybrid_dsl_node(
+  self : SearchEngine,
+  node : @query.QueryNode,
+  limit : Int32,
+  strategy : @hybrid.FusionStrategy,
+  filter : @hybrid.Filter?,
+  mmr_lambda : Double?,
+  highlight : Bool,
+  highlight_config : @hybrid.HighlightConfig,
+  query_vector : Array[Double]?,
+  model : @inverted.ScoringModel,
+) -> Array[@hybrid.HybridHit] {
+  if limit <= 0 || self.doc_count() == 0 {
+    return []
+  }
+  let cand_k = if limit * 4 > 40 { limit * 4 } else { 40 }
+  let lex_cand_k = match filter {
+    Some(_) => self.doc_count()
+    None => cand_k
+  }
+  let raw_lex = @query.execute_node(self.index, node, limit=lex_cand_k, model~)
+  let positive_terms = node.extract_terms()
+  let embed_text : String? = if positive_terms.is_empty() {
+    None
+  } else {
+    let sb = StringBuilder()
+    for i = 0; i < positive_terms.length(); i = i + 1 {
+      if i > 0 {
+        sb.write_char(' ')
+      }
+      sb.write_string(positive_terms[i])
+    }
+    Some(sb.to_string())
+  }
+  self.finish_hybrid_pipeline(
+    raw_lex,
+    positive_terms,
+    embed_text,
+    limit,
+    strategy,
+    filter,
+    mmr_lambda,
+    highlight,
+    highlight_config,
+    query_vector,
+  )
+}
+
+///|
+fn SearchEngine::build_rag_context_from_hits(
+  self : SearchEngine,
+  hits : Array[@hybrid.HybridHit],
+  context_config : @hybrid.RagContextConfig,
+) -> @hybrid.RagContext {
+  let docs : Map[String, @inverted.Document] = Map([])
+  for h in hits {
+    match self.index.get_document(h.doc_id) {
+      Some(doc) => docs.set(h.doc_id, doc)
+      None => ()
+    }
+  }
+  @hybrid.build_rag_context(hits, docs, config=context_config)
+}
+
+///|
+/// Unified hybrid RAG retrieval combining BM25F / BM25+ / TF-IDF lexical retrieval
+/// and HNSW vector search via RRF / Linear / Z-Score fusion, optional bilingual synonym
+/// expansion, optional metadata filtering, optional MMR diversity reranking, and
+/// bilingual context-window match highlighting.
+pub fn SearchEngine::search_hybrid(
+  self : SearchEngine,
+  query : String,
+  limit~ : Int32 = 10,
+  strategy~ : @hybrid.FusionStrategy = @hybrid.FusionStrategy::default_rrf(),
+  filter~ : @hybrid.Filter? = None,
+  mmr_lambda~ : Double? = None,
+  highlight~ : Bool = true,
+  highlight_config~ : @hybrid.HighlightConfig = @hybrid.HighlightConfig::default(),
+  query_vector~ : Array[Double]? = None,
+  synonyms~ : @tokenizer.SynonymMap? = None,
+  synonym_weight~ : Double = 0.65,
+  model~ : @inverted.ScoringModel = @inverted.ScoringModel::Bm25,
+) -> Array[@hybrid.HybridHit] {
+  if limit <= 0 || self.doc_count() == 0 {
+    return []
+  }
+  let cand_k = if limit * 4 > 40 { limit * 4 } else { 40 }
+  let lex_cand_k = match filter {
+    Some(_) => self.doc_count()
+    None => cand_k
+  }
+  let raw_lex = match synonyms {
+    Some(syn) =>
+      self.index.search_with_synonyms(
+        query,
+        syn,
+        synonym_weight~,
+        limit=lex_cand_k,
+        model~,
+      )
+    None => self.index.search(query, limit=lex_cand_k, model~)
+  }
+  let expanded_terms : Array[String] = match synonyms {
+    Some(syn) => {
+      let pairs = syn.expand_query(
+        query,
+        tokenizer=self.index.tokenizer,
+        synonym_weight~,
+      )
+      let acc : Array[String] = []
+      for p in pairs {
+        acc.push(p.0)
+      }
+      acc
+    }
+    None => self.index.tokenizer.terms(query)
+  }
+  let embed_text = match synonyms {
+    Some(_) => {
+      let sb = StringBuilder()
+      sb.write_string(query)
+      for t in expanded_terms {
+        sb.write_char(' ')
+        sb.write_string(t)
+      }
+      Some(sb.to_string())
+    }
+    None => Some(query)
+  }
+  self.finish_hybrid_pipeline(
+    raw_lex,
+    expanded_terms,
+    embed_text,
+    limit,
+    strategy,
+    filter,
+    mmr_lambda,
+    highlight,
+    highlight_config,
+    query_vector,
+  )
+}
+
+///|
+/// Hybrid retrieval powered by a structured Lucene Query DSL expression (boolean
+/// AND/OR/NOT, field selectors, numeric/date ranges, quoted phrases with slop,
+/// wildcards, fuzzy terms, and boosts) fused with semantic HNSW vector search.
+/// Only non-negated AST terms are embedded and highlighted.
+pub fn SearchEngine::search_hybrid_dsl(
+  self : SearchEngine,
+  dsl : String,
+  limit~ : Int32 = 10,
+  strategy~ : @hybrid.FusionStrategy = @hybrid.FusionStrategy::default_rrf(),
+  filter~ : @hybrid.Filter? = None,
+  mmr_lambda~ : Double? = None,
+  highlight~ : Bool = true,
+  highlight_config~ : @hybrid.HighlightConfig = @hybrid.HighlightConfig::default(),
+  query_vector~ : Array[Double]? = None,
+  options~ : @query.ParseOptions = @query.ParseOptions::default(),
+  model~ : @inverted.ScoringModel = @inverted.ScoringModel::Bm25,
+) -> Result[Array[@hybrid.HybridHit], @query.ParseError] {
+  match @query.parse_query(dsl, options~) {
+    Ok(node) =>
+      Ok(
+        self.run_hybrid_dsl_node(
+          node,
+          limit,
+          strategy,
+          filter,
+          mmr_lambda,
+          highlight,
+          highlight_config,
+          query_vector,
+          model,
+        ),
+      )
+    Err(e) => Err(e)
+  }
+}
+
+///|
+/// Lenient Query DSL + HNSW hybrid retrieval (falls back gracefully on malformed
+/// quotes or unbalanced parentheses instead of returning a `ParseError`).
+pub fn SearchEngine::search_hybrid_dsl_lenient(
+  self : SearchEngine,
+  dsl : String,
+  limit~ : Int32 = 10,
+  strategy~ : @hybrid.FusionStrategy = @hybrid.FusionStrategy::default_rrf(),
+  filter~ : @hybrid.Filter? = None,
+  mmr_lambda~ : Double? = None,
+  highlight~ : Bool = true,
+  highlight_config~ : @hybrid.HighlightConfig = @hybrid.HighlightConfig::default(),
+  query_vector~ : Array[Double]? = None,
+  options~ : @query.ParseOptions = @query.ParseOptions::default(),
+  model~ : @inverted.ScoringModel = @inverted.ScoringModel::Bm25,
+) -> Array[@hybrid.HybridHit] {
+  let node = @query.parse_query_lenient(dsl, options~)
+  self.run_hybrid_dsl_node(
+    node,
+    limit,
+    strategy,
+    filter,
+    mmr_lambda,
+    highlight,
+    highlight_config,
+    query_vector,
+    model,
+  )
+}
+
+///|
 /// One-shot RAG retrieval pipeline: executes hybrid RRF/MMR search (with optional
-/// metadata filtering and bilingual synonym expansion) and assembles the resulting
-/// chunks into a budget-constrained, parent-ordered, cited LLM context window.
+/// metadata filtering, bilingual synonym expansion, and configurable lexical scoring
+/// model) and assembles the resulting chunks into a budget-constrained, parent-ordered,
+/// cited LLM context window.
 pub fn SearchEngine::retrieve_rag_context(
   self : SearchEngine,
   query : String,
@@ -504,6 +678,7 @@ pub fn SearchEngine::retrieve_rag_context(
   synonym_weight~ : Double = 0.65,
   query_vector~ : Array[Double]? = None,
   context_config~ : @hybrid.RagContextConfig = @hybrid.RagContextConfig::default(),
+  model~ : @inverted.ScoringModel = @inverted.ScoringModel::Bm25,
 ) -> @hybrid.RagContext {
   let hits = self.search_hybrid(
     query,
@@ -515,15 +690,41 @@ pub fn SearchEngine::retrieve_rag_context(
     query_vector~,
     synonyms~,
     synonym_weight~,
+    model~,
   )
-  let docs : Map[String, @inverted.Document] = Map([])
-  for h in hits {
-    match self.index.get_document(h.doc_id) {
-      Some(doc) => docs.set(h.doc_id, doc)
-      None => ()
-    }
+  self.build_rag_context_from_hits(hits, context_config)
+}
+
+///|
+/// One-shot structured Query DSL + Vector RAG retrieval pipeline returning a
+/// budget-constrained, parent-ordered, cited LLM context window.
+pub fn SearchEngine::retrieve_rag_context_dsl(
+  self : SearchEngine,
+  dsl : String,
+  limit~ : Int32 = 8,
+  strategy~ : @hybrid.FusionStrategy = @hybrid.FusionStrategy::default_rrf(),
+  filter~ : @hybrid.Filter? = None,
+  mmr_lambda~ : Double? = Some(0.7),
+  query_vector~ : Array[Double]? = None,
+  options~ : @query.ParseOptions = @query.ParseOptions::default(),
+  model~ : @inverted.ScoringModel = @inverted.ScoringModel::Bm25,
+  context_config~ : @hybrid.RagContextConfig = @hybrid.RagContextConfig::default(),
+) -> Result[@hybrid.RagContext, @query.ParseError] {
+  match
+    self.search_hybrid_dsl(
+      dsl,
+      limit~,
+      strategy~,
+      filter~,
+      mmr_lambda~,
+      highlight=false,
+      query_vector~,
+      options~,
+      model~,
+    ) {
+    Ok(hits) => Ok(self.build_rag_context_from_hits(hits, context_config))
+    Err(e) => Err(e)
   }
-  @hybrid.build_rag_context(hits, docs, config=context_config)
 }
 
 ///|
