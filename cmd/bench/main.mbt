@@ -37,7 +37,7 @@ fn make_clustered_vectors(
 ///|
 fn main {
   println("=================================================================")
-  println("  MoonSearch v0.4.0 Reproducible Evaluation & Benchmark Suite")
+  println("  MoonSearch v0.5.0 Reproducible Evaluation & Benchmark Suite")
   println("=================================================================")
 
   // 1. Vector ANN Recall@10 & Pruning Benchmark (500 x 16D clustered corpus)
@@ -452,5 +452,112 @@ fn main {
   println("\n[7] CjkDict Bidirectional Word Segmentation")
   println(
     "  CJK 1+2-gram tokens=\{g_cnt} -> CjkDict BMM tokens=\{d_cnt} (-\{reduction}% token noise)",
+  )
+
+  // 8. PQ8 Product Quantization (ADC) & MPQ8 Zero-Retraining Persistence (500 x 32D)
+  let items32 = make_clustered_vectors(500, 32, 12, 20261214UL)
+  let hnsw32 = @vector.HnswIndex::new(
+    config=@vector.HnswConfig::new(metric=Cosine, seed=2026UL),
+  )
+  for p in items32 {
+    hnsw32.upsert(p.0, p.1)
+  }
+  let pq8 = @vector.PqIndex::build(
+    items32,
+    config=@vector.PqConfig::new(m=8, ksub=32, max_iters=15, metric=Cosine),
+  )
+  let pq16 = @vector.PqIndex::build(
+    items32,
+    config=@vector.PqConfig::new(m=16, ksub=32, max_iters=15, metric=Cosine),
+  )
+  let mut pq8_rec = 0.0
+  let mut pq16_rec = 0.0
+  let mut pq8_top1 = 0
+  let mut pq16_top1 = 0
+  for qi in probes {
+    let q = items32[qi].1
+    let exact32 = hnsw32.exact_scan(q, k=10)
+    let r8 = pq8.search(q, k=10)
+    let r16 = pq16.search(q, k=10)
+    pq8_rec += @vector.recall_at_k(r8, exact32)
+    pq16_rec += @vector.recall_at_k(r16, exact32)
+    if !r8.is_empty() && r8[0].id == items32[qi].0 {
+      pq8_top1 += 1
+    }
+    if !r16.is_empty() && r16[0].id == items32[qi].0 {
+      pq16_top1 += 1
+    }
+  }
+  let raw32_bytes = 500 * 32 * 8
+  let mpq8_bytes = @codec.encode_pq_snapshot(pq8)
+  let mpq16_bytes = @codec.encode_pq_snapshot(pq16)
+  let mpq8_ratio = raw32_bytes.to_double() / mpq8_bytes.length().to_double()
+  let mpq16_ratio = raw32_bytes.to_double() / mpq16_bytes.length().to_double()
+  let mpq8_exact_restore = match @codec.decode_pq_snapshot(mpq8_bytes) {
+    Ok(rest) => rest.search(items32[5].1, k=10) == pq8.search(items32[5].1, k=10)
+    Err(_) => false
+  }
+  println("\n[8] PQ8 Product Quantization & MPQ8 Persistence (N=500, D=32, 20 probes)")
+  println(
+    "  PQ8 (M=8,  ksub=32): Recall@10=\{pq8_rec / pn} | self@1=\{pq8_top1}/\{probes.length()} | payload=\{pq8.compression_ratio()}x | MPQ8=\{mpq8_bytes.length()} B (\{mpq8_ratio}x vs raw f64) | exact_restore=\{mpq8_exact_restore}",
+  )
+  println(
+    "  PQ8 (M=16, ksub=32): Recall@10=\{pq16_rec / pn} | self@1=\{pq16_top1}/\{probes.length()} | payload=\{pq16.compression_ratio()}x | MPQ8=\{mpq16_bytes.length()} B (\{mpq16_ratio}x vs raw f64)",
+  )
+
+  // 9. Recency Decay Reranking & Strict Hybrid DSL Soundness
+  let rec_engine = @moonsearch.SearchEngine::new(vector_dim=8)
+  let years = ["2021-01-10", "2023-06-15", "2025-03-20", "2026-12-01"]
+  for i = 0; i < years.length(); i = i + 1 {
+    let m : Map[String, String] = Map([
+      ("published", years[i]),
+      ("status", if i == 0 { "legacy" } else { "active" }),
+    ])
+    rec_engine.add_document_with_vector(
+      "doc_\{i}",
+      "MoonSearch Hybrid Architecture",
+      if i == 0 {
+        "MoonSearch hybrid vector architecture legacy edition."
+      } else {
+        "MoonSearch hybrid vector architecture."
+      },
+      [1.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
+      metadata=m,
+    )
+  }
+  let today_days = @hybrid.parse_iso_date_days("2026-12-14").unwrap()
+  let decay_cfg = @hybrid.DecayConfig::exponential(
+    origin=today_days,
+    scale=365.0,
+    decay=0.5,
+    weight=0.7,
+  )
+  let base_top = rec_engine.search_hybrid(
+    "MoonSearch hybrid",
+    limit=4,
+    query_vector=Some([1.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]),
+    highlight=false,
+  )
+  let fresh_top = rec_engine.search_hybrid(
+    "MoonSearch hybrid",
+    limit=4,
+    decay=Some(("published", decay_cfg)),
+    query_vector=Some([1.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]),
+    highlight=false,
+  )
+  let strict_hits = rec_engine.search_hybrid_dsl(
+    "published:>=2023-01-01 AND hybrid AND -legacy",
+    limit=4,
+    decay=Some(("published", decay_cfg)),
+    query_vector=Some([1.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]),
+    highlight=false,
+    strict_dsl=true,
+  ).unwrap()
+  println("\n[9] ISO-8601 Recency Decay & Strict Hybrid DSL Soundness")
+  println(
+    "  Baseline #1=\{base_top[0].doc_id} (score=\{base_top[0].score}) -> With 365d Decay #1=\{fresh_top[0].doc_id} (score=\{fresh_top[0].score})",
+  )
+  println(
+    "  Strict Hybrid DSL (`published:>=2023-01-01 AND -legacy`): returned \{strict_hits.length()}/4 docs, top1=\{strict_hits[0].doc_id}",
   )
 }
