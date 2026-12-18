@@ -153,18 +153,24 @@ match
 }
 ```
 
-### 2C. Multi-Query RAG Fan-Out (HyDE / Cross-Lingual Rewrites)
+### 2C. Multi-Query RAG Fan-Out & Cited Context Assembly
 
-When an AI agent generates multiple query rewrites (e.g., English + Chinese + HyDE paraphrase), fuse all channels via N-way Reciprocal Rank Fusion:
+When an AI agent generates multiple query rewrites (e.g., English + Chinese + HyDE paraphrase), fuse all channels via N-way Reciprocal Rank Fusion and assemble a cited LLM context window directly:
 
 ```moonbit
-let hits = engine.search_multi_query(
+let hits = engine.search_multi_query_hybrid(
   [
     "how to compress vector snapshots on browser edge",
     "浏览器 离线 向量 量化 快照 压缩",
     "PQ8 SQ8 MPQ8 CRC32 binary persistence",
   ],
   limit=5,
+  synonyms=Some(engine.synonyms),
+)
+
+let multi_ctx = engine.retrieve_rag_context_multi_query(
+  ["PQ8 subspace codebooks", "MPQ8 CRC32 persistence"],
+  limit=4,
   synonyms=Some(engine.synonyms),
 )
 ```
@@ -240,6 +246,14 @@ let mrr = @hybrid.mrr_at_k(hits, rel, k=5)
 let map5 = @hybrid.average_precision(hits, rel, k=5)
 let p5 = @hybrid.precision_at_k(hits, rel, k=5)
 let r5 = @hybrid.recall_at_k(hits, rel, k=5)
+
+// 3. Batch-evaluate an entire benchmark query suite in one call
+let cases = [
+  @hybrid.EvalCase::new("BM25F HNSW", rel),
+  @hybrid.EvalCase::new("PQ8 MPQ8", Map([("kb-vec#0", 2.0)])),
+]
+let report = engine.evaluate_retrieval(cases, k=5, synonyms=Some(engine.synonyms))
+println("Macro NDCG@5: \{report.mean_ndcg}, MRR@5: \{report.mean_mrr}")
 ```
 
 Run the full built-in benchmark suite at any time:

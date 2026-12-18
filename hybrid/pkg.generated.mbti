@@ -21,6 +21,8 @@ pub fn compute_decay_factor(Double, DecayConfig) -> Double
 
 pub fn compute_facets(Array[@inverted.Document], Array[String]) -> Map[String, Array[FacetBucket]]
 
+pub fn evaluate_batch(Array[Array[HybridHit]], Array[EvalCase], k? : Int32) -> EvalReport
+
 pub fn filter_documents(Array[@inverted.Document], Filter) -> Array[@inverted.Document]
 
 pub fn fuse_hits(Array[@inverted.SearchHit], Array[@vector.VectorHit], strategy? : FusionStrategy, limit? : Int32) -> Array[HybridHit]
@@ -30,6 +32,8 @@ pub fn fuse_ranked_lists(Array[(Array[String], Double)], k? : Double, limit? : I
 pub fn highlight_snippet(String, Array[String], tokenizer? : @tokenizer.Tokenizer, config? : HighlightConfig) -> String
 
 pub fn mrr_at_k(Array[HybridHit], Map[String, Double], k? : Int32) -> Double
+
+pub fn multi_channel_to_hybrid_hits(Array[MultiChannelHit]) -> Array[HybridHit]
 
 pub fn ndcg_at_k(Array[HybridHit], Map[String, Double], k? : Int32) -> Double
 
@@ -66,6 +70,24 @@ pub(all) enum DecayCurve {
   Exponential
   Gaussian
   Linear
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) struct EvalCase {
+  query : String
+  relevance : Map[String, Double]
+}
+pub fn EvalCase::new(String, Map[String, Double]) -> Self
+
+#derive(Eq, @debug.Debug)
+pub(all) struct EvalReport {
+  query_count : Int32
+  k : Int32
+  mean_ndcg : Double
+  mean_mrr : Double
+  mean_map : Double
+  mean_precision : Double
+  mean_recall : Double
 }
 
 #derive(Eq, @debug.Debug)
