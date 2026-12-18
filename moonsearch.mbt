@@ -477,9 +477,31 @@ fn SearchEngine::finish_hybrid_pipeline(
     strategy~,
     limit=pool_limit,
   )
+  self.post_process_hits(
+    fused,
+    q_terms,
+    limit,
+    decay,
+    mmr_lambda,
+    highlight,
+    highlight_config,
+  )
+}
+
+///|
+fn SearchEngine::post_process_hits(
+  self : SearchEngine,
+  hits : Array[@hybrid.HybridHit],
+  q_terms : Array[String],
+  limit : Int32,
+  decay : (String, @hybrid.DecayConfig)?,
+  mmr_lambda : Double?,
+  highlight : Bool,
+  highlight_config : @hybrid.HighlightConfig,
+) -> Array[@hybrid.HybridHit] {
   let decayed = match decay {
-    None => fused
-    Some((key, cfg)) => self.rerank_with_decay(fused, key, cfg)
+    None => hits
+    Some((key, cfg)) => self.rerank_with_decay(hits, key, cfg)
   }
   let ranked = match mmr_lambda {
     None =>
@@ -849,6 +871,148 @@ pub fn SearchEngine::search_multi_query(
     channels.push((ids, 1.0))
   }
   @hybrid.fuse_ranked_lists(channels, k=rrf_k, limit~)
+}
+
+///|
+/// Multi-Query RAG hybrid search returning full `HybridHit` results with optional
+/// recency/numeric decay, MMR diversity reranking, and `<mark>` snippet highlighting
+/// across the union of all query rewrite terms.
+pub fn SearchEngine::search_multi_query_hybrid(
+  self : SearchEngine,
+  queries : Array[String],
+  limit~ : Int32 = 10,
+  rrf_k~ : Double = 60.0,
+  strategy~ : @hybrid.FusionStrategy = @hybrid.FusionStrategy::default_rrf(),
+  filter~ : @hybrid.Filter? = None,
+  decay~ : (String, @hybrid.DecayConfig)? = None,
+  mmr_lambda~ : Double? = None,
+  highlight~ : Bool = true,
+  highlight_config~ : @hybrid.HighlightConfig = @hybrid.HighlightConfig::default(),
+  synonyms~ : @tokenizer.SynonymMap? = None,
+  synonym_weight~ : Double = 0.65,
+  model~ : @inverted.ScoringModel = @inverted.ScoringModel::Bm25,
+) -> Array[@hybrid.HybridHit] {
+  if queries.is_empty() || limit <= 0 || self.doc_count() == 0 {
+    return []
+  }
+  let cand_k = if limit * 4 > 40 { limit * 4 } else { 40 }
+  let channels : Array[(Array[String], Double)] = []
+  let union_terms : Array[String] = []
+  let seen_terms : Map[String, Bool] = Map([])
+  for q in queries {
+    let hits = self.search_hybrid(
+      q,
+      limit=cand_k,
+      strategy~,
+      filter~,
+      highlight=false,
+      synonyms~,
+      synonym_weight~,
+      model~,
+    )
+    let ids : Array[String] = []
+    for h in hits {
+      ids.push(h.doc_id)
+    }
+    channels.push((ids, 1.0))
+    if highlight {
+      for t in self.index.tokenizer.terms(q) {
+        if seen_terms.get(t) is None {
+          seen_terms.set(t, true)
+          union_terms.push(t)
+        }
+      }
+    }
+  }
+  let pool_limit = match (mmr_lambda, decay) {
+    (Some(_), _) | (_, Some(_)) => cand_k
+    (None, None) => limit
+  }
+  let fused_multi = @hybrid.fuse_ranked_lists(channels, k=rrf_k, limit=pool_limit)
+  let base_hits = @hybrid.multi_channel_to_hybrid_hits(fused_multi)
+  self.post_process_hits(
+    base_hits,
+    union_terms,
+    limit,
+    decay,
+    mmr_lambda,
+    highlight,
+    highlight_config,
+  )
+}
+
+///|
+/// One-shot Multi-Query RAG context builder: fans out across query rewrites (e.g.,
+/// bilingual EN/ZH translations or HyDE expansions), fuses via N-way RRF, applies
+/// optional recency decay and MMR diversity reranking, and assembles a
+/// budget-constrained, parent-ordered, cited LLM prompt context window.
+pub fn SearchEngine::retrieve_rag_context_multi_query(
+  self : SearchEngine,
+  queries : Array[String],
+  limit~ : Int32 = 8,
+  rrf_k~ : Double = 60.0,
+  strategy~ : @hybrid.FusionStrategy = @hybrid.FusionStrategy::default_rrf(),
+  filter~ : @hybrid.Filter? = None,
+  decay~ : (String, @hybrid.DecayConfig)? = None,
+  mmr_lambda~ : Double? = Some(0.7),
+  synonyms~ : @tokenizer.SynonymMap? = None,
+  synonym_weight~ : Double = 0.65,
+  context_config~ : @hybrid.RagContextConfig = @hybrid.RagContextConfig::default(),
+  model~ : @inverted.ScoringModel = @inverted.ScoringModel::Bm25,
+) -> @hybrid.RagContext {
+  let hits = self.search_multi_query_hybrid(
+    queries,
+    limit~,
+    rrf_k~,
+    strategy~,
+    filter~,
+    decay~,
+    mmr_lambda~,
+    highlight=false,
+    synonyms~,
+    synonym_weight~,
+    model~,
+  )
+  self.build_rag_context_from_hits(hits, context_config)
+}
+
+///|
+/// Evaluate this `SearchEngine` quantitatively against a suite of `EvalCase`
+/// queries and graded relevance judgments, returning macro-averaged
+/// NDCG@K, MRR@K, MAP@K, Precision@K, and Recall@K.
+pub fn SearchEngine::evaluate_retrieval(
+  self : SearchEngine,
+  cases : Array[@hybrid.EvalCase],
+  k~ : Int32 = 10,
+  strategy~ : @hybrid.FusionStrategy = @hybrid.FusionStrategy::default_rrf(),
+  filter~ : @hybrid.Filter? = None,
+  decay~ : (String, @hybrid.DecayConfig)? = None,
+  mmr_lambda~ : Double? = None,
+  synonyms~ : @tokenizer.SynonymMap? = None,
+  synonym_weight~ : Double = 0.65,
+  model~ : @inverted.ScoringModel = @inverted.ScoringModel::Bm25,
+) -> @hybrid.EvalReport {
+  if cases.is_empty() || k <= 0 {
+    return @hybrid.evaluate_batch([], [], k~)
+  }
+  let results : Array[Array[@hybrid.HybridHit]] = []
+  for c in cases {
+    results.push(
+      self.search_hybrid(
+        c.query,
+        limit=k,
+        strategy~,
+        filter~,
+        decay~,
+        mmr_lambda~,
+        highlight=false,
+        synonyms~,
+        synonym_weight~,
+        model~,
+      ),
+    )
+  }
+  @hybrid.evaluate_batch(results, cases, k~)
 }
 
 ///|
