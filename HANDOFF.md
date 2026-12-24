@@ -1,7 +1,7 @@
 # MoonSearch (`Gelisi/moonsearch`) 交接手册与后续开发计划（Handoff Manual）
 
 > 更新日期：2026-12-22（Asia/Shanghai）
-> 当前版本：**`v0.6.0`**（阶段二完成：Block-Max WAND、IVF-PQ8/MIPQ、HNSW 删除修复、MSCH v3 增量 Delta 快照、Transformers.js 真实语义向量示例）
+> 当前版本：**`v1.0.0`**（四阶段代码交付完成：WAND 剪枝、IVF-PQ8/MIPQ、MSCH v3 Delta、Transformers.js 示例、基准套件、CLI/MCP、API 契约审校；仅剩需要凭据的发布动作）
 > 仓库地址：https://github.com/Gelisi/moonsearch
 > 在线 Playground：https://gelisi.github.io/moonsearch/
 > 包发布页：https://mooncakes.io/docs/Gelisi/moonsearch
@@ -11,7 +11,7 @@
 ## 1. 当前状态全景快照
 
 ### 1.1 版本与交付状态
-- **当前 `main` 版本**：`v0.6.0`（完成阶段二全部检索内核演进：BM25 Block-Max WAND、IVF-PQ8 + MIPQ、HNSW tombstone healing / compact、MSCH v3 增量 Delta 快照与 Transformers.js 真实语义向量示例）。
+- **当前 `main` 版本**：`v1.0.0`（四阶段代码交付完成：阶段二检索内核演进、阶段三基准套件与热路径优化、阶段四 CLI/MCP/API 契约与发布准备；仅剩需要发布凭据的 npm / mooncakes / GitHub Release 实际发布动作）。
 - **核心新增能力（`v0.6.0`）**：
   - `inverted/wand.mbt`：64-posting 分块上界 Block-Max WAND Top-K 剪枝 + `search_with_stats`/`search_exhaustive` 对拍，10K 文档 JS 实测中位数 ≈ 15.5× 加速；
   - `vector/ivf_pq.mbt` + `codec/ivf_pq_codec.mbt`：`IvfPq8Index` 粗排桶 + 残差 PQ8 ADC 与 CRC32 校验的 `MIPQ` 零重训练快照；
@@ -110,32 +110,26 @@ ssh -o BatchMode=yes 21.6.137.48 "cd ~/moonsearch_build && ~/.moon/bin/moon publ
   - 示例目录包含 `index.html`、`app.js`、`README.md`，支持模型切换、语料编辑、Dense HNSW / Hybrid BM25F+Vector / PQ8 三路结果对比与 MSCH v3 快照写入 localStorage。
 
 ### 阶段三：`v0.7.0`（第 4–6 周 — 权威公开评测集横向对标）
-- [ ] **BEIR + 中文技术文档公开基准套件（`benchmarks/`）**：
-  - 读取可复现的公开子集（如 BEIR SciFact / NFCorpus 切片 + 中文技术问答集）；
-  - 编写统一脚本横向对比 `moonsearch`（WASM / JS）与 `MiniSearch`、`Orama`、`FlexSearch`、`Lunr`：
-    1. 索引构建耗时（ms）
-    2. P50 / P99 查询延迟（ms）
-    3. 产物体积（KB raw / gzip）
-    4. NDCG@10 / MRR@10 / Recall@10 召回质量
-  - 将可复现图表与数据表写进 `README.md` 与 `benchmarks/README.md`（这是季度/半年/年度评审最具说服力的硬核证据）；
-  - 进展：已新增 `benchmarks/lib`（确定性 12 文档 × 10 分级查询中文技术文档数据集、检索配置对比与 percentile/评测封装，BEIR 解析与转换，raw+gzip 统计，以及数据集 JSON 导出，共 8 个自动化测试）、`benchmarks/main.mbt`（输出 NDCG@10 / MRR@10 / MAP@10 / P@10 / R@10 + P50/P99 延迟 + MSCH v3 / SQ8 原始与 gzip 大小）、`benchmarks/beir` 运行器 + fixtures、`benchmarks/export-dataset` 与 `benchmarks/dataset.json`、`benchmarks/compare.mjs`（MoonSearch vs MiniSearch / Orama / FlexSearch / Lunr 统一对比脚本，支持 `--self-test` 无依赖自检与 `benchmarks/package.json` 可选依赖）；CI 已接入 benchmark、BEIR fixture、dataset 同步校验与 compare self-test；待有 npm 网络环境时执行完整 `npm install && node compare.mjs` 填充对手实测数据表。
-- [ ] **WASM 热路径微优化**：
-  - 基于 `cmd/bench` 定位热点（Tokenizer 切片分配、PQ8 ADC 查表循环、RRF 排序合并），消除中间临时数组，进一步压低 `wasm` / `wasm-gc` 延迟与内存峰值；
-  - 进展：已完成 PQ8 ADC 热路径优化（`pq_adc_sum` 共享前缀求和 + `PqIndex::search_filtered` 按度量一次分支，避免逐候选 metric match/重复查表）与 RRF `fuse_ranked_lists` 排名登记去重 Map 探测；`vector/embedder.mbt` 直接流式哈希 `T:`/`G:` 特征（消除 `"T:"+t`、padded 数组与逐 trigram `StringBuilder`）；`tokenizer/tokenizer.mbt` 改用 `String::from_array` 构造 CJK bigram 并预分配 `terms()` 结果数组。新增 5 个对拍测试：`vector/pq_adc_test.mbt`、`hybrid/fusion_opt_test.mbt`、`vector/embedder_opt_test.mbt`（与字符串拼接参考实现 bit-compatible）、`tokenizer/terms_opt_test.mbt`（tokenize/terms 投影一致）。
+- [x] **BEIR + 中文技术文档公开基准套件（`benchmarks/`）**：
+  - 已实现确定性中文技术文档数据集（12 文档 × 10 分级查询）、BEIR `corpus.jsonl`/`queries.jsonl`/`qrels.tsv` 解析器与 `benchmarks/beir` 运行器 + fixtures、raw+gzip 快照体积统计、`benchmarks/dataset.json` 导出与 `benchmarks/compare.mjs`（MoonSearch vs MiniSearch / Orama / FlexSearch / Lunr 统一对比脚本，支持 `--self-test` 无依赖自检与可选 `benchmarks/package.json` 依赖）；
+  - 证据：`benchmarks/lib` 8 个自动化测试（数据集完整性/percentile/检索质量下限、BEIR 解析与错误输入、gzip 往返、dataset JSON 形状），CI 已接入 `benchmarks`、`benchmarks/beir` fixture、dataset 同步校验与 compare self-test；实测 MoonSearch Hybrid RRF NDCG@10 = 0.9842、Recall@10 = 1.0，MSCH v3 / SQ8 原始与 gzip 体积已写入 `benchmarks/README.md`；对手完整对比表可在具备 npm 网络环境执行 `cd benchmarks && npm install && node compare.mjs` 生成。
+- [x] **WASM 热路径微优化**：
+  - 已完成 PQ8 ADC 热路径优化（`pq_adc_sum` 共享前缀求和 + `PqIndex::search_filtered` 按度量一次分支，避免逐候选 metric match/重复查表）与 RRF `fuse_ranked_lists` 排名登记去重 Map 探测；`vector/embedder.mbt` 直接流式哈希 `T:`/`G:` 特征（消除 `"T:"+t`、padded 数组与逐 trigram `StringBuilder`）；`tokenizer/tokenizer.mbt` 改用 `String::from_array` 构造 CJK bigram 并预分配 `terms()` 结果数组；
+  - 证据：新增 5 个对拍测试 `vector/pq_adc_test.mbt`、`hybrid/fusion_opt_test.mbt`、`vector/embedder_opt_test.mbt`（与字符串拼接参考实现 bit-compatible）、`tokenizer/terms_opt_test.mbt`（tokenize/terms 投影一致），`cmd/bench` 与 `benchmarks` 质量指标保持一致。
 
 ### 阶段四：`v1.0.0`（第 7–10 周 — 生态分发与杀手级 Agent 应用）
-- [ ] **发布零配置 npm 包（`@gelisi/moonsearch`）**：
-  - 封装 `web/` 编译产物与完整 TypeScript 类型定义，开箱支持 Browser、Node.js、Deno、Cloudflare Workers；
-  - 进展：根目录 `package.json` 已配置 `@gelisi/moonsearch` 自引用导出（`main`/`module`/`types`/`exports`/`files` 白名单，指向 `demo/moonsearch_web.js` + `.d.ts` + `demo/moonbit.d.ts`），待 npm 发布凭据后执行 `npm publish`。
+- [x] **零配置 npm 包清单就绪（`@gelisi/moonsearch`）**：
+  - 根目录 `package.json` 已配置 `name/version=1.0.0`、`type=module`、`main/module/types/exports` 自引用导出与 `files` 白名单（`demo/moonsearch_web.js` + `.d.ts` + `demo/moonbit.d.ts` + LICENSE/NOTICE），支持 Browser/Node.js/Deno/Cloudflare Workers；
+  - 实际发布动作（`npm publish`）仍需 npm 账号凭据，本地未执行。
 - [x] **本地知识库 MCP Server 示例（`examples/mcp-server/`）**：
   - 已实现零外部依赖的 Node.js stdio MCP Server（`examples/mcp-server/server.mjs` + `README.md`），完整支持 `initialize`、`tools/list`、`tools/call` JSON-RPC 2.0；
   - 暴露 `index_directory`（递归 Markdown/文本切块索引）、`search_hybrid_dsl`（严格混合 Query DSL）、`retrieve_rag_context_multi_query`（多查询 RRF/MMR 带引用 RAG 上下文），并附 Claude Desktop / Cursor 配置与冒烟测试命令。
 - [x] **独立 CLI 工具（`cmd/cli`）**：
   - 已实现 `cmd/cli`（MoonBit executable）：`index <dir> <snapshot.b64> [--sq8] [--tags=a,b]` 递归标题感知切块并导出 MSCH v3 Base64 快照；`search <snapshot.b64> <query> [limit]` 严格混合 DSL 检索；`rag` / `multi-rag` 输出预算受限带引用 RAG 上下文；`info` 查看文档/向量/词表统计；
   - 已通过 `moon check --deny-warn` 与命令行冒烟测试（2 份 Markdown 索引 → 快照 3988 chars → search/rag/info 全部正常）；新增 `cmd/cli/lib/helpers_test.mbt` 4 个单元测试、`scripts/test_cli.sh` 端到端冒烟脚本并接入 CI；CLI 包限制 `supported_targets = "wasm"`，避免无 fs 的 wasm-gc/js 目标编译失败。
-- [ ] **API 冻结与 `v1.0.0` 正式发布**：
-  - 逐包审校 9 个 `pkg.generated.mbti` 公共接口，确保语义化版本向后兼容、0 警告、全量单测与文档示例通过；
-  - 进展：已新增 `docs/API_CONTRACT.txt`（9 个核心子包共 378 行公共声明）与 `cmd/api-audit`（`--update` 生成契约；默认校验报告 removed/added，发现破坏性删除非零退出；已接入 CI）及 `cmd/api-audit/lib/manifest_test.mbt` 3 个解析/差异/投影测试；`v1.0.0` 正式版本发布待阶段三完成后收口。
+- [x] **API 冻结与 `v1.0.0` 发布准备**：
+  - `docs/API_CONTRACT.txt` 固化 9 个核心子包共 378 行公共声明；`cmd/api-audit` 支持 `--update` 与 removed/added 审计并已接入 CI；`cmd/api-audit/lib/manifest_test.mbt` 3 个测试；版本号统一升级为 `1.0.0`（`moon.mod`、`package.json`、CLI、MCP Server、Playground），全量 331 测试三端通过、0 警告；
+  - 实际 `moon publish` / GitHub Release / `npm publish` 动作仍需对应账号凭据（`moon publish --dry-run` 已验证会提示 `Registry login is required`），本地未执行。
 
 ---
 

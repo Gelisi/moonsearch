@@ -1,6 +1,6 @@
 {
   "name": "@gelisi/moonsearch",
-  "version": "0.6.0",
+  "version": "1.0.0",
   "description": "Pure MoonBit zero-dependency embedded hybrid search & RAG engine (BM25F + Block-Max WAND, Query DSL, HNSW/VP-Tree/IVF-PQ8/PQ8, RRF/MMR, MSCH v3 delta snapshots) compiled to an ES module for Browser, Node.js, Deno, and Cloudflare Workers.",
   "type": "module",
   "main": "./demo/moonsearch_web.js",
@@ -21,6 +21,7 @@
     "demo/LICENSE",
     "demo/NOTICE",
     "README.md",
+    "CHANGELOG.md",
     "LICENSE",
     "NOTICE"
   ],

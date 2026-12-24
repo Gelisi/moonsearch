@@ -30,7 +30,7 @@ Try MoonSearch running **100% client-side in your browser** (zero backend server
   # Open http://localhost:8080
   ```
 
-Features in the playground (`v0.6.0`):
+Features in the playground (`v1.0.0`):
 - Toggle between the **Bilingual Demo Corpus** and **MoonSearch's own 9-subpackage API & Architecture Handbook** (indexed live via Markdown heading-aware chunking)
 - Switch across **Hybrid RRF / Hybrid DSL (Strict) / Hybrid + Synonyms / Hybrid Linear / Hybrid Z-Score / BM25F / BM25+ / BM25F + Synonyms / Query DSL (Range Queries) / Vector HNSW / Fuzzy / Phrase**
 - Tune **MMR λ diversity** and **Exponential Recency Decay (`year`)** weights in real time alongside live **Language / Tier / Tag Facets**
@@ -206,7 +206,7 @@ Measured directly from `moon run cmd/bench --target wasm` (MoonBit `v1.0.0-rc2`,
 - **Binary `"MPQ8"` Zero-Retraining Snapshot** (`500 × 32D`, `M=8, ksub=32`): full CRC32-verified snapshot (codebooks + IDs + codes) is **`16,117` B** (**`7.94x` smaller** than `128,000` B raw `f64` vectors) with bit-exact ADC restore (`exact_restore=true`).
 - **Binary `"MIPQ"` IVF-PQ8 Residual Snapshot**: coarse centroids, Varint+Delta cell lists, residual codebooks + `m`-byte codes round-trip byte-exact with zero retraining/reclustering.
 - **Reproducible Retrieval Benchmark (`benchmarks/`)**: deterministic 12-doc / 10-query Chinese technical docs suite plus a BEIR-format `corpus.jsonl`/`queries.jsonl`/`qrels.tsv` loader + runner (fixtures included) with raw + gzip snapshot sizes, and a cross-engine `benchmarks/compare.mjs` runner for MiniSearch / Orama / FlexSearch / Lunr on the exported `dataset.json`; see [benchmarks/README.md](benchmarks/README.md) and run `moon run benchmarks --target wasm`. Covered by 8 automated tests.
-- **Hot-Path Micro-Optimizations (`v0.6.0`)**: PQ8 ADC candidate loop branches on the distance metric once per query (shared `pq_adc_sum` helper, no per-candidate metric match or duplicate table lookups); RRF rank bookkeeping avoids duplicate map probes; `HashEmbedder` hashes `T:`/`G:` features directly without temporary strings/padded arrays; tokenizer builds CJK bigrams via `String::from_array` and preallocates `terms()` output — verified by 5 new parity tests (`vector/pq_adc_test.mbt`, `hybrid/fusion_opt_test.mbt`, `vector/embedder_opt_test.mbt`, `tokenizer/terms_opt_test.mbt`).
+- **Hot-Path Micro-Optimizations (`v0.7.0`)**: PQ8 ADC candidate loop branches on the distance metric once per query (shared `pq_adc_sum` helper, no per-candidate metric match or duplicate table lookups); RRF rank bookkeeping avoids duplicate map probes; `HashEmbedder` hashes `T:`/`G:` features directly without temporary strings/padded arrays; tokenizer builds CJK bigrams via `String::from_array` and preallocates `terms()` output — verified by 5 new parity tests (`vector/pq_adc_test.mbt`, `hybrid/fusion_opt_test.mbt`, `vector/embedder_opt_test.mbt`, `tokenizer/terms_opt_test.mbt`).
 - **Public API Contract Audit**: [docs/API_CONTRACT.txt](docs/API_CONTRACT.txt) snapshots all **378** public API lines across the 9 core packages; `moon run cmd/api-audit --target wasm` verifies removals/breakages and runs in CI (covered by 3 unit tests).
 - **Test Verification**: **`331/331` tests passing** across `wasm`, `wasm-gc`, and `js` with `moon check --deny-warn`.
 
