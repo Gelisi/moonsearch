@@ -14,13 +14,7 @@ pub(all) struct PqConfig {
 
 ///|
 pub fn PqConfig::default() -> PqConfig {
-  {
-    m: 4,
-    ksub: 16,
-    max_iters: 15,
-    metric: Cosine,
-    seed: 0x517CC1B727220A95UL,
-  }
+  { m: 4, ksub: 16, max_iters: 15, metric: Cosine, seed: 0x517CC1B727220A95UL, }
 }
 
 ///|
@@ -34,7 +28,7 @@ pub fn PqConfig::new(
   let eff_m = if m < 1 { 1 } else { m }
   let eff_k = if ksub < 1 { 1 } else if ksub > 256 { 256 } else { ksub }
   let eff_iters = if max_iters < 1 { 1 } else { max_iters }
-  { m: eff_m, ksub: eff_k, max_iters: eff_iters, metric, seed }
+  { m: eff_m, ksub: eff_k, max_iters: eff_iters, metric, seed, }
 }
 
 ///|
@@ -50,7 +44,10 @@ pub struct PqQuantizer {
 }
 
 ///|
-fn pq_compute_partitions(dim : Int32, m : Int32) -> (Int32, Array[Int32], Array[Int32]) {
+fn pq_compute_partitions(
+  dim : Int32,
+  m : Int32,
+) -> (Int32, Array[Int32], Array[Int32]) {
   if dim <= 0 {
     return (0, [], [])
   }
@@ -220,7 +217,7 @@ pub fn PqQuantizer::from_parts(
     dim,
     codebooks.length(),
   )
-  { dim, m: eff_m, sub_starts, sub_lens, codebooks }
+  { dim, m: eff_m, sub_starts, sub_lens, codebooks, }
 }
 
 ///|
@@ -231,7 +228,7 @@ pub fn PqQuantizer::fit(
   config~ : PqConfig = PqConfig::default(),
 ) -> PqQuantizer {
   if vectors.is_empty() || vectors[0].is_empty() {
-    return { dim: 0, m: 0, sub_starts: [], sub_lens: [], codebooks: [] }
+    return { dim: 0, m: 0, sub_starts: [], sub_lens: [], codebooks: [], }
   }
   let dim = vectors[0].length()
   let (eff_m, sub_starts, sub_lens) = pq_compute_partitions(dim, config.m)
@@ -256,7 +253,7 @@ pub fn PqQuantizer::fit(
       pq_train_subspace(subs, slen, config.ksub, config.max_iters, sub_seed),
     )
   }
-  { dim, m: eff_m, sub_starts, sub_lens, codebooks }
+  { dim, m: eff_m, sub_starts, sub_lens, codebooks, }
 }
 
 ///|
@@ -344,6 +341,31 @@ pub fn PqQuantizer::build_distance_table(
 }
 
 ///|
+/// Sum the per-subspace ADC lookup entries for one encoded vector. Byte codes
+/// are non-negative, so only the upper bound check against each table row is
+/// needed; truncated code arrays safely sum the available prefixes.
+fn pq_adc_sum(
+  quantizer : PqQuantizer,
+  table : Array[Array[Double]],
+  codes : Array[Byte],
+) -> Double {
+  let limit = if codes.length() < quantizer.m {
+    codes.length()
+  } else {
+    quantizer.m
+  }
+  let mut acc = 0.0
+  for s = 0; s < limit; s = s + 1 {
+    let row = table[s]
+    let cid = codes[s].to_int()
+    if cid < row.length() {
+      acc += row[cid]
+    }
+  }
+  acc
+}
+
+///|
 /// Compute the approximate metric distance between a query (via its precomputed
 /// ADC `table`) and a PQ8-encoded vector in `O(m)` table lookups.
 pub fn PqQuantizer::adc_distance(
@@ -352,14 +374,7 @@ pub fn PqQuantizer::adc_distance(
   codes : Array[Byte],
   metric : Metric,
 ) -> Double {
-  let limit = if codes.length() < self.m { codes.length() } else { self.m }
-  let mut acc = 0.0
-  for s = 0; s < limit; s = s + 1 {
-    let cid = codes[s].to_int()
-    if cid >= 0 && cid < table[s].length() {
-      acc += table[s][cid]
-    }
-  }
+  let acc = pq_adc_sum(self, table, codes)
   match metric {
     Cosine => 0.5 * acc
     Dot => -acc
@@ -407,7 +422,7 @@ pub fn PqIndex::build(
   for v in prepped {
     codes.push(quantizer.encode(v))
   }
-  { config, quantizer, ids, codes }
+  { config, quantizer, ids, codes, }
 }
 
 ///|
@@ -419,7 +434,7 @@ pub fn PqIndex::from_parts(
   ids : Array[String],
   codes : Array[Array[Byte]],
 ) -> PqIndex {
-  { config, quantizer, ids, codes }
+  { config, quantizer, ids, codes, }
 }
 
 ///|
@@ -461,22 +476,61 @@ pub fn PqIndex::search_filtered(
   if self.ids.is_empty() || self.quantizer.m <= 0 || k <= 0 {
     return []
   }
-  let table = self.quantizer.build_distance_table(query, self.config.metric)
+  let metric = self.config.metric
+  let table = self.quantizer.build_distance_table(query, metric)
+  let quantizer = self.quantizer
   let hits : Array[VectorHit] = []
-  for i = 0; i < self.ids.length(); i = i + 1 {
-    if !predicate(self.ids[i]) {
-      continue
-    }
-    let dist = self.quantizer.adc_distance(
-      table,
-      self.codes[i],
-      self.config.metric,
-    )
-    hits.push({
-      id: self.ids[i],
-      score: distance_to_similarity(dist, self.config.metric),
-      distance: dist,
-    })
+  // Branch on metric once per query instead of once per candidate vector.
+  match metric {
+    Dot =>
+      for i = 0; i < self.ids.length(); i = i + 1 {
+        if !predicate(self.ids[i]) {
+          continue
+        }
+        let dist = -pq_adc_sum(quantizer, table, self.codes[i])
+        hits.push({
+          id: self.ids[i],
+          score: distance_to_similarity(dist, Dot),
+          distance: dist,
+        })
+      }
+    Cosine =>
+      for i = 0; i < self.ids.length(); i = i + 1 {
+        if !predicate(self.ids[i]) {
+          continue
+        }
+        let dist = 0.5 * pq_adc_sum(quantizer, table, self.codes[i])
+        hits.push({
+          id: self.ids[i],
+          score: distance_to_similarity(dist, Cosine),
+          distance: dist,
+        })
+      }
+    L2 =>
+      for i = 0; i < self.ids.length(); i = i + 1 {
+        if !predicate(self.ids[i]) {
+          continue
+        }
+        let acc = pq_adc_sum(quantizer, table, self.codes[i])
+        let dist = if acc > 0.0 { acc.sqrt() } else { 0.0 }
+        hits.push({
+          id: self.ids[i],
+          score: distance_to_similarity(dist, L2),
+          distance: dist,
+        })
+      }
+    L1 =>
+      for i = 0; i < self.ids.length(); i = i + 1 {
+        if !predicate(self.ids[i]) {
+          continue
+        }
+        let dist = pq_adc_sum(quantizer, table, self.codes[i])
+        hits.push({
+          id: self.ids[i],
+          score: distance_to_similarity(dist, L1),
+          distance: dist,
+        })
+      }
   }
   sort_and_truncate_vector_hits(hits, k)
 }
