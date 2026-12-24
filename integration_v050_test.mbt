@@ -45,23 +45,25 @@ test "e2e v0.5.0: CjkDict + custom synonyms + strict Hybrid DSL + ISO decay + MM
     decay=0.5,
     weight=0.7,
   )
-  let ctx = engine.retrieve_rag_context_dsl(
-    "published:>=2024-01-01 AND 倒排索引 AND -legacy",
-    limit=3,
-    filter=Some(@hybrid.Filter::ContainsTag("rag")),
-    decay=Some(("published", decay_cfg)),
-    mmr_lambda=Some(0.75),
-    query_vector=Some([1.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]),
-    strict_dsl=true,
-    context_config=@hybrid.RagContextConfig::new(max_chars=800, max_chunks=3),
-  ).unwrap()
+  let ctx = engine
+    .retrieve_rag_context_dsl(
+      "published:>=2024-01-01 AND 倒排索引 AND -legacy",
+      limit=3,
+      filter=Some(@hybrid.Filter::ContainsTag("rag")),
+      decay=Some(("published", decay_cfg)),
+      mmr_lambda=Some(0.75),
+      query_vector=Some([1.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]),
+      strict_dsl=true,
+      context_config=@hybrid.RagContextConfig::new(max_chars=800, max_chunks=3),
+    )
+    .unwrap()
   assert_eq(ctx.citations.length(), 2)
   assert_eq(ctx.citations[0].doc_id, "modern_2026")
   assert_false(ctx.prompt_text.contains("legacy_2022"))
 }
 
 ///|
-test "e2e v0.5.0: MSCH v2 SQ8 snapshot preserves metadata for post-restore strict Hybrid DSL and decay" {
+test "e2e v0.5.0: MSCH v3 SQ8 snapshot preserves metadata for post-restore strict Hybrid DSL and decay" {
   let engine = @moonsearch.SearchEngine::new(vector_dim=16)
   engine.add_document(
     "d_old",
@@ -86,12 +88,14 @@ test "e2e v0.5.0: MSCH v2 SQ8 snapshot preserves metadata for post-restore stric
     decay=0.5,
     weight=0.8,
   )
-  let hits = restored.search_hybrid_dsl(
-    "year:>=2024 AND hybrid",
-    limit=5,
-    decay=Some(("year", decay_cfg)),
-    strict_dsl=true,
-  ).unwrap()
+  let hits = restored
+    .search_hybrid_dsl(
+      "year:>=2024 AND hybrid",
+      limit=5,
+      decay=Some(("year", decay_cfg)),
+      strict_dsl=true,
+    )
+    .unwrap()
   assert_eq(hits.length(), 1)
   assert_eq(hits[0].doc_id, "d_new")
 }
