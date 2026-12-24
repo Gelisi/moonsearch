@@ -15,7 +15,7 @@ moon run benchmarks --target wasm
 moon run benchmarks --target js
 ```
 
-The benchmark logic lives in the library package [`benchmarks/lib/`](lib/) so its dataset integrity, percentile calculation, retrieval quality floors, and BEIR parsers are covered by `moon test` (6 tests).
+The benchmark logic lives in the library package [`benchmarks/lib/`](lib/) so its dataset integrity, percentile calculation, retrieval quality floors, BEIR parsers, and gzip size helper are covered by `moon test` (7 tests).
 
 ## BEIR-format Dataset Runner
 
@@ -35,7 +35,7 @@ The fixture run indexes 4 docs / 3 judged queries and measures Hybrid RRF `NDCG@
 ```text
 Dataset: 12 docs | 10 graded queries | K=10 | vector_dim=64 | deterministic dataset & hash embedder
 Index build: 39.99 ms | docs=12 vectors=12 vocab=804
-Snapshot sizes: MSCH v3 lossless=21410 B (20.91 KB) | SQ8=17058 B (16.66 KB)
+Snapshot sizes: MSCH v3 lossless=21410 B (20.91 KB, gzip=12352 B) | SQ8=17058 B (16.66 KB, gzip=9992 B)
 ```
 
 | Configuration | NDCG@10 | MRR@10 | MAP@10 | P@10 | R@10 | P50 (μs)* | P99 (μs)* |
@@ -50,4 +50,4 @@ Snapshot sizes: MSCH v3 lossless=21410 B (20.91 KB) | SQ8=17058 B (16.66 KB)
 
 ## Notes & Next Steps
 
-This suite currently provides a self-contained, continuously tested Chinese technical documentation slice, a BEIR-format JSONL/TSV loader + runner with fixtures, and MoonSearch-side metrics. The remaining benchmark work in `HANDOFF.md` is a competitor runner comparing against MiniSearch, Orama, FlexSearch, and Lunr (index build time, P50/P99 latency, raw/gzip bundle size, and NDCG@10 / MRR@10 / Recall@10).
+This suite currently provides a self-contained, continuously tested Chinese technical documentation slice, a BEIR-format JSONL/TSV loader + runner with fixtures, raw + gzip snapshot size reporting (via pure MoonBit core gzip), and MoonSearch-side metrics. The remaining benchmark work in `HANDOFF.md` is a competitor runner comparing against MiniSearch, Orama, FlexSearch, and Lunr (index build time, P50/P99 latency, raw/gzip bundle size, and NDCG@10 / MRR@10 / Recall@10).

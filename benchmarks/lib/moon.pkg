@@ -1,7 +1,10 @@
 import {
-  "Gelisi/moonsearch",
+  "Gelisi/moonsearch" @moonsearch,
   "Gelisi/moonsearch/hybrid",
   "Gelisi/moonsearch/inverted",
   "moonbitlang/core/json",
   "moonbitlang/core/string",
+  "moonbitlang/core/compress/gzip" @gzip,
 }
+
+options("allow-experimental-packages": ["moonbitlang/core/compress/gzip"])

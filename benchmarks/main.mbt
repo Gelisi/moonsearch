@@ -26,7 +26,7 @@ fn main {
   let snap_lossless = engine.to_snapshot_bytes(quantize_vectors=false)
   let snap_sq8 = engine.to_snapshot_bytes(quantize_vectors=true)
   println(
-    "Snapshot sizes: MSCH v3 lossless=\{snap_lossless.length()} B (\{snap_lossless.length().to_double() / 1024.0} KB) | SQ8=\{snap_sq8.length()} B (\{snap_sq8.length().to_double() / 1024.0} KB)",
+    "Snapshot sizes: MSCH v3 lossless=\{snap_lossless.length()} B (\{snap_lossless.length().to_double() / 1024.0} KB, gzip=\{@lib.gzip_size(snap_lossless)} B) | SQ8=\{snap_sq8.length()} B (\{snap_sq8.length().to_double() / 1024.0} KB, gzip=\{@lib.gzip_size(snap_sq8)} B)",
   )
   println("")
   println(

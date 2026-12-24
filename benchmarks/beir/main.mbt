@@ -81,8 +81,10 @@ async fn main {
   println(
     "Dataset: \{args[0]}, \{args[1]}, \{args[2]} | indexed \{indexed}/\{docs.length()} docs | \{bench_queries.length()} judged queries | K=\{k}",
   )
+  let lossless = engine.to_snapshot_bytes(quantize_vectors=false)
+  let sq8 = engine.to_snapshot_bytes(quantize_vectors=true)
   println(
-    "Index build: \{build_us / 1000.0} ms | vocab=\{engine.vocab_size()} | MSCH v3=\{engine.to_snapshot_bytes(quantize_vectors=false).length()} B | SQ8=\{engine.to_snapshot_bytes(quantize_vectors=true).length()} B",
+    "Index build: \{build_us / 1000.0} ms | vocab=\{engine.vocab_size()} | MSCH v3=\{lossless.length()} B (gzip=\{@lib.gzip_size(lossless)} B) | SQ8=\{sq8.length()} B (gzip=\{@lib.gzip_size(sq8)} B)",
   )
   println("")
   println("| Configuration | NDCG@K | MRR@K | MAP@K | P@K | R@K |")
