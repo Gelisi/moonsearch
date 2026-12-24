@@ -52,6 +52,53 @@ fn split_csv(csv : String) -> Array[String] {
 }
 
 ///|
+fn parse_vector_csv(csv : String) -> Array[Double]? {
+  let trimmed = csv.trim().to_owned()
+  if trimmed.length() == 0 {
+    return None
+  }
+  let out : Array[Double] = []
+  for part in trimmed.split(",") {
+    let txt = part.trim().to_owned()
+    if txt.length() == 0 {
+      return None
+    }
+    let v : Double = @string.from_str(txt) catch { _ => return None }
+    out.push(v)
+  }
+  if out.is_empty() {
+    None
+  } else {
+    Some(out)
+  }
+}
+
+///|
+fn format_search_result_json(
+  err_msg : String,
+  mode : String,
+  items : Array[String],
+  extra_fields~ : String = "",
+) -> String {
+  let sb = StringBuilder()
+  sb.write_string("{\"error\":")
+  sb.write_string(json_escape(err_msg))
+  sb.write_string(",\"mode\":")
+  sb.write_string(json_escape(mode))
+  sb.write_string(",\"hits\":[")
+  for i = 0; i < items.length(); i = i + 1 {
+    if i > 0 {
+      sb.write_char(',')
+    }
+    sb.write_string(items[i])
+  }
+  sb.write_string("]")
+  sb.write_string(extra_fields)
+  sb.write_string("}")
+  sb.to_string()
+}
+
+///|
 fn build_filter(lang_filter : String, tier_filter : String) -> @hybrid.Filter? {
   let clauses : Array[@hybrid.Filter] = []
   let lf = lang_filter.trim().to_owned()
@@ -141,12 +188,20 @@ fn format_hit_json(
 
 ///|
 /// Return live engine telemetry as JSON (doc count, vector count, vocab size,
-/// Varint+Delta posting compression ratio, lossless MSCH v2 bytes, and SQ8 MSCH v2 bytes).
+/// Varint+Delta posting compression ratio, lossless MSCH v3 bytes, and SQ8 MSCH v3 bytes).
 #export_name("ms_stats_json")
 pub fn ms_stats_json() -> String {
   let ratio = @codec.posting_compression_ratio(state.engine.index)
-  let snap_len = state.engine.to_snapshot_bytes(quantize_vectors=false).length()
-  let sq8_len = state.engine.to_snapshot_bytes(quantize_vectors=true).length()
+  let snap_len = @codec.encode_snapshot(
+    state.engine.index,
+    vectors=Some(state.engine.vector_index),
+    quantize_vectors=false,
+  ).length()
+  let sq8_len = @codec.encode_snapshot(
+    state.engine.index,
+    vectors=Some(state.engine.vector_index),
+    quantize_vectors=true,
+  ).length()
   "{\"doc_count\":\{state.engine.doc_count()},\"vector_count\":\{state.engine.vector_count()},\"vocab_size\":\{state.engine.vocab_size()},\"posting_compression_ratio\":\{ratio},\"snapshot_bytes\":\{snap_len},\"sq8_snapshot_bytes\":\{sq8_len}}"
 }
 
@@ -213,8 +268,8 @@ pub fn ms_init_demo() -> String {
     ),
     (
       "binary-codec-msch",
-      "Compact MSCH v2 Binary Snapshots with Varint, Delta, SQ8, and CRC32",
-      "Index persistence uses LEB128 varints and sorted DocID/position delta compression inside a versioned MSCH v2 binary envelope with optional SQ8 vector compression, IEEE 802.3 CRC32 integrity verification, and Base64 transport.",
+      "Compact MSCH v3 Binary Snapshots with Varint, Delta Frames, SQ8, and CRC32",
+      "Index persistence uses LEB128 varints and sorted DocID/position delta compression inside a versioned MSCH v3 binary envelope with optional SQ8 vector compression, incremental delta frames, IEEE 802.3 CRC32 integrity verification, and Base64 transport.",
       ["codec", "persistence", "crc32", "sq8"],
       "en",
       "core",
@@ -249,7 +304,7 @@ pub fn ms_init_demo() -> String {
     ),
     (
       "zh-snapshot-storage",
-      "索引持久化与防篡改校验：MSCH v2 快照与 JSON 互操作",
+      "索引持久化与防篡改校验：MSCH v3 快照、增量 Delta 帧与 JSON 互操作",
       "通过 LEB128 变长整数与差值编码压缩倒排表，可选 SQ8 向量压缩并结合 CRC32 校验和与 Base64 编码，一键存入浏览器 LocalStorage 或 IndexedDB，刷新页面毫秒级无损恢复。",
       ["中文", "持久化", "快照"],
       "zh",
@@ -844,37 +899,9 @@ pub fn ms_retrieve_rag_context_json(
     ),
   )
   let sb = StringBuilder()
-  sb.write_string("{\"prompt_text\":")
-  sb.write_string(json_escape(ctx.prompt_text))
-  sb.write_string(",\"total_chars\":")
-  sb.write_string(ctx.total_chars.to_string())
-  sb.write_string(",\"skipped_budget\":")
-  sb.write_string(ctx.skipped_budget.to_string())
-  sb.write_string(",\"skipped_score\":")
-  sb.write_string(ctx.skipped_score.to_string())
-  sb.write_string(",\"citations\":[")
-  for i = 0; i < ctx.citations.length(); i = i + 1 {
-    if i > 0 {
-      sb.write_char(',')
-    }
-    let ci = ctx.citations[i]
-    sb.write_string("{\"index\":")
-    sb.write_string(ci.index.to_string())
-    sb.write_string(",\"doc_id\":")
-    sb.write_string(json_escape(ci.doc_id))
-    sb.write_string(",\"parent_doc\":")
-    sb.write_string(json_escape(ci.parent_doc))
-    sb.write_string(",\"chunk_index\":")
-    sb.write_string(ci.chunk_index.to_string())
-    sb.write_string(",\"title\":")
-    sb.write_string(json_escape(ci.title))
-    sb.write_string(",\"score\":")
-    sb.write_string(ci.score.to_string())
-    sb.write_string(",\"char_len\":")
-    sb.write_string(ci.char_len.to_string())
-    sb.write_char('}')
-  }
-  sb.write_string("]}")
+  sb.write_char('{')
+  write_rag_context_fields(sb, ctx)
+  sb.write_char('}')
   sb.to_string()
 }
 
@@ -890,6 +917,10 @@ fn codec_error_message(err : @codec.CodecError) -> String {
     MalformedUtf8 => "Malformed UTF-8 byte sequence"
     MalformedBase64 => "Malformed Base64 string"
     MalformedJson(msg) => "JSON parse error: \{msg}"
+    UnexpectedDeltaFrame =>
+      "Expected a full snapshot, got an incremental delta frame"
+    ExpectedDeltaFrame =>
+      "Expected an incremental delta frame, got a full snapshot"
   }
 }
 
@@ -951,14 +982,14 @@ pub fn ms_init_api_docs() -> String {
     ),
     (
       "pkg-hybrid-codec",
-      "# Gelisi/moonsearch/hybrid & codec\n\n## Fusion, Decay, MMR, IR Metrics & RAG Context\nfuse_hits (RRF/Linear/Z-Score), fuse_ranked_lists (N-way RRF), apply_decay (Exponential/Gaussian/Linear numeric & ISO-8601 date recency reranking), strict Hybrid DSL, rerank_mmr, build_rag_context, Filter DSL, facets, highlight_snippet, and NDCG/MRR/MAP/P@K/R@K metrics.\n\n## MSCH v2, MIVF & MPQ8 Binary Persistence\nencode_snapshot / decode_snapshot (Varint+Delta verified postings, lossless f64 or SQ8 vectors, CRC32, Base64), MIVF zero-reclustering IVF snapshots, MPQ8 zero-retraining PQ8 snapshots, and RFC 8259 JSON export/import.",
+      "# Gelisi/moonsearch/hybrid & codec\n\n## Fusion, Decay, MMR, IR Metrics & RAG Context\nfuse_hits (RRF/Linear/Z-Score), fuse_ranked_lists (N-way RRF), apply_decay (Exponential/Gaussian/Linear numeric & ISO-8601 date recency reranking), strict Hybrid DSL, rerank_mmr, build_rag_context, Filter DSL, facets, highlight_snippet, and NDCG/MRR/MAP/P@K/R@K metrics.\n\n## MSCH v3, MIVF & MPQ8 Binary Persistence\nencode_snapshot / decode_snapshot (Varint+Delta verified postings, lossless f64 or SQ8 vectors, CRC32, Base64), incremental MSCH v3 delta frames (encode_delta_snapshot / decode_delta_snapshot), MIVF zero-reclustering IVF snapshots, MPQ8 zero-retraining PQ8 snapshots, and RFC 8259 JSON export/import.",
       ["hybrid", "codec", "msch", "mivf", "mpq8", "decay", "rag", "api"],
       "en",
       "core",
     ),
     (
       "zh-api-handbook",
-      "# MoonSearch 中文 API 速查\n\n## 中文词典分词、时效衰减与严格混合 DSL\n支持 CjkDict 双向最大匹配中文分词、中英同义词注册与扩展、Exponential/Gaussian/Linear 时效衰减重排、严格布尔/区间混合检索（search_hybrid_dsl）与多查询扇出融合。\n\n## 预过滤向量、PQ8 乘积量化与二进制持久化\n支持 HNSW/VP-Tree/IVF-Flat/SQ8/PQ8 预过滤向量检索（16x-64x 压缩），以及 MSCH v2、MIVF 与 MPQ8 零重训练二进制快照与 CRC32 校验。",
+      "# MoonSearch 中文 API 速查\n\n## 中文词典分词、时效衰减与严格混合 DSL\n支持 CjkDict 双向最大匹配中文分词、中英同义词注册与扩展、Exponential/Gaussian/Linear 时效衰减重排、严格布尔/区间混合检索（search_hybrid_dsl）与多查询扇出融合。\n\n## 预过滤向量、PQ8 乘积量化与二进制持久化\n支持 HNSW/VP-Tree/IVF-Flat/SQ8/PQ8 预过滤向量检索（16x-64x 压缩），以及 MSCH v3（含增量 Delta 帧）、MIVF 与 MPQ8 零重训练二进制快照与 CRC32 校验。",
       ["中文", "api", "rag", "向量", "pq8", "衰减", "持久化"],
       "zh",
       "guide",
@@ -1048,4 +1079,672 @@ pub fn ms_import_corpus_json(json : String) -> String {
     Err(e) =>
       "{\"ok\":false,\"imported\":0,\"error\":\{json_escape(codec_error_message(e))},\"stats\":\{ms_stats_json()}}"
   }
+}
+
+///|
+/// Split a multi-query input by newlines or commas, trimming and dropping empty entries.
+fn split_query_list(text : String) -> Array[String] {
+  let out : Array[String] = []
+  let sb = StringBuilder()
+  for c in text {
+    if c == ',' || c == '，' || c == '\n' || c == '\r' {
+      let item = sb.to_string().trim().to_owned()
+      if item.length() > 0 {
+        out.push(item)
+      }
+      sb.reset()
+    } else {
+      sb.write_char(c)
+    }
+  }
+  let tail = sb.to_string().trim().to_owned()
+  if tail.length() > 0 {
+    out.push(tail)
+  }
+  out
+}
+
+///|
+/// Write the JSON fields of a `RagContext` payload without the outer braces.
+fn write_rag_context_fields(
+  sb : StringBuilder,
+  ctx : @hybrid.RagContext,
+) -> Unit {
+  sb.write_string("\"prompt_text\":")
+  sb.write_string(json_escape(ctx.prompt_text))
+  sb.write_string(",\"total_chars\":")
+  sb.write_string(ctx.total_chars.to_string())
+  sb.write_string(",\"skipped_budget\":")
+  sb.write_string(ctx.skipped_budget.to_string())
+  sb.write_string(",\"skipped_score\":")
+  sb.write_string(ctx.skipped_score.to_string())
+  sb.write_string(",\"citations\":[")
+  for i = 0; i < ctx.citations.length(); i = i + 1 {
+    if i > 0 {
+      sb.write_char(',')
+    }
+    let ci = ctx.citations[i]
+    sb.write_string("{\"index\":")
+    sb.write_string(ci.index.to_string())
+    sb.write_string(",\"doc_id\":")
+    sb.write_string(json_escape(ci.doc_id))
+    sb.write_string(",\"parent_doc\":")
+    sb.write_string(json_escape(ci.parent_doc))
+    sb.write_string(",\"chunk_index\":")
+    sb.write_string(ci.chunk_index.to_string())
+    sb.write_string(",\"title\":")
+    sb.write_string(json_escape(ci.title))
+    sb.write_string(",\"score\":")
+    sb.write_string(ci.score.to_string())
+    sb.write_string(",\"char_len\":")
+    sb.write_string(ci.char_len.to_string())
+    sb.write_char('}')
+  }
+  sb.write_string("]")
+}
+
+///|
+/// Execute a multi-query hybrid search (fan-out + N-way RRF + optional MMR) and
+/// return JSON `{error, mode, queries, rrf_k, hits}` with highlighted snippets.
+#export_name("ms_search_multi_query_json")
+pub fn ms_search_multi_query_json(
+  queries_csv : String,
+  limit : Int32,
+  lang_filter : String,
+  tier_filter : String,
+  mmr_lambda_x100 : Int32,
+  use_synonyms : Bool,
+  rrf_k : Double,
+) -> String {
+  let queries = split_query_list(queries_csv)
+  let eff_limit = if limit <= 0 { 10 } else { limit }
+  let filter = build_filter(lang_filter, tier_filter)
+  let mmr : Double? = if mmr_lambda_x100 >= 0 && mmr_lambda_x100 < 100 {
+    Some(mmr_lambda_x100.to_double() / 100.0)
+  } else {
+    None
+  }
+  let syns : @tokenizer.SynonymMap? = if use_synonyms {
+    Some(state.engine.synonyms)
+  } else {
+    None
+  }
+  let eff_rrf_k = if rrf_k <= 0.0 { 60.0 } else { rrf_k }
+  let hits = state.engine.search_multi_query_hybrid(
+    queries,
+    limit=eff_limit,
+    rrf_k=eff_rrf_k,
+    filter~,
+    mmr_lambda=mmr,
+    highlight=true,
+    synonyms=syns,
+  )
+  let sb = StringBuilder()
+  sb.write_string("{\"error\":\"\",\"mode\":\"multi_query_rrf\",\"queries\":")
+  sb.write_string(format_string_array(queries))
+  sb.write_string(",\"rrf_k\":")
+  sb.write_string(eff_rrf_k.to_string())
+  sb.write_string(",\"hits\":[")
+  for i = 0; i < hits.length(); i = i + 1 {
+    if i > 0 {
+      sb.write_char(',')
+    }
+    let h = hits[i]
+    sb.write_string(
+      format_hit_json(
+        h.doc_id,
+        h.score,
+        h.lexical_score,
+        h.vector_score,
+        h.lexical_rank,
+        h.vector_rank,
+        h.matched_terms,
+        h.snippet,
+      ),
+    )
+  }
+  sb.write_string("]}")
+  sb.to_string()
+}
+
+///|
+/// Assemble a budget-constrained, cited LLM RAG context from multiple query
+/// rewrites via Multi-Query hybrid fan-out (N-way RRF + optional MMR/synonyms).
+#export_name("ms_retrieve_rag_multi_query_json")
+pub fn ms_retrieve_rag_multi_query_json(
+  queries_csv : String,
+  limit : Int32,
+  lang_filter : String,
+  tier_filter : String,
+  mmr_lambda_x100 : Int32,
+  use_synonyms : Bool,
+  max_chars : Int32,
+) -> String {
+  let queries = split_query_list(queries_csv)
+  let eff_limit = if limit <= 0 { 6 } else { limit }
+  let eff_chars = if max_chars <= 0 { 1600 } else { max_chars }
+  let filter = build_filter(lang_filter, tier_filter)
+  let mmr : Double? = if mmr_lambda_x100 >= 0 && mmr_lambda_x100 < 100 {
+    Some(mmr_lambda_x100.to_double() / 100.0)
+  } else {
+    None
+  }
+  let syns : @tokenizer.SynonymMap? = if use_synonyms {
+    Some(state.engine.synonyms)
+  } else {
+    None
+  }
+  let ctx = state.engine.retrieve_rag_context_multi_query(
+    queries,
+    limit=eff_limit,
+    filter~,
+    mmr_lambda=mmr,
+    synonyms=syns,
+    context_config=@hybrid.RagContextConfig::new(
+      max_chars=eff_chars,
+      max_chunks=eff_limit,
+    ),
+  )
+  let sb = StringBuilder()
+  sb.write_string("{\"queries\":")
+  sb.write_string(format_string_array(queries))
+  sb.write_char(',')
+  write_rag_context_fields(sb, ctx)
+  sb.write_char('}')
+  sb.to_string()
+}
+
+///|
+/// One parsed evaluation case from the browser IR lab suite.
+priv struct EvalSuiteCase {
+  query : String
+  rewrites : Array[String]
+  relevance : Map[String, Double]
+}
+
+///|
+/// Parse `doc_id:weight,...` relevance judgments into a graded relevance map.
+fn parse_relevance_map(spec : String) -> Result[Map[String, Double], String] {
+  let parts = split_csv(spec)
+  if parts.is_empty() {
+    return Err("empty relevance list")
+  }
+  let relevance : Map[String, Double] = Map([])
+  for part in parts {
+    match part.split_once(":") {
+      Some((doc_view, weight_view)) => {
+        let doc_id = doc_view.trim().to_owned()
+        let weight_text = weight_view.trim().to_owned()
+        if doc_id.length() == 0 {
+          return Err("empty doc_id in relevance entry '\{part}'")
+        }
+        let weight : Double = @string.from_str(weight_text) catch {
+          _ =>
+            return Err(
+              "invalid relevance weight '\{weight_text}' for doc '\{doc_id}'",
+            )
+        }
+        if weight < 0.0 {
+          return Err("relevance weight must be >= 0 for doc '\{doc_id}'")
+        }
+        relevance.set(doc_id, weight)
+      }
+      None => return Err("expected doc_id:weight, got '\{part}'")
+    }
+  }
+  Ok(relevance)
+}
+
+///|
+/// Parse a multi-line IR evaluation suite. Each non-comment line has the form
+/// `single query || rewrite 1 | rewrite 2 || doc_id:weight,doc_id:weight`.
+fn parse_eval_suite(spec : String) -> Result[Array[EvalSuiteCase], String] {
+  let cases : Array[EvalSuiteCase] = []
+  let mut line_no = 0
+  for raw in spec.split("\n") {
+    line_no += 1
+    let line = raw.trim().to_owned()
+    if line.length() == 0 || line.has_prefix("#") {
+      continue
+    }
+    let parts : Array[String] = []
+    for part in line.split("||") {
+      parts.push(part.trim().to_owned())
+    }
+    if parts.length() != 3 {
+      return Err(
+        "line \{line_no}: expected 'single query || rewrite 1 | rewrite 2 || doc_id:weight,...'",
+      )
+    }
+    let query = parts[0]
+    if query.length() == 0 {
+      return Err("line \{line_no}: empty single query")
+    }
+    let rewrites : Array[String] = []
+    for part in parts[1].split("|") {
+      let item = part.trim().to_owned()
+      if item.length() > 0 {
+        rewrites.push(item)
+      }
+    }
+    if rewrites.is_empty() {
+      rewrites.push(query)
+    }
+    let relevance = match parse_relevance_map(parts[2]) {
+      Ok(map) => map
+      Err(msg) => return Err("line \{line_no}: \{msg}")
+    }
+    cases.push({ query, rewrites, relevance, })
+  }
+  Ok(cases)
+}
+
+///|
+fn write_eval_report_json(
+  sb : StringBuilder,
+  report : @hybrid.EvalReport,
+) -> Unit {
+  sb.write_string("{\"mean_ndcg\":")
+  sb.write_string(report.mean_ndcg.to_string())
+  sb.write_string(",\"mean_mrr\":")
+  sb.write_string(report.mean_mrr.to_string())
+  sb.write_string(",\"mean_map\":")
+  sb.write_string(report.mean_map.to_string())
+  sb.write_string(",\"mean_precision\":")
+  sb.write_string(report.mean_precision.to_string())
+  sb.write_string(",\"mean_recall\":")
+  sb.write_string(report.mean_recall.to_string())
+  sb.write_char('}')
+}
+
+///|
+fn write_eval_delta_json(
+  sb : StringBuilder,
+  single : @hybrid.EvalReport,
+  multi : @hybrid.EvalReport,
+) -> Unit {
+  sb.write_string("{\"ndcg\":")
+  sb.write_string((multi.mean_ndcg - single.mean_ndcg).to_string())
+  sb.write_string(",\"mrr\":")
+  sb.write_string((multi.mean_mrr - single.mean_mrr).to_string())
+  sb.write_string(",\"map\":")
+  sb.write_string((multi.mean_map - single.mean_map).to_string())
+  sb.write_string(",\"precision\":")
+  sb.write_string((multi.mean_precision - single.mean_precision).to_string())
+  sb.write_string(",\"recall\":")
+  sb.write_string((multi.mean_recall - single.mean_recall).to_string())
+  sb.write_char('}')
+}
+
+///|
+fn write_ranked_hits_json(
+  sb : StringBuilder,
+  hits : Array[@hybrid.HybridHit],
+) -> Unit {
+  sb.write_char('[')
+  for i = 0; i < hits.length(); i = i + 1 {
+    if i > 0 {
+      sb.write_char(',')
+    }
+    sb.write_string("{\"doc_id\":")
+    sb.write_string(json_escape(hits[i].doc_id))
+    sb.write_string(",\"score\":")
+    sb.write_string(hits[i].score.to_string())
+    sb.write_char('}')
+  }
+  sb.write_char(']')
+}
+
+///|
+fn write_relevance_entries_json(
+  sb : StringBuilder,
+  relevance : Map[String, Double],
+) -> Unit {
+  let entries : Array[(String, Double)] = []
+  for doc_id, weight in relevance {
+    entries.push((doc_id, weight))
+  }
+  entries.sort_by(fn(a, b) { a.0.compare(b.0) })
+  sb.write_char('[')
+  for i = 0; i < entries.length(); i = i + 1 {
+    if i > 0 {
+      sb.write_char(',')
+    }
+    sb.write_string("{\"doc_id\":")
+    sb.write_string(json_escape(entries[i].0))
+    sb.write_string(",\"weight\":")
+    sb.write_string(entries[i].1.to_string())
+    sb.write_char('}')
+  }
+  sb.write_char(']')
+}
+
+///|
+fn write_case_metrics_json(
+  sb : StringBuilder,
+  hits : Array[@hybrid.HybridHit],
+  relevance : Map[String, Double],
+  k : Int32,
+) -> Unit {
+  sb.write_string("{\"ndcg\":")
+  sb.write_string(@hybrid.ndcg_at_k(hits, relevance, k~).to_string())
+  sb.write_string(",\"mrr\":")
+  sb.write_string(@hybrid.mrr_at_k(hits, relevance, k~).to_string())
+  sb.write_string(",\"map\":")
+  sb.write_string(@hybrid.average_precision(hits, relevance, k~).to_string())
+  sb.write_string(",\"precision\":")
+  sb.write_string(@hybrid.precision_at_k(hits, relevance, k~).to_string())
+  sb.write_string(",\"recall\":")
+  sb.write_string(@hybrid.recall_at_k(hits, relevance, k~).to_string())
+  sb.write_char('}')
+}
+
+///|
+fn format_eval_error_json(msg : String, k : Int32) -> String {
+  let zero = @hybrid.evaluate_batch([], [], k~)
+  let sb = StringBuilder()
+  sb.write_string("{\"error\":")
+  sb.write_string(json_escape(msg))
+  sb.write_string(",\"k\":")
+  sb.write_string(k.to_string())
+  sb.write_string(",\"query_count\":0,\"single\":")
+  write_eval_report_json(sb, zero)
+  sb.write_string(",\"multi\":")
+  write_eval_report_json(sb, zero)
+  sb.write_string(",\"delta\":")
+  write_eval_delta_json(sb, zero, zero)
+  sb.write_string(",\"cases\":[]}")
+  sb.to_string()
+}
+
+///|
+/// Evaluate a multi-line IR suite with Single-Query hybrid retrieval vs
+/// Multi-Query (rewrite fan-out + N-way RRF) and return JSON with macro-averaged
+/// NDCG/MRR/MAP/P@K/R@K, deltas, and per-case rankings/metrics.
+/// Suite line format: `single query || rewrite 1 | rewrite 2 || doc_id:weight,...`.
+#export_name("ms_evaluate_batch_json")
+pub fn ms_evaluate_batch_json(
+  suite_spec : String,
+  k : Int32,
+  lang_filter : String,
+  tier_filter : String,
+  use_synonyms : Bool,
+) -> String {
+  let eff_k = if k <= 0 { 5 } else { k }
+  let parsed = match parse_eval_suite(suite_spec) {
+    Ok(cases) => cases
+    Err(msg) => return format_eval_error_json(msg, eff_k)
+  }
+  if parsed.is_empty() {
+    return format_eval_error_json("evaluation suite is empty", eff_k)
+  }
+  let filter = build_filter(lang_filter, tier_filter)
+  let syns : @tokenizer.SynonymMap? = if use_synonyms {
+    Some(state.engine.synonyms)
+  } else {
+    None
+  }
+  let cases : Array[@hybrid.EvalCase] = []
+  let single_results : Array[Array[@hybrid.HybridHit]] = []
+  let multi_results : Array[Array[@hybrid.HybridHit]] = []
+  for spec in parsed {
+    cases.push(@hybrid.EvalCase::new(spec.query, spec.relevance))
+    single_results.push(
+      state.engine.search_hybrid(
+        spec.query,
+        limit=eff_k,
+        filter~,
+        highlight=false,
+        synonyms=syns,
+      ),
+    )
+    multi_results.push(
+      state.engine.search_multi_query_hybrid(
+        spec.rewrites,
+        limit=eff_k,
+        filter~,
+        highlight=false,
+        synonyms=syns,
+      ),
+    )
+  }
+  let single_report = @hybrid.evaluate_batch(single_results, cases, k=eff_k)
+  let multi_report = @hybrid.evaluate_batch(multi_results, cases, k=eff_k)
+  let sb = StringBuilder()
+  sb.write_string("{\"error\":\"\",\"k\":")
+  sb.write_string(eff_k.to_string())
+  sb.write_string(",\"query_count\":")
+  sb.write_string(parsed.length().to_string())
+  sb.write_string(",\"single\":")
+  write_eval_report_json(sb, single_report)
+  sb.write_string(",\"multi\":")
+  write_eval_report_json(sb, multi_report)
+  sb.write_string(",\"delta\":")
+  write_eval_delta_json(sb, single_report, multi_report)
+  sb.write_string(",\"cases\":[")
+  for i = 0; i < parsed.length(); i = i + 1 {
+    if i > 0 {
+      sb.write_char(',')
+    }
+    let spec = parsed[i]
+    sb.write_string("{\"query\":")
+    sb.write_string(json_escape(spec.query))
+    sb.write_string(",\"rewrites\":")
+    sb.write_string(format_string_array(spec.rewrites))
+    sb.write_string(",\"relevance\":")
+    write_relevance_entries_json(sb, spec.relevance)
+    sb.write_string(",\"single_ranked\":")
+    write_ranked_hits_json(sb, single_results[i])
+    sb.write_string(",\"multi_ranked\":")
+    write_ranked_hits_json(sb, multi_results[i])
+    sb.write_string(",\"single\":")
+    write_case_metrics_json(sb, single_results[i], spec.relevance, eff_k)
+    sb.write_string(",\"multi\":")
+    write_case_metrics_json(sb, multi_results[i], spec.relevance, eff_k)
+    sb.write_char('}')
+  }
+  sb.write_string("]}")
+  sb.to_string()
+}
+
+///|
+/// Upsert a document with an externally generated dense embedding supplied as
+/// comma-separated floating-point values (e.g. a 384d Transformers.js BGE or
+/// MiniLM vector). Returns `{"ok":true,"dim":N,"stats":{...}}` or an error JSON.
+#export_name("ms_add_document_with_vector")
+pub fn ms_add_document_with_vector(
+  id : String,
+  title : String,
+  body : String,
+  vector_csv : String,
+  tags_csv : String,
+  lang : String,
+  tier : String,
+) -> String {
+  let vec = match parse_vector_csv(vector_csv) {
+    Some(v) => v
+    None =>
+      return "{\"ok\":false,\"error\":\"invalid vector csv\",\"stats\":\{ms_stats_json()}}"
+  }
+  let meta : Map[String, String] = Map([])
+  if lang.trim().to_owned().length() > 0 {
+    meta.set("lang", lang.trim().to_owned())
+  }
+  if tier.trim().to_owned().length() > 0 {
+    meta.set("tier", tier.trim().to_owned())
+  }
+  state.engine.add_document_with_vector(
+    id,
+    title,
+    body,
+    vec,
+    tags=split_csv(tags_csv),
+    metadata=meta,
+  )
+  "{\"ok\":true,\"dim\":\{vec.length()},\"stats\":\{ms_stats_json()}}"
+}
+
+///|
+/// Dense HNSW vector search using an externally generated query embedding
+/// (comma-separated floats) with optional language/tier metadata filters.
+#export_name("ms_search_vector_json")
+pub fn ms_search_vector_json(
+  query_vector_csv : String,
+  limit : Int32,
+  lang_filter : String,
+  tier_filter : String,
+) -> String {
+  let eff_limit = if limit <= 0 { 10 } else { limit }
+  let filter = build_filter(lang_filter, tier_filter)
+  let qvec = match parse_vector_csv(query_vector_csv) {
+    Some(v) => v
+    None =>
+      return format_search_result_json(
+        "invalid query vector",
+        "external_vector",
+        [],
+      )
+  }
+  let raw = match filter {
+    Some(f) => state.engine.search_vector_filtered(qvec, f, limit=eff_limit)
+    None => state.engine.search_vector(qvec, limit=eff_limit)
+  }
+  let items : Array[String] = []
+  let mut rank = 0
+  for h in raw {
+    match state.engine.index.get_document(h.id) {
+      Some(_) => {
+        rank += 1
+        items.push(
+          format_hit_json(h.id, h.score, 0.0, h.score, -1, rank, [], ""),
+        )
+      }
+      None => ()
+    }
+  }
+  format_search_result_json("", "external_vector", items)
+}
+
+///|
+/// Hybrid BM25F + external-embedding HNSW retrieval (RRF fusion) using an
+/// externally generated query vector, with optional metadata filters and MMR.
+#export_name("ms_search_hybrid_vector_json")
+pub fn ms_search_hybrid_vector_json(
+  query : String,
+  query_vector_csv : String,
+  limit : Int32,
+  lang_filter : String,
+  tier_filter : String,
+  mmr_lambda_x100 : Int32,
+) -> String {
+  let eff_limit = if limit <= 0 { 10 } else { limit }
+  let filter = build_filter(lang_filter, tier_filter)
+  let qvec = match parse_vector_csv(query_vector_csv) {
+    Some(v) => v
+    None =>
+      return format_search_result_json(
+        "invalid query vector",
+        "hybrid_external_vector",
+        [],
+      )
+  }
+  let mmr : Double? = if mmr_lambda_x100 >= 0 && mmr_lambda_x100 < 100 {
+    Some(mmr_lambda_x100.to_double() / 100.0)
+  } else {
+    None
+  }
+  let hits = state.engine.search_hybrid(
+    query,
+    limit=eff_limit,
+    filter~,
+    mmr_lambda=mmr,
+    highlight=true,
+    query_vector=Some(qvec),
+  )
+  let items : Array[String] = []
+  for h in hits {
+    items.push(
+      format_hit_json(
+        h.doc_id,
+        h.score,
+        h.lexical_score,
+        h.vector_score,
+        h.lexical_rank,
+        h.vector_rank,
+        h.matched_terms,
+        h.snippet,
+      ),
+    )
+  }
+  format_search_result_json("", "hybrid_external_vector", items)
+}
+
+///|
+/// PQ8 product-quantized dense search over live vectors using an external query
+/// embedding (comma-separated floats). Builds a deterministic compressed PQ8
+/// index on demand and reports its `compression_ratio` alongside the hits.
+#export_name("ms_search_vector_pq8_json")
+pub fn ms_search_vector_pq8_json(
+  query_vector_csv : String,
+  limit : Int32,
+  lang_filter : String,
+  tier_filter : String,
+) -> String {
+  let eff_limit = if limit <= 0 { 10 } else { limit }
+  let filter = build_filter(lang_filter, tier_filter)
+  let qvec = match parse_vector_csv(query_vector_csv) {
+    Some(v) => v
+    None =>
+      return format_search_result_json(
+        "invalid query vector",
+        "external_vector_pq8",
+        [],
+      )
+  }
+  let entries : Array[(String, Array[Double])] = []
+  for pair in state.engine.vector_index.live_entries() {
+    let pass = match filter {
+      Some(f) =>
+        match state.engine.index.get_document(pair.0) {
+          Some(doc) => f.matches(doc)
+          None => false
+        }
+      None => true
+    }
+    if pass && !pair.1.is_empty() {
+      entries.push(pair)
+    }
+  }
+  if entries.is_empty() {
+    return format_search_result_json(
+      "",
+      "external_vector_pq8",
+      [],
+      extra_fields=",\"compression_ratio\":1.0",
+    )
+  }
+  let pq = @vector.PqIndex::build(
+    entries,
+    config=@vector.PqConfig::new(m=8, ksub=16, max_iters=10),
+  )
+  let raw = pq.search(qvec, k=eff_limit)
+  let items : Array[String] = []
+  let mut rank = 0
+  for h in raw {
+    match state.engine.index.get_document(h.id) {
+      Some(_) => {
+        rank += 1
+        items.push(
+          format_hit_json(h.id, h.score, 0.0, h.score, -1, rank, [], ""),
+        )
+      }
+      None => ()
+    }
+  }
+  format_search_result_json(
+    "",
+    "external_vector_pq8",
+    items,
+    extra_fields=",\"compression_ratio\":\{pq.compression_ratio()}",
+  )
 }
