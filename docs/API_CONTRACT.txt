@@ -1,0 +1,395 @@
+[root]
+pub(all) struct DeltaApplyReport {
+pub struct SearchEngine {
+pub fn SearchEngine::add_document(Self, String, String, String, tags? : Array[String], metadata? : Map[String, String]) -> Unit
+pub fn SearchEngine::add_document_with_vector(Self, String, String, String, Array[Double], tags? : Array[String], metadata? : Map[String, String]) -> Unit
+pub fn SearchEngine::add_documents(Self, Array[@inverted.Document]) -> Int32
+pub fn SearchEngine::add_markdown(Self, String, String, tags? : Array[String]) -> Array[@chunker.Chunk]
+pub fn SearchEngine::all_doc_ids(Self) -> Array[String]
+pub fn SearchEngine::apply_delta_snapshot_base64(Self, String) -> Result[DeltaApplyReport, @codec.CodecError]
+pub fn SearchEngine::apply_delta_snapshot_bytes(Self, Array[Byte]) -> Result[DeltaApplyReport, @codec.CodecError]
+pub fn SearchEngine::apply_delta_snapshots_bytes(Self, Array[Array[Byte]]) -> Result[DeltaApplyReport, @codec.CodecError]
+pub fn SearchEngine::compact(Self) -> Unit
+pub fn SearchEngine::did_you_mean(Self, String, max_edits? : Int32) -> @inverted.SpellSuggestion?
+pub fn SearchEngine::doc_count(Self) -> Int32
+pub fn SearchEngine::evaluate_retrieval(Self, Array[@hybrid.EvalCase], k? : Int32, strategy? : @hybrid.FusionStrategy, filter? : @hybrid.Filter?, decay? : (String, @hybrid.DecayConfig)?, mmr_lambda? : Double?, synonyms? : @tokenizer.SynonymMap?, synonym_weight? : Double, model? : @inverted.ScoringModel) -> @hybrid.EvalReport
+pub fn SearchEngine::explain(Self, String, String, model? : @inverted.ScoringModel) -> @inverted.ScoreExplanation?
+pub fn SearchEngine::export_json(Self) -> String
+pub fn SearchEngine::facets(Self, Array[String], filter? : @hybrid.Filter?) -> Map[String, Array[@hybrid.FacetBucket]]
+pub fn SearchEngine::from_snapshot_base64(String, tokenizer_config? : @tokenizer.TokenizerConfig, bm25_config? : @inverted.Bm25Config, chunker_config? : @chunker.ChunkerConfig, vector_dim? : Int32, hnsw_config? : @vector.HnswConfig) -> Result[Self, @codec.CodecError]
+pub fn SearchEngine::from_snapshot_bytes(Array[Byte], tokenizer_config? : @tokenizer.TokenizerConfig, bm25_config? : @inverted.Bm25Config, chunker_config? : @chunker.ChunkerConfig, vector_dim? : Int32, hnsw_config? : @vector.HnswConfig) -> Result[Self, @codec.CodecError]
+pub fn SearchEngine::get_document(Self, String) -> @inverted.Document?
+pub fn SearchEngine::import_json(Self, String) -> Result[Int32, @codec.CodecError]
+pub fn SearchEngine::merge(Self, Self, overwrite? : Bool) -> Int32
+pub fn SearchEngine::new(tokenizer_config? : @tokenizer.TokenizerConfig, bm25_config? : @inverted.Bm25Config, chunker_config? : @chunker.ChunkerConfig, vector_dim? : Int32, hnsw_config? : @vector.HnswConfig, synonyms? : @tokenizer.SynonymMap) -> Self
+pub fn SearchEngine::register_synonym_group(Self, Array[String]) -> Unit
+pub fn SearchEngine::register_synonym_rule(Self, String, Array[String]) -> Unit
+pub fn SearchEngine::remove(Self, String) -> Bool
+pub fn SearchEngine::rerank_with_decay(Self, Array[@hybrid.HybridHit], String, @hybrid.DecayConfig) -> Array[@hybrid.HybridHit]
+pub fn SearchEngine::retrieve_rag_context(Self, String, limit? : Int32, strategy? : @hybrid.FusionStrategy, filter? : @hybrid.Filter?, decay? : (String, @hybrid.DecayConfig)?, mmr_lambda? : Double?, synonyms? : @tokenizer.SynonymMap?, synonym_weight? : Double, query_vector? : Array[Double]?, context_config? : @hybrid.RagContextConfig, model? : @inverted.ScoringModel) -> @hybrid.RagContext
+pub fn SearchEngine::retrieve_rag_context_dsl(Self, String, limit? : Int32, strategy? : @hybrid.FusionStrategy, filter? : @hybrid.Filter?, decay? : (String, @hybrid.DecayConfig)?, mmr_lambda? : Double?, query_vector? : Array[Double]?, options? : @query.ParseOptions, model? : @inverted.ScoringModel, strict_dsl? : Bool, context_config? : @hybrid.RagContextConfig) -> Result[@hybrid.RagContext, @query.ParseError]
+pub fn SearchEngine::retrieve_rag_context_multi_query(Self, Array[String], limit? : Int32, rrf_k? : Double, strategy? : @hybrid.FusionStrategy, filter? : @hybrid.Filter?, decay? : (String, @hybrid.DecayConfig)?, mmr_lambda? : Double?, synonyms? : @tokenizer.SynonymMap?, synonym_weight? : Double, context_config? : @hybrid.RagContextConfig, model? : @inverted.ScoringModel) -> @hybrid.RagContext
+pub fn SearchEngine::search(Self, String, limit? : Int32, model? : @inverted.ScoringModel) -> Array[@inverted.SearchHit]
+pub fn SearchEngine::search_dsl(Self, String, limit? : Int32, options? : @query.ParseOptions, model? : @inverted.ScoringModel) -> Result[Array[@inverted.SearchHit], @query.ParseError]
+pub fn SearchEngine::search_dsl_lenient(Self, String, limit? : Int32, options? : @query.ParseOptions, model? : @inverted.ScoringModel) -> Array[@inverted.SearchHit]
+pub fn SearchEngine::search_fuzzy(Self, String, max_edits? : Int32, limit? : Int32) -> Array[@inverted.SearchHit]
+pub fn SearchEngine::search_hybrid(Self, String, limit? : Int32, strategy? : @hybrid.FusionStrategy, filter? : @hybrid.Filter?, decay? : (String, @hybrid.DecayConfig)?, mmr_lambda? : Double?, highlight? : Bool, highlight_config? : @hybrid.HighlightConfig, query_vector? : Array[Double]?, synonyms? : @tokenizer.SynonymMap?, synonym_weight? : Double, model? : @inverted.ScoringModel) -> Array[@hybrid.HybridHit]
+pub fn SearchEngine::search_hybrid_dsl(Self, String, limit? : Int32, strategy? : @hybrid.FusionStrategy, filter? : @hybrid.Filter?, decay? : (String, @hybrid.DecayConfig)?, mmr_lambda? : Double?, highlight? : Bool, highlight_config? : @hybrid.HighlightConfig, query_vector? : Array[Double]?, options? : @query.ParseOptions, model? : @inverted.ScoringModel, strict_dsl? : Bool) -> Result[Array[@hybrid.HybridHit], @query.ParseError]
+pub fn SearchEngine::search_hybrid_dsl_lenient(Self, String, limit? : Int32, strategy? : @hybrid.FusionStrategy, filter? : @hybrid.Filter?, decay? : (String, @hybrid.DecayConfig)?, mmr_lambda? : Double?, highlight? : Bool, highlight_config? : @hybrid.HighlightConfig, query_vector? : Array[Double]?, options? : @query.ParseOptions, model? : @inverted.ScoringModel, strict_dsl? : Bool) -> Array[@hybrid.HybridHit]
+pub fn SearchEngine::search_multi_query(Self, Array[String], limit? : Int32, rrf_k? : Double, filter? : @hybrid.Filter?, synonyms? : @tokenizer.SynonymMap?) -> Array[@hybrid.MultiChannelHit]
+pub fn SearchEngine::search_multi_query_hybrid(Self, Array[String], limit? : Int32, rrf_k? : Double, strategy? : @hybrid.FusionStrategy, filter? : @hybrid.Filter?, decay? : (String, @hybrid.DecayConfig)?, mmr_lambda? : Double?, highlight? : Bool, highlight_config? : @hybrid.HighlightConfig, synonyms? : @tokenizer.SynonymMap?, synonym_weight? : Double, model? : @inverted.ScoringModel) -> Array[@hybrid.HybridHit]
+pub fn SearchEngine::search_phrase(Self, String, slop? : Int32, limit? : Int32) -> Array[@inverted.SearchHit]
+pub fn SearchEngine::search_semantic(Self, String, limit? : Int32, ef? : Int32) -> Array[@vector.VectorHit]
+pub fn SearchEngine::search_semantic_filtered(Self, String, @hybrid.Filter, limit? : Int32, ef? : Int32) -> Array[@vector.VectorHit]
+pub fn SearchEngine::search_vector(Self, Array[Double], limit? : Int32, ef? : Int32) -> Array[@vector.VectorHit]
+pub fn SearchEngine::search_vector_filtered(Self, Array[Double], @hybrid.Filter, limit? : Int32, ef? : Int32) -> Array[@vector.VectorHit]
+pub fn SearchEngine::search_with_synonyms(Self, String, synonyms? : @tokenizer.SynonymMap, synonym_weight? : Double, limit? : Int32, model? : @inverted.ScoringModel) -> Array[@inverted.SearchHit]
+pub fn SearchEngine::snapshot_base_checksum(Self) -> UInt32?
+pub fn SearchEngine::suggest(Self, String, limit? : Int32) -> Array[String]
+pub fn SearchEngine::to_delta_snapshot_base64(Self, Array[@inverted.Document], deleted_ids? : Array[String], include_vectors? : Bool, base_checksum? : UInt32?) -> String
+pub fn SearchEngine::to_delta_snapshot_bytes(Self, Array[@inverted.Document], deleted_ids? : Array[String], include_vectors? : Bool, base_checksum? : UInt32?) -> Array[Byte]
+pub fn SearchEngine::to_snapshot_base64(Self, quantize_vectors? : Bool) -> String
+pub fn SearchEngine::to_snapshot_bytes(Self, quantize_vectors? : Bool) -> Array[Byte]
+pub fn SearchEngine::vector_count(Self) -> Int32
+pub fn SearchEngine::vocab_size(Self) -> Int32
+
+[tokenizer]
+pub fn is_chinese_stopword(String) -> Bool
+pub fn is_cjk_char(Char) -> Bool
+pub fn is_english_stopword(String) -> Bool
+pub fn is_word_char(Char) -> Bool
+pub fn stem_english(String) -> String
+pub struct CjkDict {
+pub fn CjkDict::add_word(Self, String, freq? : Int32) -> Unit
+pub fn CjkDict::add_words(Self, Array[String], freq? : Int32) -> Unit
+pub fn CjkDict::contains(Self, String) -> Bool
+pub fn CjkDict::default_tech() -> Self
+pub fn CjkDict::len(Self) -> Int32
+pub fn CjkDict::max_word_len(Self) -> Int32
+pub fn CjkDict::new() -> Self
+pub fn CjkDict::segment_backward(Self, String) -> Array[(String, Int32, Int32)]
+pub fn CjkDict::segment_backward_chars(Self, Array[Char], Int32, Int32) -> Array[(String, Int32, Int32)]
+pub fn CjkDict::segment_bidirectional(Self, String) -> Array[(String, Int32, Int32)]
+pub fn CjkDict::segment_bidirectional_chars(Self, Array[Char], Int32, Int32) -> Array[(String, Int32, Int32)]
+pub fn CjkDict::segment_forward(Self, String) -> Array[(String, Int32, Int32)]
+pub fn CjkDict::segment_forward_chars(Self, Array[Char], Int32, Int32) -> Array[(String, Int32, Int32)]
+pub fn CjkDict::word_freq(Self, String) -> Int32
+pub struct SynonymMap {
+pub fn SynonymMap::add_group(Self, Array[String]) -> Unit
+pub fn SynonymMap::add_rule(Self, String, Array[String]) -> Unit
+pub fn SynonymMap::default_tech() -> Self
+pub fn SynonymMap::expand_query(Self, String, tokenizer? : Tokenizer, synonym_weight? : Double) -> Array[(String, Double)]
+pub fn SynonymMap::expand_term(Self, String) -> Array[String]
+pub fn SynonymMap::len(Self) -> Int32
+pub fn SynonymMap::new() -> Self
+pub struct Token {
+pub struct Tokenizer {
+pub fn Tokenizer::new(config? : TokenizerConfig) -> Self
+pub fn Tokenizer::term_frequencies(Self, String) -> Map[String, Int32]
+pub fn Tokenizer::terms(Self, String) -> Array[String]
+pub fn Tokenizer::tokenize(Self, String) -> Array[Token]
+pub(all) struct TokenizerConfig {
+pub fn TokenizerConfig::bilingual_dict(dict? : CjkDict, keep_unigrams? : Bool) -> Self
+pub fn TokenizerConfig::default() -> Self
+pub fn TokenizerConfig::exact() -> Self
+
+[chunker]
+pub fn chunk_markdown(String, String, config? : ChunkerConfig) -> Array[Chunk]
+pub fn chunk_text(String, String, config? : ChunkerConfig) -> Array[Chunk]
+pub fn split_sentences(String) -> Array[(String, Int32, Int32)]
+pub struct Chunk {
+pub(all) struct ChunkerConfig {
+pub fn ChunkerConfig::default() -> Self
+pub fn ChunkerConfig::new(max_chars? : Int32, overlap_chars? : Int32, min_chunk_chars? : Int32, preserve_code_blocks? : Bool, prepend_headings? : Bool) -> Self
+
+[inverted]
+pub fn damerau_levenshtein(String, String) -> Int32
+pub fn fuzzy_distance_bounded(String, String, Int32) -> Int32?
+pub(all) struct Bm25Config {
+pub fn Bm25Config::default() -> Self
+pub struct Document {
+pub fn Document::new(String, String, String, tags? : Array[String], metadata? : Map[String, String]) -> Self
+pub struct InvertedIndex {
+pub fn InvertedIndex::all_live_slots(Self) -> Array[Int32]
+pub fn InvertedIndex::all_terms(Self) -> Array[String]
+pub fn InvertedIndex::compact(Self) -> Unit
+pub fn InvertedIndex::doc_count(Self) -> Int32
+pub fn InvertedIndex::explain(Self, String, String, model? : ScoringModel) -> ScoreExplanation?
+pub fn InvertedIndex::fuzzy_slot_scores(Self, String, field? : String?, max_edits? : Int32) -> Map[Int32, (Double, Array[String])]
+pub fn InvertedIndex::get_document(Self, String) -> Document?
+pub fn InvertedIndex::hits_from_slot_scores(Self, Map[Int32, (Double, Array[String])], limit? : Int32) -> Array[SearchHit]
+pub fn InvertedIndex::live_documents(Self) -> Array[Document]
+pub fn InvertedIndex::merge(Self, Self, overwrite? : Bool) -> Int32
+pub fn InvertedIndex::new(tokenizer? : @tokenizer.Tokenizer, bm25? : Bm25Config) -> Self
+pub fn InvertedIndex::phrase_slot_scores(Self, String, field? : String?, slop? : Int32) -> Map[Int32, (Double, Array[String])]
+pub fn InvertedIndex::postings_for(Self, String) -> Array[Posting]
+pub fn InvertedIndex::prefix_slot_scores(Self, String, field? : String?, model? : ScoringModel) -> Map[Int32, (Double, Array[String])]
+pub fn InvertedIndex::remove(Self, String) -> Bool
+pub fn InvertedIndex::search(Self, String, limit? : Int32, model? : ScoringModel) -> Array[SearchHit]
+pub fn InvertedIndex::search_exhaustive(Self, String, limit? : Int32, model? : ScoringModel) -> Array[SearchHit]
+pub fn InvertedIndex::search_fuzzy(Self, String, max_edits? : Int32, limit? : Int32) -> Array[SearchHit]
+pub fn InvertedIndex::search_phrase(Self, String, slop? : Int32, limit? : Int32) -> Array[SearchHit]
+pub fn InvertedIndex::search_with_stats(Self, String, limit? : Int32, model? : ScoringModel) -> (Array[SearchHit], SearchPruningStats)
+pub fn InvertedIndex::search_with_synonyms(Self, String, @tokenizer.SynonymMap, synonym_weight? : Double, limit? : Int32, model? : ScoringModel) -> Array[SearchHit]
+pub fn InvertedIndex::slot_document(Self, Int32) -> Document?
+pub fn InvertedIndex::slot_to_doc_id(Self, Int32) -> String?
+pub fn InvertedIndex::suggest(Self, String, limit? : Int32) -> Array[String]
+pub fn InvertedIndex::suggest_correction(Self, String, max_edits? : Int32) -> SpellSuggestion?
+pub fn InvertedIndex::suggest_with_stats(Self, String, limit? : Int32) -> (Array[String], Int32)
+pub fn InvertedIndex::term_slot_scores(Self, String, field? : String?, model? : ScoringModel) -> Map[Int32, (Double, Array[String])]
+pub fn InvertedIndex::upsert(Self, Document) -> Unit
+pub fn InvertedIndex::vocab_size(Self) -> Int32
+pub struct Posting {
+pub struct PrefixTrie {
+pub fn PrefixTrie::clear(Self) -> Unit
+pub fn PrefixTrie::collect_prefix_with_stats(Self, String) -> (Array[String], Int32)
+pub fn PrefixTrie::contains(Self, String) -> Bool
+pub fn PrefixTrie::insert(Self, String, weight? : Int32) -> Unit
+pub fn PrefixTrie::is_empty(Self) -> Bool
+pub fn PrefixTrie::len(Self) -> Int32
+pub fn PrefixTrie::longest_common_prefix(Self) -> String
+pub fn PrefixTrie::new() -> Self
+pub fn PrefixTrie::remove(Self, String) -> Bool
+pub fn PrefixTrie::search_prefix(Self, String, limit? : Int32) -> Array[String]
+pub(all) struct ScoreExplanation {
+pub fn ScoreExplanation::to_pretty_string(Self) -> String
+pub(all) enum ScoringModel {
+pub(all) struct SearchHit {
+pub(all) struct SearchPruningStats {
+pub(all) struct SpellCorrection {
+pub(all) struct SpellSuggestion {
+pub(all) struct TermExplanation {
+
+[query]
+pub fn execute_node(@inverted.InvertedIndex, QueryNode, limit? : Int32, model? : @inverted.ScoringModel) -> Array[@inverted.SearchHit]
+pub fn execute_query(@inverted.InvertedIndex, String, limit? : Int32, options? : ParseOptions, model? : @inverted.ScoringModel) -> Result[Array[@inverted.SearchHit], ParseError]
+pub fn execute_query_lenient(@inverted.InvertedIndex, String, limit? : Int32, options? : ParseOptions, model? : @inverted.ScoringModel) -> Array[@inverted.SearchHit]
+pub fn lex_query(String) -> Result[Array[LexToken], ParseError]
+pub fn parse_query(String, options? : ParseOptions) -> Result[QueryNode, ParseError]
+pub fn parse_query_lenient(String, options? : ParseOptions) -> QueryNode
+pub(all) enum DefaultOperator {
+pub struct LexToken {
+pub(all) enum LexTokenKind {
+pub struct ParseError {
+pub fn ParseError::new(String, Int32) -> Self
+pub(all) struct ParseOptions {
+pub fn ParseOptions::default() -> Self
+pub fn ParseOptions::new(default_op? : DefaultOperator, default_fuzzy_edits? : Int32) -> Self
+pub(all) enum QueryNode {
+pub fn QueryNode::extract_terms(Self) -> Array[String]
+pub fn QueryNode::to_dsl(Self) -> String
+
+[vector]
+pub fn cosine_similarity(Array[Double], Array[Double]) -> Double
+pub fn distance(Array[Double], Array[Double], Metric) -> Double
+pub fn distance_to_similarity(Double, Metric) -> Double
+pub fn dot(Array[Double], Array[Double]) -> Double
+pub fn l1_distance(Array[Double], Array[Double]) -> Double
+pub fn l2_distance(Array[Double], Array[Double]) -> Double
+pub fn l2_distance_sq(Array[Double], Array[Double]) -> Double
+pub fn l2_norm(Array[Double]) -> Double
+pub fn normalize(Array[Double]) -> Array[Double]
+pub fn recall_at_k(Array[VectorHit], Array[VectorHit]) -> Double
+pub fn similarity(Array[Double], Array[Double], Metric) -> Double
+pub fn sort_and_truncate_vector_hits(Array[VectorHit], Int32) -> Array[VectorHit]
+pub struct HashEmbedder {
+pub fn HashEmbedder::embed(Self, String) -> Array[Double]
+pub fn HashEmbedder::embed_document(Self, String, String, tags? : Array[String]) -> Array[Double]
+pub fn HashEmbedder::new(dim? : Int32, tokenizer? : @tokenizer.Tokenizer) -> Self
+pub(all) struct HnswConfig {
+pub fn HnswConfig::default() -> Self
+pub fn HnswConfig::new(m? : Int32, m_max0? : Int32, ef_construction? : Int32, ef_search? : Int32, metric? : Metric, seed? : UInt64) -> Self
+pub struct HnswIndex {
+pub fn HnswIndex::compact(Self) -> Unit
+pub fn HnswIndex::exact_scan(Self, Array[Double], k? : Int32) -> Array[VectorHit]
+pub fn HnswIndex::exact_scan_filtered(Self, Array[Double], (String) -> Bool, k? : Int32) -> Array[VectorHit]
+pub fn HnswIndex::get_vector(Self, String) -> Array[Double]?
+pub fn HnswIndex::len(Self) -> Int32
+pub fn HnswIndex::live_entries(Self) -> Array[(String, Array[Double])]
+pub fn HnswIndex::merge(Self, Self, overwrite? : Bool) -> Int32
+pub fn HnswIndex::new(config? : HnswConfig) -> Self
+pub fn HnswIndex::remove(Self, String) -> Bool
+pub fn HnswIndex::search(Self, Array[Double], k? : Int32, ef? : Int32) -> Array[VectorHit]
+pub fn HnswIndex::search_filtered(Self, Array[Double], (String) -> Bool, k? : Int32, ef? : Int32) -> Array[VectorHit]
+pub fn HnswIndex::tombstone_count(Self) -> Int32
+pub fn HnswIndex::upsert(Self, String, Array[Double]) -> Unit
+pub(all) struct IvfConfig {
+pub fn IvfConfig::default() -> Self
+pub fn IvfConfig::new(nlist? : Int32, nprobe? : Int32, max_iters? : Int32, metric? : Metric, seed? : UInt64) -> Self
+pub struct IvfIndex {
+pub fn IvfIndex::add(Self, String, Array[Double]) -> Unit
+pub fn IvfIndex::build(Array[(String, Array[Double])], config? : IvfConfig) -> Self
+pub fn IvfIndex::from_parts(IvfConfig, Int32, Array[Array[Double]], Array[Array[Int32]], Array[String], Array[Array[Double]]) -> Self
+pub fn IvfIndex::len(Self) -> Int32
+pub fn IvfIndex::num_cells(Self) -> Int32
+pub fn IvfIndex::search(Self, Array[Double], k? : Int32, nprobe? : Int32) -> Array[VectorHit]
+pub fn IvfIndex::search_filtered(Self, Array[Double], (String) -> Bool, k? : Int32, nprobe? : Int32) -> Array[VectorHit]
+pub fn IvfIndex::search_with_stats(Self, Array[Double], k? : Int32, nprobe? : Int32) -> (Array[VectorHit], Int32)
+pub struct IvfPq8Index {
+pub fn IvfPq8Index::add(Self, String, Array[Double]) -> Unit
+pub fn IvfPq8Index::build(Array[(String, Array[Double])], config? : IvfPqConfig) -> Self
+pub fn IvfPq8Index::compression_ratio(Self) -> Double
+pub fn IvfPq8Index::from_parts(IvfPqConfig, Int32, PqQuantizer, Array[Array[Double]], Array[Array[Int32]], Array[String], Array[Array[Byte]]) -> Self
+pub fn IvfPq8Index::len(Self) -> Int32
+pub fn IvfPq8Index::num_cells(Self) -> Int32
+pub fn IvfPq8Index::search(Self, Array[Double], k? : Int32, nprobe? : Int32) -> Array[VectorHit]
+pub fn IvfPq8Index::search_filtered(Self, Array[Double], (String) -> Bool, k? : Int32, nprobe? : Int32) -> Array[VectorHit]
+pub fn IvfPq8Index::search_with_stats(Self, Array[Double], k? : Int32, nprobe? : Int32) -> (Array[VectorHit], Int32)
+pub(all) struct IvfPqConfig {
+pub fn IvfPqConfig::default() -> Self
+pub fn IvfPqConfig::new(ivf? : IvfConfig, pq? : PqConfig) -> Self
+pub(all) enum Metric {
+pub(all) struct PqConfig {
+pub fn PqConfig::default() -> Self
+pub fn PqConfig::new(m? : Int32, ksub? : Int32, max_iters? : Int32, metric? : Metric, seed? : UInt64) -> Self
+pub struct PqIndex {
+pub fn PqIndex::add(Self, String, Array[Double]) -> Unit
+pub fn PqIndex::build(Array[(String, Array[Double])], config? : PqConfig) -> Self
+pub fn PqIndex::compression_ratio(Self) -> Double
+pub fn PqIndex::from_parts(PqConfig, PqQuantizer, Array[String], Array[Array[Byte]]) -> Self
+pub fn PqIndex::len(Self) -> Int32
+pub fn PqIndex::search(Self, Array[Double], k? : Int32) -> Array[VectorHit]
+pub fn PqIndex::search_filtered(Self, Array[Double], (String) -> Bool, k? : Int32) -> Array[VectorHit]
+pub struct PqQuantizer {
+pub fn PqQuantizer::adc_distance(Self, Array[Array[Double]], Array[Byte], Metric) -> Double
+pub fn PqQuantizer::build_distance_table(Self, Array[Double], Metric) -> Array[Array[Double]]
+pub fn PqQuantizer::compression_ratio(Self) -> Double
+pub fn PqQuantizer::decode(Self, Array[Byte]) -> Array[Double]
+pub fn PqQuantizer::encode(Self, Array[Double]) -> Array[Byte]
+pub fn PqQuantizer::fit(Array[Array[Double]], config? : PqConfig) -> Self
+pub fn PqQuantizer::from_parts(Int32, Array[Array[Array[Double]]]) -> Self
+pub struct Sq8Index {
+pub fn Sq8Index::build(Array[(String, Array[Double])], metric? : Metric) -> Self
+pub fn Sq8Index::len(Self) -> Int32
+pub fn Sq8Index::search(Self, Array[Double], k? : Int32) -> Array[VectorHit]
+pub fn Sq8Index::search_filtered(Self, Array[Double], (String) -> Bool, k? : Int32) -> Array[VectorHit]
+pub struct Sq8Quantizer {
+pub fn Sq8Quantizer::asymmetric_dot(Self, Array[Double], Array[Byte]) -> Double
+pub fn Sq8Quantizer::asymmetric_l2_sq(Self, Array[Double], Array[Byte]) -> Double
+pub fn Sq8Quantizer::compression_ratio(Self) -> Double
+pub fn Sq8Quantizer::decode(Self, Array[Byte]) -> Array[Double]
+pub fn Sq8Quantizer::encode(Self, Array[Double]) -> Array[Byte]
+pub fn Sq8Quantizer::fit(Array[Array[Double]]) -> Self
+pub(all) struct VectorHit {
+pub struct VpNode {
+pub struct VpTree {
+pub fn VpTree::build(Array[(String, Array[Double])], metric? : Metric) -> Self
+pub fn VpTree::len(Self) -> Int32
+pub fn VpTree::search(Self, Array[Double], k? : Int32) -> Array[VectorHit]
+pub fn VpTree::search_filtered(Self, Array[Double], (String) -> Bool, k? : Int32) -> Array[VectorHit]
+pub fn VpTree::search_filtered_with_stats(Self, Array[Double], (String) -> Bool, k? : Int32) -> (Array[VectorHit], Int32)
+pub fn VpTree::search_with_stats(Self, Array[Double], k? : Int32) -> (Array[VectorHit], Int32)
+
+[hybrid]
+pub fn apply_decay(Array[HybridHit], Map[String, @inverted.Document], String, DecayConfig) -> Array[HybridHit]
+pub fn average_pairwise_diversity(Array[String], Map[String, Array[Double]]) -> Double
+pub fn average_precision(Array[HybridHit], Map[String, Double], k? : Int32) -> Double
+pub fn build_rag_context(Array[HybridHit], Map[String, @inverted.Document], config? : RagContextConfig) -> RagContext
+pub fn compute_decay_factor(Double, DecayConfig) -> Double
+pub fn compute_facets(Array[@inverted.Document], Array[String]) -> Map[String, Array[FacetBucket]]
+pub fn evaluate_batch(Array[Array[HybridHit]], Array[EvalCase], k? : Int32) -> EvalReport
+pub fn filter_documents(Array[@inverted.Document], Filter) -> Array[@inverted.Document]
+pub fn fuse_hits(Array[@inverted.SearchHit], Array[@vector.VectorHit], strategy? : FusionStrategy, limit? : Int32) -> Array[HybridHit]
+pub fn fuse_ranked_lists(Array[(Array[String], Double)], k? : Double, limit? : Int32) -> Array[MultiChannelHit]
+pub fn highlight_snippet(String, Array[String], tokenizer? : @tokenizer.Tokenizer, config? : HighlightConfig) -> String
+pub fn mrr_at_k(Array[HybridHit], Map[String, Double], k? : Int32) -> Double
+pub fn multi_channel_to_hybrid_hits(Array[MultiChannelHit]) -> Array[HybridHit]
+pub fn ndcg_at_k(Array[HybridHit], Map[String, Double], k? : Int32) -> Double
+pub fn parse_decay_value(String) -> Double?
+pub fn parse_iso_date_days(String) -> Double?
+pub fn precision_at_k(Array[HybridHit], Map[String, Double], k? : Int32) -> Double
+pub fn recall_at_k(Array[HybridHit], Map[String, Double], k? : Int32) -> Double
+pub fn rerank_mmr(Array[HybridHit], Map[String, Array[Double]], lambda? : Double, limit? : Int32) -> Array[HybridHit]
+pub(all) struct DecayConfig {
+pub fn DecayConfig::exponential(origin~ : Double, scale~ : Double, offset? : Double, decay? : Double, weight? : Double, missing_factor? : Double) -> Self
+pub fn DecayConfig::gaussian(origin~ : Double, scale~ : Double, offset? : Double, decay? : Double, weight? : Double, missing_factor? : Double) -> Self
+pub fn DecayConfig::linear(origin~ : Double, scale~ : Double, offset? : Double, decay? : Double, weight? : Double, missing_factor? : Double) -> Self
+pub fn DecayConfig::new(curve? : DecayCurve, origin~ : Double, scale~ : Double, offset? : Double, decay? : Double, weight? : Double, missing_factor? : Double) -> Self
+pub(all) enum DecayCurve {
+pub(all) struct EvalCase {
+pub fn EvalCase::new(String, Map[String, Double]) -> Self
+pub(all) struct EvalReport {
+pub(all) struct FacetBucket {
+pub(all) enum Filter {
+pub fn Filter::matches(Self, @inverted.Document) -> Bool
+pub(all) enum FusionStrategy {
+pub fn FusionStrategy::default_rrf() -> Self
+pub(all) struct HighlightConfig {
+pub fn HighlightConfig::default() -> Self
+pub fn HighlightConfig::new(max_chars? : Int32, open_tag? : String, close_tag? : String, ellipsis? : String) -> Self
+pub(all) struct HybridHit {
+pub(all) struct MultiChannelHit {
+pub(all) struct RagCitation {
+pub(all) struct RagContext {
+pub(all) struct RagContextConfig {
+pub fn RagContextConfig::default() -> Self
+pub fn RagContextConfig::new(max_chars? : Int32, max_chunks? : Int32, group_by_parent? : Bool, include_citations? : Bool, min_score? : Double, separator? : String) -> Self
+
+[codec]
+pub fn crc32(Array[Byte], start? : Int32, end? : Int32) -> UInt32
+pub fn decode_base64(String) -> Result[Array[Byte], CodecError]
+pub fn decode_compressed_postings(Array[Byte], start? : Int32, end? : Int32) -> Result[Array[DecodedTermPostings], CodecError]
+pub fn decode_delta_ints(Array[Byte], Int32) -> Result[(Array[Int32], Int32), CodecError]
+pub fn decode_delta_snapshot(Array[Byte]) -> Result[DeltaSnapshot, CodecError]
+pub fn decode_f64_le(Array[Byte], Int32) -> Result[(Double, Int32), CodecError]
+pub fn decode_ivf_pq_snapshot(Array[Byte]) -> Result[@vector.IvfPq8Index, CodecError]
+pub fn decode_ivf_snapshot(Array[Byte]) -> Result[@vector.IvfIndex, CodecError]
+pub fn decode_pq_snapshot(Array[Byte]) -> Result[@vector.PqIndex, CodecError]
+pub fn decode_snapshot(Array[Byte]) -> Result[SnapshotData, CodecError]
+pub fn decode_string(Array[Byte], Int32) -> Result[(String, Int32), CodecError]
+pub fn decode_u32_le(Array[Byte], Int32) -> Result[(UInt32, Int32), CodecError]
+pub fn decode_varint(Array[Byte], Int32) -> Result[(UInt64, Int32), CodecError]
+pub let delta_snapshot_version : Int32
+pub fn encode_base64(Array[Byte]) -> String
+pub fn encode_delta_ints(Array[Byte], Array[Int32]) -> Unit
+pub fn encode_delta_snapshot(Array[@inverted.Document], deleted_ids? : Array[String], vectors? : @vector.HnswIndex?, base_checksum? : UInt32?) -> Array[Byte]
+pub fn encode_f64_le(Array[Byte], Double) -> Unit
+pub fn encode_ivf_pq_snapshot(@vector.IvfPq8Index) -> Array[Byte]
+pub fn encode_ivf_snapshot(@vector.IvfIndex, quantize? : Bool) -> Array[Byte]
+pub fn encode_pq_snapshot(@vector.PqIndex) -> Array[Byte]
+pub fn encode_snapshot(@inverted.InvertedIndex, vectors? : @vector.HnswIndex?, quantize_vectors? : Bool) -> Array[Byte]
+pub fn encode_string(Array[Byte], String) -> Unit
+pub fn encode_u32_le(Array[Byte], UInt32) -> Unit
+pub fn encode_varint(Array[Byte], UInt64) -> Unit
+pub fn export_documents_json(Array[@inverted.Document]) -> String
+pub fn frame_checksum(Array[Byte]) -> UInt32?
+pub fn import_documents_json(String) -> Result[Array[@inverted.Document], CodecError]
+pub let ivf_pq_snapshot_version : Int32
+pub let ivf_snapshot_version : Int32
+pub fn posting_compression_ratio(@inverted.InvertedIndex) -> Double
+pub let pq_snapshot_version : Int32
+pub let snapshot_version : Int32
+pub(all) enum CodecError {
+pub(all) struct DecodedPosting {
+pub(all) struct DecodedTermPostings {
+pub(all) struct DeltaSnapshot {
+pub struct SnapshotData {
+
+[web]
+pub fn ms_add_document(String, String, String, String, String, String) -> String
+pub fn ms_add_document_with_vector(String, String, String, String, String, String, String) -> String
+pub fn ms_add_markdown(String, String, String) -> String
+pub fn ms_did_you_mean_json(String) -> String
+pub fn ms_evaluate_batch_json(String, Int32, String, String, Bool) -> String
+pub fn ms_explain_json(String, String, String) -> String
+pub fn ms_export_corpus_json() -> String
+pub fn ms_export_snapshot_b64() -> String
+pub fn ms_export_snapshot_sq8_b64() -> String
+pub fn ms_facets_json(String, String) -> String
+pub fn ms_import_corpus_json(String) -> String
+pub fn ms_import_snapshot_b64(String) -> String
+pub fn ms_init_api_docs() -> String
+pub fn ms_init_demo() -> String
+pub fn ms_remove_document(String) -> String
+pub fn ms_reset() -> String
+pub fn ms_retrieve_rag_context_json(String, Int32, String, String, Int32, Bool, Int32) -> String
+pub fn ms_retrieve_rag_multi_query_json(String, Int32, String, String, Int32, Bool, Int32) -> String
+pub fn ms_search_decay_json(String, String, Int32, String, String, Int32, String, Double, Double, Int32) -> String
+pub fn ms_search_hybrid_vector_json(String, String, Int32, String, String, Int32) -> String
+pub fn ms_search_json(String, String, Int32, String, String, Int32) -> String
+pub fn ms_search_multi_query_json(String, Int32, String, String, Int32, Bool, Double) -> String
+pub fn ms_search_vector_json(String, Int32, String, String) -> String
+pub fn ms_search_vector_pq8_json(String, Int32, String, String) -> String
+pub fn ms_stats_json() -> String
+pub fn ms_suggest_json(String, Int32) -> String
+pub fn ms_tokenize_json(String, Bool) -> String
