@@ -19,7 +19,7 @@
   - `codec/delta_snapshot.mbt` + `moonsearch.mbt`：`"MSCH"` v3 全量快照（向后兼容 v1/v2 解码）与轻量增量 Delta 帧（新增文档 + 软删 ID 集合 + 可选向量 + CRC32，`base_checksum` 链式绑定，引擎级 `to_delta_snapshot_bytes` / `apply_delta_snapshot_bytes` / `apply_delta_snapshots_bytes`）；
   - `web/bridge.mbt`：新增 4 个外部真实向量 ESM 导出（`ms_add_document_with_vector`、`ms_search_vector_json`、`ms_search_hybrid_vector_json`、`ms_search_vector_pq8_json`，累计 27 个导出）；
   - `examples/transformers-js-rag/`：Transformers.js `all-MiniLM-L6-v2` / `bge-small-zh-v1.5` 真实 384d/512d 向量灌入 HNSW 并对比 Hybrid RRF / PQ8 / MSCH v3 快照的浏览器示例；
-  - 证据：`codec/delta_snapshot_test.mbt`、`delta_snapshot_test.mbt`、`web/web_test.mbt`、`cmd/cli/lib/helpers_test.mbt`、`benchmarks/lib/eval_test.mbt`、`benchmarks/lib/beir_test.mbt`、`benchmarks/lib/gzip_test.mbt`、`vector/pq_adc_test.mbt`、`hybrid/fusion_opt_test.mbt`、`vector/embedder_opt_test.mbt`、`tokenizer/terms_opt_test.mbt` 等；总测试数提升至 **327 tests**（`wasm` / `wasm-gc` / `js` 三端全绿，0 warnings）。
+  - 证据：`codec/delta_snapshot_test.mbt`、`delta_snapshot_test.mbt`、`web/web_test.mbt`、`cmd/cli/lib/helpers_test.mbt`、`cmd/api-audit/lib/manifest_test.mbt`、`benchmarks/lib/eval_test.mbt`、`benchmarks/lib/beir_test.mbt`、`benchmarks/lib/gzip_test.mbt`、`vector/pq_adc_test.mbt`、`hybrid/fusion_opt_test.mbt`、`vector/embedder_opt_test.mbt`、`tokenizer/terms_opt_test.mbt` 等；总测试数提升至 **330 tests**（`wasm` / `wasm-gc` / `js` 三端全绿，0 warnings）。
 - **核心新增能力（`v0.5.1`）**：
   - `hybrid/eval.mbt`：批量 IR 评测数据结构与流水线（`EvalCase`、`EvalReport`、`evaluate_batch`，汇总 NDCG@K / MRR@K / MAP / P@K / R@K）；
   - `moonsearch.mbt`：引擎级 Multi-Query 混合检索与 RAG 组装（`SearchEngine::search_multi_query_hybrid`、`retrieve_rag_context_multi_query`、`evaluate_retrieval`）；
@@ -134,7 +134,8 @@ ssh -o BatchMode=yes 21.6.137.48 "cd ~/moonsearch_build && ~/.moon/bin/moon publ
   - 已实现 `cmd/cli`（MoonBit executable）：`index <dir> <snapshot.b64> [--sq8] [--tags=a,b]` 递归标题感知切块并导出 MSCH v3 Base64 快照；`search <snapshot.b64> <query> [limit]` 严格混合 DSL 检索；`rag` / `multi-rag` 输出预算受限带引用 RAG 上下文；`info` 查看文档/向量/词表统计；
   - 已通过 `moon check --deny-warn` 与命令行冒烟测试（2 份 Markdown 索引 → 快照 3988 chars → search/rag/info 全部正常）；新增 `cmd/cli/lib/helpers_test.mbt` 4 个单元测试、`scripts/test_cli.sh` 端到端冒烟脚本并接入 CI；CLI 包限制 `supported_targets = "wasm"`，避免无 fs 的 wasm-gc/js 目标编译失败。
 - [ ] **API 冻结与 `v1.0.0` 正式发布**：
-  - 逐包审校 9 个 `pkg.generated.mbti` 公共接口，确保语义化版本向后兼容、0 警告、全量单测与文档示例通过。
+  - 逐包审校 9 个 `pkg.generated.mbti` 公共接口，确保语义化版本向后兼容、0 警告、全量单测与文档示例通过；
+  - 进展：已新增 `docs/API_CONTRACT.txt`（9 个核心子包共 378 行公共声明）与 `cmd/api-audit`（`--update` 生成契约；默认校验报告 removed/added，发现破坏性删除非零退出；已接入 CI）及 `cmd/api-audit/lib/manifest_test.mbt` 3 个解析/差异/投影测试；`v1.0.0` 正式版本发布待阶段三完成后收口。
 
 ---
 

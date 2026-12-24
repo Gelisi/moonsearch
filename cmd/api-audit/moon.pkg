@@ -1,0 +1,9 @@
+import {
+  "Gelisi/moonsearch/cmd/api-audit/lib",
+  "moonbitlang/core/async/fs",
+  "moonbitlang/core/env",
+}
+
+pkgtype(kind: "executable")
+
+supported_targets = "wasm"

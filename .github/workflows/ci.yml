@@ -24,6 +24,9 @@ jobs:
       - name: Type check (deny warnings)
         run: moon check --deny-warn
 
+      - name: Audit public API contract
+        run: moon run cmd/api-audit --target wasm
+
       - name: Run unit & integration tests (WASM target)
         run: moon test --target wasm
 
