@@ -9,6 +9,7 @@ import {
   "Gelisi/moonsearch/query",
   "Gelisi/moonsearch/tokenizer",
   "Gelisi/moonsearch/vector",
+  "moonbitlang/core/debug",
 }
 
 // Values
@@ -16,18 +17,29 @@ import {
 // Errors
 
 // Types and methods
+#derive(Eq, @debug.Debug)
+pub(all) struct DeltaApplyReport {
+  added : Int32
+  deleted : Int32
+  missing_deleted : Int32
+}
+
 pub struct SearchEngine {
   index : @inverted.InvertedIndex
   chunker_config : @chunker.ChunkerConfig
   vector_index : @vector.HnswIndex
   embedder : @vector.HashEmbedder
   synonyms : @tokenizer.SynonymMap
+  mut base_snapshot_crc : UInt32?
 }
 pub fn SearchEngine::add_document(Self, String, String, String, tags? : Array[String], metadata? : Map[String, String]) -> Unit
 pub fn SearchEngine::add_document_with_vector(Self, String, String, String, Array[Double], tags? : Array[String], metadata? : Map[String, String]) -> Unit
 pub fn SearchEngine::add_documents(Self, Array[@inverted.Document]) -> Int32
 pub fn SearchEngine::add_markdown(Self, String, String, tags? : Array[String]) -> Array[@chunker.Chunk]
 pub fn SearchEngine::all_doc_ids(Self) -> Array[String]
+pub fn SearchEngine::apply_delta_snapshot_base64(Self, String) -> Result[DeltaApplyReport, @codec.CodecError]
+pub fn SearchEngine::apply_delta_snapshot_bytes(Self, Array[Byte]) -> Result[DeltaApplyReport, @codec.CodecError]
+pub fn SearchEngine::apply_delta_snapshots_bytes(Self, Array[Array[Byte]]) -> Result[DeltaApplyReport, @codec.CodecError]
 pub fn SearchEngine::compact(Self) -> Unit
 pub fn SearchEngine::did_you_mean(Self, String, max_edits? : Int32) -> @inverted.SpellSuggestion?
 pub fn SearchEngine::doc_count(Self) -> Int32
@@ -63,7 +75,10 @@ pub fn SearchEngine::search_semantic_filtered(Self, String, @hybrid.Filter, limi
 pub fn SearchEngine::search_vector(Self, Array[Double], limit? : Int32, ef? : Int32) -> Array[@vector.VectorHit]
 pub fn SearchEngine::search_vector_filtered(Self, Array[Double], @hybrid.Filter, limit? : Int32, ef? : Int32) -> Array[@vector.VectorHit]
 pub fn SearchEngine::search_with_synonyms(Self, String, synonyms? : @tokenizer.SynonymMap, synonym_weight? : Double, limit? : Int32, model? : @inverted.ScoringModel) -> Array[@inverted.SearchHit]
+pub fn SearchEngine::snapshot_base_checksum(Self) -> UInt32?
 pub fn SearchEngine::suggest(Self, String, limit? : Int32) -> Array[String]
+pub fn SearchEngine::to_delta_snapshot_base64(Self, Array[@inverted.Document], deleted_ids? : Array[String], include_vectors? : Bool, base_checksum? : UInt32?) -> String
+pub fn SearchEngine::to_delta_snapshot_bytes(Self, Array[@inverted.Document], deleted_ids? : Array[String], include_vectors? : Bool, base_checksum? : UInt32?) -> Array[Byte]
 pub fn SearchEngine::to_snapshot_base64(Self, quantize_vectors? : Bool) -> String
 pub fn SearchEngine::to_snapshot_bytes(Self, quantize_vectors? : Bool) -> Array[Byte]
 pub fn SearchEngine::vector_count(Self) -> Int32

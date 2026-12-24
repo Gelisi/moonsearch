@@ -11,36 +11,64 @@ pub struct HashEmbedder {
 
 ///|
 pub fn HashEmbedder::new(
-  dim? : Int32 = 128,
-  tokenizer? : @tokenizer.Tokenizer = @tokenizer.Tokenizer::new(),
+  dim~ : Int32 = 128,
+  tokenizer~ : @tokenizer.Tokenizer = @tokenizer.Tokenizer::new(),
 ) -> HashEmbedder {
   let eff_dim = if dim < 16 { 16 } else { dim }
-  { dim: eff_dim, tokenizer }
+  { dim: eff_dim, tokenizer, }
 }
 
 ///|
-fn fnv1a_64(s : String, salt : UInt64) -> UInt64 {
+fn fnv1a_step(h : UInt64, c : Char) -> UInt64 {
+  let code = c.to_int().to_uint64()
+  let mut next = (h ^ (code & 0xFFUL)) * 1099511628211UL
+  let hi = (code >> 8) & 0xFFUL
+  if hi != 0UL {
+    next = (next ^ hi) * 1099511628211UL
+  }
+  next
+}
+
+///|
+/// Hash a `"<prefix>:" + text` feature directly without allocating the
+/// concatenated string.
+fn fnv1a_prefixed_text(prefix : Char, text : String, salt : UInt64) -> UInt64 {
   let mut h : UInt64 = 14695981039346656037UL ^ salt
-  for c in s {
-    let code = c.to_int().to_uint64()
-    h = (h ^ (code & 0xFFUL)) * 1099511628211UL
-    let hi = (code >> 8) & 0xFFUL
-    if hi != 0UL {
-      h = (h ^ hi) * 1099511628211UL
-    }
+  h = fnv1a_step(h, prefix)
+  h = fnv1a_step(h, ':')
+  for c in text {
+    h = fnv1a_step(h, c)
   }
   h
 }
 
 ///|
-fn add_hashed_feature(
+/// Hash a `"<prefix>:" + a + b + c` trigram feature without building a
+/// StringBuilder or temporary String.
+fn fnv1a_prefixed_trigram(
+  prefix : Char,
+  a : Char,
+  b : Char,
+  c : Char,
+  salt : UInt64,
+) -> UInt64 {
+  let mut h : UInt64 = 14695981039346656037UL ^ salt
+  h = fnv1a_step(h, prefix)
+  h = fnv1a_step(h, ':')
+  h = fnv1a_step(h, a)
+  h = fnv1a_step(h, b)
+  h = fnv1a_step(h, c)
+  h
+}
+
+///|
+fn add_hashed_pair(
   vec : Array[Double],
   dim : Int32,
-  feature : String,
+  h1 : UInt64,
+  h2 : UInt64,
   weight : Double,
 ) -> Unit {
-  let h1 = fnv1a_64(feature, 0xA5A5A5A5A5A5A5A5UL)
-  let h2 = fnv1a_64(feature, 0x5A5A5A5A5A5A5A5AUL)
   let bucket = (h1 % dim.to_uint64()).to_int()
   let sign = if (h2 & 1UL) == 0UL { 1.0 } else { -1.0 }
   vec[bucket] += sign * weight
@@ -65,25 +93,22 @@ fn accumulate_text_features(
     } else {
       1.5 * field_weight
     }
-    add_hashed_feature(vec, embedder.dim, "T:" + t, base_w)
+    let token_h1 = fnv1a_prefixed_text('T', t, 0xA5A5A5A5A5A5A5A5UL)
+    let token_h2 = fnv1a_prefixed_text('T', t, 0x5A5A5A5A5A5A5A5AUL)
+    add_hashed_pair(vec, embedder.dim, token_h1, token_h2, base_w)
 
     // Subword ASCII trigrams give morphological & typo tolerance
     if !tok.is_cjk {
       let chars = t.to_array()
-      if chars.length() >= 3 {
-        let padded : Array[Char] = ['<']
-        for ch in chars {
-          padded.push(ch)
-        }
-        padded.push('>')
-        for i = 0; i + 2 < padded.length(); i = i + 1 {
-          let sb = StringBuilder()
-          sb.write_char('G')
-          sb.write_char(':')
-          sb.write_char(padded[i])
-          sb.write_char(padded[i + 1])
-          sb.write_char(padded[i + 2])
-          add_hashed_feature(vec, embedder.dim, sb.to_string(), 0.7 * field_weight)
+      let len = chars.length()
+      if len >= 3 {
+        for i = 0; i < len; i = i + 1 {
+          let a = if i == 0 { '<' } else { chars[i - 1] }
+          let b = chars[i]
+          let c = if i + 1 == len { '>' } else { chars[i + 1] }
+          let g_h1 = fnv1a_prefixed_trigram('G', a, b, c, 0xA5A5A5A5A5A5A5A5UL)
+          let g_h2 = fnv1a_prefixed_trigram('G', a, b, c, 0x5A5A5A5A5A5A5A5AUL)
+          add_hashed_pair(vec, embedder.dim, g_h1, g_h2, 0.7 * field_weight)
         }
       }
     }
@@ -104,7 +129,7 @@ pub fn HashEmbedder::embed_document(
   self : HashEmbedder,
   title : String,
   body : String,
-  tags? : Array[String] = [],
+  tags~ : Array[String] = [],
 ) -> Array[Double] {
   let vec : Array[Double] = Array::make(self.dim, 0.0)
   accumulate_text_features(self, vec, title, 2.0)
