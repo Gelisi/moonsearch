@@ -1,0 +1,50 @@
+name: Sync Prebuilt Demo Bundle
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+      - "release/**"
+    paths:
+      - "web/**"
+      - "scripts/build_demo.sh"
+      - "moon.mod"
+      - "moon.pkg"
+      - ".github/workflows/sync-demo.yml"
+
+permissions:
+  contents: write
+
+jobs:
+  sync-demo:
+    if: github.actor != 'github-actions[bot]'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Install MoonBit toolchain
+        run: |
+          curl -fsSL https://cli.moonbitlang.com/install/unix.sh | bash
+          echo "$HOME/.moon/bin" >> $GITHUB_PATH
+
+      - name: Verify toolchain version
+        run: moon version --all
+
+      - name: Rebuild browser ESM bundle
+        run: bash scripts/build_demo.sh
+
+      - name: Commit bundle if changed
+        run: |
+          if git diff --quiet -- demo/moonsearch_web.js demo/moonsearch_web.d.ts demo/LICENSE demo/NOTICE; then
+            echo "demo bundle already up to date"
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add demo/moonsearch_web.js demo/moonsearch_web.d.ts demo/LICENSE demo/NOTICE
+          git commit -m "build: sync prebuilt browser demo bundle"
+          git push origin HEAD
