@@ -1,0 +1,185 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>MoonSearch × Transformers.js 真实语义向量 RAG 示例</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #0b1020;
+      --panel: #121a31;
+      --panel-2: #182445;
+      --border: #2a3b66;
+      --text: #e7edf9;
+      --muted: #97a7c7;
+      --accent: #7aa2ff;
+      --green: #57d39b;
+      --amber: #f7c873;
+      --red: #ff7b8a;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+      background: radial-gradient(1100px 620px at 15% -10%, #1b2b58 0%, var(--bg) 58%);
+      color: var(--text);
+      min-height: 100vh;
+    }
+    header {
+      padding: 28px 22px 12px;
+      max-width: 1180px;
+      margin: 0 auto;
+    }
+    h1 { margin: 0 0 8px; font-size: 26px; letter-spacing: -0.02em; }
+    .subtitle { color: var(--muted); font-size: 14px; line-height: 1.6; }
+    main {
+      max-width: 1180px;
+      margin: 0 auto;
+      padding: 16px 22px 48px;
+      display: grid;
+      grid-template-columns: minmax(280px, 360px) 1fr;
+      gap: 18px;
+    }
+    @media (max-width: 900px) { main { grid-template-columns: 1fr; } }
+    .panel {
+      background: linear-gradient(180deg, rgba(24,36,69,0.95), rgba(18,26,49,0.95));
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 16px;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.22);
+    }
+    .panel h2 { margin: 0 0 12px; font-size: 15px; color: #cfe0ff; }
+    label { display: block; font-size: 12px; color: var(--muted); margin: 10px 0 4px; }
+    select, textarea, input {
+      width: 100%;
+      background: #0d1428;
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 9px 10px;
+      font-size: 14px;
+      font-family: inherit;
+    }
+    textarea { min-height: 210px; resize: vertical; line-height: 1.5; }
+    button {
+      border: 1px solid #3b5aa0;
+      background: linear-gradient(180deg, #2a4c96, #203a78);
+      color: white;
+      border-radius: 9px;
+      padding: 9px 13px;
+      font-size: 13px;
+      cursor: pointer;
+      transition: filter 0.15s ease;
+    }
+    button:hover:not(:disabled) { filter: brightness(1.12); }
+    button:disabled { opacity: 0.55; cursor: not-allowed; }
+    .row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      border: 1px solid var(--border);
+      background: #0e1730;
+      border-radius: 999px;
+      padding: 4px 10px;
+      font-size: 12px;
+      color: var(--muted);
+      margin: 2px 4px 2px 0;
+    }
+    .badge b { color: var(--text); font-weight: 600; }
+    .status { font-size: 12px; color: var(--muted); margin-top: 10px; min-height: 18px; }
+    .status.error { color: var(--red); }
+    .status.ok { color: var(--green); }
+    .results { display: grid; gap: 12px; }
+    .result-card {
+      background: rgba(13, 20, 40, 0.72);
+      border: 1px solid var(--border);
+      border-radius: 11px;
+      padding: 12px;
+    }
+    .result-title { font-size: 14px; font-weight: 650; margin-bottom: 4px; }
+    .result-meta { font-size: 12px; color: var(--muted); margin-bottom: 6px; }
+    .result-body { font-size: 13px; color: #c9d6ef; line-height: 1.55; }
+    .score { color: var(--green); font-weight: 600; }
+    .mode-title { display: flex; align-items: center; justify-content: space-between; margin: 4px 0 8px; }
+    .mode-title h3 { margin: 0; font-size: 14px; color: #d7e4ff; }
+    .small { font-size: 12px; color: var(--muted); }
+    .stack { display: grid; gap: 14px; }
+    code { background: #0d1428; padding: 1px 5px; border-radius: 5px; font-size: 12px; }
+    .log {
+      background: #0a1124;
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 9px 10px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 12px;
+      color: #a9b9d8;
+      white-space: pre-wrap;
+      max-height: 150px;
+      overflow: auto;
+      margin-top: 10px;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>MoonSearch × Transformers.js 真实语义向量 RAG</h1>
+    <div class="subtitle">
+      在浏览器中加载 <code>all-MiniLM-L6-v2</code>（384d）或 <code>bge-small-zh-v1.5</code> 生成真实语义向量，
+      灌入 MoonSearch HNSW / PQ8 向量索引，对比 Dense HNSW、BM25F + Vector RRF 混合检索与 PQ8 压缩检索。
+      全部检索与持久化均在本地完成，零后端依赖。
+    </div>
+  </header>
+
+  <main>
+    <section class="panel stack">
+      <div>
+        <h2>1. 模型与语料</h2>
+        <label for="model-select">Transformers.js 模型</label>
+        <select id="model-select">
+          <option value="Xenova/all-MiniLM-L6-v2" selected>Xenova/all-MiniLM-L6-v2 · 384d · 英文/多语快速模型</option>
+          <option value="Xenova/bge-small-zh-v1.5">Xenova/bge-small-zh-v1.5 · 512d · 中文语义检索</option>
+        </select>
+        <label for="corpus-input">Markdown/文本语料（用 <code>=== id ===</code> 分隔）</label>
+        <textarea id="corpus-input" spellcheck="false"></textarea>
+        <div class="row">
+          <button id="btn-index">加载模型并生成向量建索引</button>
+        </div>
+        <div id="index-status" class="status">尚未加载模型。</div>
+        <div id="stats-badges"></div>
+      </div>
+
+      <div>
+        <h2>2. 语义检索</h2>
+        <label for="query-input">查询（将用同一模型生成向量）</label>
+        <input id="query-input" type="text" value="如何在浏览器离线运行语义向量检索？" />
+        <div class="row">
+          <button id="btn-search" disabled>检索并对比三种索引</button>
+        </div>
+        <div id="search-status" class="status"></div>
+      </div>
+
+      <div>
+        <h2>3. MSCH v3 持久化</h2>
+        <div class="row">
+          <button id="btn-snapshot" disabled>导出快照并写入 localStorage</button>
+          <button id="btn-snapshot-clear" disabled>清空已存快照</button>
+        </div>
+        <div id="snapshot-status" class="status"></div>
+      </div>
+
+      <div class="log" id="log">等待操作…</div>
+    </section>
+
+    <section class="panel">
+      <h2>检索结果对比</h2>
+      <div id="results" class="results">
+        <div class="small">点击左侧「加载模型并生成向量建索引」，然后执行检索。</div>
+      </div>
+    </section>
+  </main>
+
+  <script type="module" src="./app.js"></script>
+</body>
+</html>

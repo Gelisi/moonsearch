@@ -37,6 +37,20 @@ jobs:
         run: |
           moon run cmd/main --target js
           moon run cmd/bench --target js
+          moon run benchmarks --target js
+
+      - name: Run BEIR-format benchmark fixture (WASM target)
+        run: |
+          moon run benchmarks/beir --target wasm -- \
+            benchmarks/fixtures/sample_corpus.jsonl \
+            benchmarks/fixtures/sample_queries.jsonl \
+            benchmarks/fixtures/sample_qrels.tsv 5
+
+      - name: Run CLI smoke tests
+        run: bash scripts/test_cli.sh
+
+      - name: Run MCP server smoke tests
+        run: node examples/mcp-server/test.mjs
 
       - name: Build release Web ESM foreign-library bundle
         run: moon build --target js --release web

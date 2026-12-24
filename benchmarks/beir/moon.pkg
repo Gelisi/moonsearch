@@ -1,0 +1,12 @@
+import {
+  "Gelisi/moonsearch",
+  "Gelisi/moonsearch/benchmarks/lib",
+  "moonbitlang/core/async/fs",
+  "moonbitlang/core/env",
+  "moonbitlang/core/string",
+  "moonbitlang/core/bench" @corebench,
+}
+
+pkgtype(kind: "executable")
+
+supported_targets = "wasm"

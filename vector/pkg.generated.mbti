@@ -66,6 +66,7 @@ pub struct HnswIndex {
   mut live_count : Int32
   mut rng_state : UInt64
 }
+pub fn HnswIndex::compact(Self) -> Unit
 pub fn HnswIndex::exact_scan(Self, Array[Double], k? : Int32) -> Array[VectorHit]
 pub fn HnswIndex::exact_scan_filtered(Self, Array[Double], (String) -> Bool, k? : Int32) -> Array[VectorHit]
 pub fn HnswIndex::get_vector(Self, String) -> Array[Double]?
@@ -76,6 +77,7 @@ pub fn HnswIndex::new(config? : HnswConfig) -> Self
 pub fn HnswIndex::remove(Self, String) -> Bool
 pub fn HnswIndex::search(Self, Array[Double], k? : Int32, ef? : Int32) -> Array[VectorHit]
 pub fn HnswIndex::search_filtered(Self, Array[Double], (String) -> Bool, k? : Int32, ef? : Int32) -> Array[VectorHit]
+pub fn HnswIndex::tombstone_count(Self) -> Int32
 pub fn HnswIndex::upsert(Self, String, Array[Double]) -> Unit
 
 #derive(Eq, @debug.Debug)
@@ -105,6 +107,33 @@ pub fn IvfIndex::num_cells(Self) -> Int32
 pub fn IvfIndex::search(Self, Array[Double], k? : Int32, nprobe? : Int32) -> Array[VectorHit]
 pub fn IvfIndex::search_filtered(Self, Array[Double], (String) -> Bool, k? : Int32, nprobe? : Int32) -> Array[VectorHit]
 pub fn IvfIndex::search_with_stats(Self, Array[Double], k? : Int32, nprobe? : Int32) -> (Array[VectorHit], Int32)
+
+pub struct IvfPq8Index {
+  config : IvfPqConfig
+  dim : Int32
+  quantizer : PqQuantizer
+  centroids : Array[Array[Double]]
+  cells : Array[Array[Int32]]
+  ids : Array[String]
+  codes : Array[Array[Byte]]
+}
+pub fn IvfPq8Index::add(Self, String, Array[Double]) -> Unit
+pub fn IvfPq8Index::build(Array[(String, Array[Double])], config? : IvfPqConfig) -> Self
+pub fn IvfPq8Index::compression_ratio(Self) -> Double
+pub fn IvfPq8Index::from_parts(IvfPqConfig, Int32, PqQuantizer, Array[Array[Double]], Array[Array[Int32]], Array[String], Array[Array[Byte]]) -> Self
+pub fn IvfPq8Index::len(Self) -> Int32
+pub fn IvfPq8Index::num_cells(Self) -> Int32
+pub fn IvfPq8Index::search(Self, Array[Double], k? : Int32, nprobe? : Int32) -> Array[VectorHit]
+pub fn IvfPq8Index::search_filtered(Self, Array[Double], (String) -> Bool, k? : Int32, nprobe? : Int32) -> Array[VectorHit]
+pub fn IvfPq8Index::search_with_stats(Self, Array[Double], k? : Int32, nprobe? : Int32) -> (Array[VectorHit], Int32)
+
+#derive(Eq, @debug.Debug)
+pub(all) struct IvfPqConfig {
+  ivf : IvfConfig
+  pq : PqConfig
+}
+pub fn IvfPqConfig::default() -> Self
+pub fn IvfPqConfig::new(ivf? : IvfConfig, pq? : PqConfig) -> Self
 
 #derive(Eq, @debug.Debug)
 pub(all) enum Metric {

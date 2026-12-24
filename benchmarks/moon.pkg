@@ -1,0 +1,7 @@
+import {
+  "Gelisi/moonsearch",
+  "Gelisi/moonsearch/benchmarks/lib",
+  "moonbitlang/core/bench" @corebench,
+}
+
+pkgtype(kind: "executable")

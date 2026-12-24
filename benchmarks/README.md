@@ -1,0 +1,53 @@
+# MoonSearch Reproducible Retrieval Benchmark (`zh_tech_12`)
+
+A deterministic, zero-network benchmark suite for MoonSearch's retrieval stack:
+
+- **Dataset**: 12 Chinese/English technical documents covering MSCH/Delta snapshots, Block-Max WAND, IVF-PQ8/MIPQ, HNSW healing, Query DSL, Markdown RAG chunking, Hybrid RRF/MMR, Transformers.js vectors, CjkDict, MCP/CLI, SQ8 and IR metrics.
+- **Queries**: 10 graded relevance queries (3-level / 1-level relevance judgments) defined in source.
+- **Metrics**: macro-averaged `NDCG@10`, `MRR@10`, `MAP@10`, `Precision@10`, `Recall@10`, plus P50 / P99 per-query latency measured with `@corebench.monotonic_clock`.
+- **Reproducibility**: dataset, hash embedder, and K-Means++ seeds are deterministic. Only latency numbers vary with host load.
+
+## Run
+
+```bash
+moon run benchmarks --target wasm
+# or
+moon run benchmarks --target js
+```
+
+The benchmark logic lives in the library package [`benchmarks/lib/`](lib/) so its dataset integrity, percentile calculation, retrieval quality floors, and BEIR parsers are covered by `moon test` (6 tests).
+
+## BEIR-format Dataset Runner
+
+[`benchmarks/beir/`](beir/) reads standard BEIR `corpus.jsonl`, `queries.jsonl`, and `qrels.tsv` files (the parsers support `_id`/`id`, `text`/`query`, extra metadata fields, optional qrels header, and return structured errors on malformed input) and prints a NDCG@K / MRR@K / MAP@K / P@K / R@K table for BM25F, BM25+, Hybrid RRF, and Hybrid RRF + Synonyms:
+
+```bash
+moon run benchmarks/beir --target wasm -- \
+  benchmarks/fixtures/sample_corpus.jsonl \
+  benchmarks/fixtures/sample_queries.jsonl \
+  benchmarks/fixtures/sample_qrels.tsv 5
+```
+
+The fixture run indexes 4 docs / 3 judged queries and measures Hybrid RRF `NDCG@5 = 1.0`; point the three paths at any BEIR SciFact / NFCorpus slice to evaluate it locally.
+
+## Measured Results (local WASM target)
+
+```text
+Dataset: 12 docs | 10 graded queries | K=10 | vector_dim=64 | deterministic dataset & hash embedder
+Index build: 39.99 ms | docs=12 vectors=12 vocab=804
+Snapshot sizes: MSCH v3 lossless=21410 B (20.91 KB) | SQ8=17058 B (16.66 KB)
+```
+
+| Configuration | NDCG@10 | MRR@10 | MAP@10 | P@10 | R@10 | P50 (μs)* | P99 (μs)* |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| BM25F | 0.9739 | 1.0000 | 0.9125 | 0.1600 | 0.9500 | 193.9 | 251.3 |
+| BM25+ | 0.9744 | 1.0000 | 0.9143 | 0.1600 | 0.9500 | 155.7 | 214.1 |
+| Hybrid RRF | **0.9842** | 1.0000 | **0.9283** | 0.1700 | **1.0000** | 436.7 | 504.8 |
+| Hybrid RRF + Synonyms | 0.9829 | 1.0000 | 0.9233 | 0.1700 | **1.0000** | 668.2 | 895.7 |
+| Hybrid RRF + Syn + MMR(0.6) | 0.9687 | 1.0000 | 0.8600 | 0.1700 | **1.0000** | 822.7 | 1703.2 |
+
+\* Latency from a local WASM run in this session; re-run on your machine for up-to-date numbers. Quality metrics are deterministic.
+
+## Notes & Next Steps
+
+This suite currently provides a self-contained, continuously tested Chinese technical documentation slice, a BEIR-format JSONL/TSV loader + runner with fixtures, and MoonSearch-side metrics. The remaining benchmark work in `HANDOFF.md` is a competitor runner comparing against MiniSearch, Orama, FlexSearch, and Lunr (index build time, P50/P99 latency, raw/gzip bundle size, and NDCG@10 / MRR@10 / Recall@10).

@@ -214,6 +214,9 @@ fn HnswIndex::greedy_descent_layer(
     improved = false
     if layer < self.neighbors[curr].length() {
       for nb in self.neighbors[curr][layer] {
+        if self.deleted[nb] {
+          continue
+        }
         let d = self.dist_to_slot(query, nb)
         if d < curr_d {
           curr = nb
@@ -253,6 +256,9 @@ fn HnswIndex::search_layer(
     }
     if layer < self.neighbors[curr.0].length() {
       for nb in self.neighbors[curr.0][layer] {
+        if self.deleted[nb] {
+          continue
+        }
         if visited.get(nb) is Some(_) {
           continue
         }
@@ -270,7 +276,136 @@ fn HnswIndex::search_layer(
 }
 
 ///|
-/// Soft-delete a vector by ID. Returns `true` if a live vector was removed.
+/// Reconnect the same-layer neighbors of a freshly deleted slot so tombstoned
+/// nodes stop acting as graph bridges. Each live neighbor drops the deleted
+/// link and borrows the deleted node's remaining neighbors, pruned back to the
+/// layer degree cap by vector distance.
+fn HnswIndex::heal_removed(self : HnswIndex, slot : Int32) -> Unit {
+  if self.live_count <= 0 {
+    self.entry_point = -1
+    self.max_level = -1
+    return
+  }
+  let layers = self.neighbors[slot].length()
+  let mut layer = 0
+  while layer < layers {
+    let dead_nbs = self.neighbors[slot][layer]
+    let live_cands : Array[Int32] = []
+    for nb in dead_nbs {
+      if nb != slot && !self.deleted[nb] && layer < self.neighbors[nb].length() {
+        if !live_cands.contains(nb) {
+          live_cands.push(nb)
+        }
+      }
+    }
+    for nb in live_cands {
+      let cap = if layer == 0 { self.config.m_max0 } else { self.config.m }
+      let nb_list = self.neighbors[nb][layer]
+      let merged : Array[Int32] = []
+      for other in nb_list {
+        if other != slot &&
+          other != nb &&
+          !self.deleted[other] &&
+          layer < self.neighbors[other].length() &&
+          !merged.contains(other) {
+          merged.push(other)
+        }
+      }
+      for cand in live_cands {
+        if cand != nb &&
+          !self.deleted[cand] &&
+          layer < self.neighbors[cand].length() &&
+          !merged.contains(cand) {
+          merged.push(cand)
+        }
+      }
+      if merged.is_empty() {
+        self.neighbors[nb][layer] = []
+      } else {
+        let nb_vec = self.vectors[nb]
+        let scored : Array[(Int32, Double)] = []
+        for other in merged {
+          scored.push((other, self.dist_to_slot(nb_vec, other)))
+        }
+        scored.sort_by(fn(a, b) {
+          if a.1 < b.1 {
+            -1
+          } else if a.1 > b.1 {
+            1
+          } else {
+            a.0 - b.0
+          }
+        })
+        let pruned : Array[Int32] = []
+        let lim = if cap > 0 && scored.length() > cap {
+          cap
+        } else {
+          scored.length()
+        }
+        let mut i = 0
+        while i < lim {
+          pruned.push(scored[i].0)
+          i += 1
+        }
+        self.neighbors[nb][layer] = pruned
+      }
+    }
+    layer += 1
+  }
+  // Sweep live adjacency lists so no one-way or asymmetric stale edge keeps
+  // pointing at the newly tombstoned slot.
+  let mut sweep = 0
+  while sweep < self.ids.length() {
+    if !self.deleted[sweep] {
+      let live_layers = self.neighbors[sweep].length()
+      let mut sl = 0
+      while sl < live_layers {
+        let adj = self.neighbors[sweep][sl]
+        let mut has_dead = false
+        for nb in adj {
+          if self.deleted[nb] {
+            has_dead = true
+            break
+          }
+        }
+        if has_dead {
+          let cleaned : Array[Int32] = []
+          for nb in adj {
+            if !self.deleted[nb] {
+              cleaned.push(nb)
+            }
+          }
+          self.neighbors[sweep][sl] = cleaned
+        }
+        sl += 1
+      }
+    }
+    sweep += 1
+  }
+  if self.entry_point < 0 ||
+    self.entry_point == slot ||
+    self.deleted[self.entry_point] {
+    let mut best = -1
+    let mut best_lvl = -1
+    let mut s = 0
+    while s < self.ids.length() {
+      if !self.deleted[s] {
+        let lvl = self.neighbors[s].length() - 1
+        if lvl > best_lvl || (lvl == best_lvl && (best < 0 || s < best)) {
+          best = s
+          best_lvl = lvl
+        }
+      }
+      s += 1
+    }
+    self.entry_point = best
+    self.max_level = best_lvl
+  }
+}
+
+///|
+/// Soft-delete a vector by ID and heal its same-layer adjacency lists. Returns
+/// `true` if a live vector was removed.
 pub fn HnswIndex::remove(self : HnswIndex, id : String) -> Bool {
   match self.id_to_slot.get(id) {
     Some(slot) =>
@@ -278,11 +413,45 @@ pub fn HnswIndex::remove(self : HnswIndex, id : String) -> Bool {
         self.deleted[slot] = true
         self.id_to_slot.remove(id)
         self.live_count -= 1
+        self.heal_removed(slot)
         true
       } else {
         false
       }
     None => false
+  }
+}
+
+///|
+/// Number of tombstoned slots retained until `compact()`.
+pub fn HnswIndex::tombstone_count(self : HnswIndex) -> Int32 {
+  self.ids.length() - self.live_count
+}
+
+///|
+/// Physically purge tombstones and rebuild a compact HNSW graph from all live
+/// entries using the original configuration and seed (deterministic rebuild).
+pub fn HnswIndex::compact(self : HnswIndex) -> Unit {
+  if self.ids.length() == self.live_count {
+    return
+  }
+  let live = self.live_entries()
+  let init_seed = if self.config.seed == 0UL {
+    0x9E3779B97F4A7C15UL
+  } else {
+    self.config.seed
+  }
+  self.ids.clear()
+  self.vectors.clear()
+  self.deleted.clear()
+  self.id_to_slot.clear()
+  self.neighbors.clear()
+  self.entry_point = -1
+  self.max_level = -1
+  self.live_count = 0
+  self.rng_state = init_seed
+  for pair in live {
+    self.upsert(pair.0, pair.1)
   }
 }
 

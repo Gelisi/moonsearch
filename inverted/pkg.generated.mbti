@@ -45,6 +45,7 @@ pub struct InvertedIndex {
   mut live_docs : Int32
   mut total_title_len : Int32
   mut total_body_len : Int32
+  // private fields
 }
 pub fn InvertedIndex::all_live_slots(Self) -> Array[Int32]
 pub fn InvertedIndex::all_terms(Self) -> Array[String]
@@ -62,8 +63,10 @@ pub fn InvertedIndex::postings_for(Self, String) -> Array[Posting]
 pub fn InvertedIndex::prefix_slot_scores(Self, String, field? : String?, model? : ScoringModel) -> Map[Int32, (Double, Array[String])]
 pub fn InvertedIndex::remove(Self, String) -> Bool
 pub fn InvertedIndex::search(Self, String, limit? : Int32, model? : ScoringModel) -> Array[SearchHit]
+pub fn InvertedIndex::search_exhaustive(Self, String, limit? : Int32, model? : ScoringModel) -> Array[SearchHit]
 pub fn InvertedIndex::search_fuzzy(Self, String, max_edits? : Int32, limit? : Int32) -> Array[SearchHit]
 pub fn InvertedIndex::search_phrase(Self, String, slop? : Int32, limit? : Int32) -> Array[SearchHit]
+pub fn InvertedIndex::search_with_stats(Self, String, limit? : Int32, model? : ScoringModel) -> (Array[SearchHit], SearchPruningStats)
 pub fn InvertedIndex::search_with_synonyms(Self, String, @tokenizer.SynonymMap, synonym_weight? : Double, limit? : Int32, model? : ScoringModel) -> Array[SearchHit]
 pub fn InvertedIndex::slot_document(Self, Int32) -> Document?
 pub fn InvertedIndex::slot_to_doc_id(Self, Int32) -> String?
@@ -120,6 +123,14 @@ pub(all) struct SearchHit {
   doc_id : String
   score : Double
   matched_terms : Array[String]
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) struct SearchPruningStats {
+  terms : Int32
+  docs_evaluated : Int32
+  prune_steps : Int32
+  blocks_skipped : Int32
 }
 
 #derive(Eq, @debug.Debug)

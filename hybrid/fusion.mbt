@@ -293,11 +293,14 @@ pub fn fuse_ranked_lists(
       rank += 1
       if ranks.get(id) is None {
         all_ids.push(id)
-        ranks.set(id, Array::make(num_ch, -1))
-      }
-      match ranks.get(id) {
-        Some(arr) => arr[ci] = rank
-        None => ()
+        let arr = Array::make(num_ch, -1)
+        arr[ci] = rank
+        ranks.set(id, arr)
+      } else {
+        match ranks.get(id) {
+          Some(arr) => arr[ci] = rank
+          None => ()
+        }
       }
       let contrib = weight / (eff_k + rank.to_double())
       scores.set(id, scores.get(id).unwrap_or(0.0) + contrib)

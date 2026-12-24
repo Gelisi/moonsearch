@@ -291,7 +291,7 @@ test "json decoder supports \\uXXXX unicode escapes and control escapes" {
 }
 
 ///|
-test "MSCH v2 snapshot decodes and verifies full Varint+Delta posting lists" {
+test "MSCH v3 snapshot decodes and verifies full Varint+Delta posting lists" {
   let idx = @inverted.InvertedIndex::new()
   idx.upsert(
     @inverted.Document::new(
@@ -306,7 +306,7 @@ test "MSCH v2 snapshot decodes and verifies full Varint+Delta posting lists" {
   let bytes = @codec.encode_snapshot(idx)
   match @codec.decode_snapshot(bytes) {
     Ok(snap) => {
-      assert_eq(snap.version, 2)
+      assert_eq(snap.version, 3)
       assert_false(snap.vectors_quantized)
       assert_eq(snap.postings.length(), snap.vocab_count)
       let mut saw_moonbit = false
@@ -322,12 +322,12 @@ test "MSCH v2 snapshot decodes and verifies full Varint+Delta posting lists" {
       }
       assert_true(saw_moonbit)
     }
-    Err(_) => fail("expected MSCH v2 posting decode to succeed")
+    Err(_) => fail("expected MSCH v3 posting decode to succeed")
   }
 }
 
 ///|
-test "MSCH v2 SQ8 quantized vector snapshot dramatically shrinks payload while preserving nearest neighbors" {
+test "MSCH v3 SQ8 quantized vector snapshot dramatically shrinks payload while preserving nearest neighbors" {
   let idx = @inverted.InvertedIndex::new()
   let vec = @vector.HnswIndex::new()
   let emb = @vector.HashEmbedder::new(dim=128)
@@ -355,7 +355,7 @@ test "MSCH v2 SQ8 quantized vector snapshot dramatically shrinks payload while p
 
   match @codec.decode_snapshot(compact) {
     Ok(snap) => {
-      assert_eq(snap.version, 2)
+      assert_eq(snap.version, 3)
       assert_true(snap.vectors_quantized)
       assert_eq(snap.documents.length(), 30)
       assert_eq(snap.vectors.length(), 30)
@@ -365,7 +365,7 @@ test "MSCH v2 SQ8 quantized vector snapshot dramatically shrinks payload while p
       let sim = @vector.cosine_similarity(orig, snap.vectors[0].1)
       assert_true(sim > 0.99)
     }
-    Err(_) => fail("expected SQ8 v2 snapshot decode to succeed")
+    Err(_) => fail("expected SQ8 v3 snapshot decode to succeed")
   }
 }
 

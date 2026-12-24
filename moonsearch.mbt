@@ -11,6 +11,7 @@ pub struct SearchEngine {
   vector_index : @vector.HnswIndex
   embedder : @vector.HashEmbedder
   synonyms : @tokenizer.SynonymMap
+  mut base_snapshot_crc : UInt32?
 }
 
 ///|
@@ -29,6 +30,7 @@ pub fn SearchEngine::new(
     vector_index: @vector.HnswIndex::new(config=hnsw_config),
     embedder: @vector.HashEmbedder::new(dim=vector_dim, tokenizer=tok),
     synonyms,
+    base_snapshot_crc: None,
   }
 }
 
@@ -478,13 +480,7 @@ fn SearchEngine::finish_hybrid_pipeline(
     limit=pool_limit,
   )
   self.post_process_hits(
-    fused,
-    q_terms,
-    limit,
-    decay,
-    mmr_lambda,
-    highlight,
-    highlight_config,
+    fused, q_terms, limit, decay, mmr_lambda, highlight, highlight_config,
   )
 }
 
@@ -928,16 +924,14 @@ pub fn SearchEngine::search_multi_query_hybrid(
     (Some(_), _) | (_, Some(_)) => cand_k
     (None, None) => limit
   }
-  let fused_multi = @hybrid.fuse_ranked_lists(channels, k=rrf_k, limit=pool_limit)
+  let fused_multi = @hybrid.fuse_ranked_lists(
+    channels,
+    k=rrf_k,
+    limit=pool_limit,
+  )
   let base_hits = @hybrid.multi_channel_to_hybrid_hits(fused_multi)
   self.post_process_hits(
-    base_hits,
-    union_terms,
-    limit,
-    decay,
-    mmr_lambda,
-    highlight,
-    highlight_config,
+    base_hits, union_terms, limit, decay, mmr_lambda, highlight, highlight_config,
   )
 }
 
@@ -1040,6 +1034,7 @@ pub fn SearchEngine::remove(self : SearchEngine, doc_id : String) -> Bool {
 ///|
 pub fn SearchEngine::compact(self : SearchEngine) -> Unit {
   self.index.compact()
+  self.vector_index.compact()
 }
 
 ///|
@@ -1059,17 +1054,21 @@ pub fn SearchEngine::vocab_size(self : SearchEngine) -> Int32 {
 
 ///|
 /// Serialize the entire search engine (live documents, Varint+Delta compressed postings,
-/// dense vector table, and CRC32 trailer) into a compact binary `"MSCH"` snapshot.
+/// dense vector table, and CRC32 trailer) into a compact binary `"MSCH"` v3 snapshot.
 /// Pass `quantize_vectors=true` to compress vectors with SQ8 scalar quantization.
+/// Exporting also records the snapshot's CRC32 fingerprint on the engine so
+/// subsequent `to_delta_snapshot_bytes` calls automatically chain onto it.
 pub fn SearchEngine::to_snapshot_bytes(
   self : SearchEngine,
   quantize_vectors~ : Bool = false,
 ) -> Array[Byte] {
-  @codec.encode_snapshot(
+  let bytes = @codec.encode_snapshot(
     self.index,
     vectors=Some(self.vector_index),
     quantize_vectors~,
   )
+  self.base_snapshot_crc = @codec.frame_checksum(bytes)
+  bytes
 }
 
 ///|
@@ -1134,6 +1133,7 @@ pub fn SearchEngine::from_snapshot_bytes(
         )
     }
   }
+  engine.base_snapshot_crc = @codec.frame_checksum(bytes)
   Ok(engine)
 }
 
@@ -1189,4 +1189,170 @@ pub fn SearchEngine::import_json(
     }
     Err(e) => Err(e)
   }
+}
+
+///|
+/// Report returned after applying one or more incremental `"MSCH"` v3 delta
+/// frames to a `SearchEngine`.
+#derive(Eq, Debug)
+pub(all) struct DeltaApplyReport {
+  added : Int32
+  deleted : Int32
+  missing_deleted : Int32
+}
+
+///|
+/// Return the CRC32 fingerprint of the full snapshot or preceding delta frame
+/// this engine currently builds on (`None` for freshly constructed engines).
+pub fn SearchEngine::snapshot_base_checksum(self : SearchEngine) -> UInt32? {
+  self.base_snapshot_crc
+}
+
+///|
+/// Encode a lightweight incremental `"MSCH"` v3 delta frame from `documents` to
+/// upsert and `deleted_ids` to soft-delete. Vectors for the upserted documents
+/// are pulled from the engine's vector index unless `include_vectors=false`.
+///
+/// By default the frame is bound to the engine's current base fingerprint and
+/// advances it to the new frame's CRC32, allowing sequential delta frames to
+/// chain on top of one full snapshot.
+pub fn SearchEngine::to_delta_snapshot_bytes(
+  self : SearchEngine,
+  documents : Array[@inverted.Document],
+  deleted_ids~ : Array[String] = [],
+  include_vectors~ : Bool = true,
+  base_checksum~ : UInt32? = None,
+) -> Array[Byte] {
+  let bind_crc : UInt32? = match base_checksum {
+    Some(c) => Some(c)
+    None => self.base_snapshot_crc
+  }
+  let bytes = @codec.encode_delta_snapshot(
+    documents,
+    deleted_ids~,
+    vectors=if include_vectors { Some(self.vector_index) } else { None },
+    base_checksum=bind_crc,
+  )
+  self.base_snapshot_crc = @codec.frame_checksum(bytes)
+  bytes
+}
+
+///|
+/// Encode a lightweight incremental `"MSCH"` v3 delta frame as a Base64 string
+/// for IndexedDB / Edge KV append logs.
+pub fn SearchEngine::to_delta_snapshot_base64(
+  self : SearchEngine,
+  documents : Array[@inverted.Document],
+  deleted_ids~ : Array[String] = [],
+  include_vectors~ : Bool = true,
+  base_checksum~ : UInt32? = None,
+) -> String {
+  @codec.encode_base64(
+    self.to_delta_snapshot_bytes(
+      documents,
+      deleted_ids~,
+      include_vectors~,
+      base_checksum~,
+    ),
+  )
+}
+
+///|
+/// Verify and apply an incremental `"MSCH"` v3 delta frame to this engine.
+/// Upserted documents are indexed first (with embedded vectors when present),
+/// then soft-delete IDs are removed (delete wins on conflicting IDs).
+///
+/// If both the frame and the engine carry base fingerprints they must match,
+/// protecting against applying a delta to the wrong base snapshot. The
+/// engine's base fingerprint advances to the applied frame's CRC32.
+pub fn SearchEngine::apply_delta_snapshot_bytes(
+  self : SearchEngine,
+  bytes : Array[Byte],
+) -> Result[DeltaApplyReport, @codec.CodecError] {
+  let delta = match @codec.decode_delta_snapshot(bytes) {
+    Ok(d) => d
+    Err(e) => return Err(e)
+  }
+  match delta.base_checksum {
+    Some(expected) =>
+      match self.base_snapshot_crc {
+        Some(actual) =>
+          if expected != actual {
+            return Err(@codec.ChecksumMismatch(expected~, actual~))
+          }
+        None => ()
+      }
+    None => ()
+  }
+  let vec_map : Map[String, Array[Double]] = Map([])
+  for pair in delta.vectors {
+    vec_map.set(pair.0, pair.1)
+  }
+  for doc in delta.documents {
+    match vec_map.get(doc.id) {
+      Some(v) =>
+        self.add_document_with_vector(
+          doc.id,
+          doc.title,
+          doc.body,
+          v,
+          tags=doc.tags,
+          metadata=doc.metadata,
+        )
+      None =>
+        self.add_document(
+          doc.id,
+          doc.title,
+          doc.body,
+          tags=doc.tags,
+          metadata=doc.metadata,
+        )
+    }
+  }
+  let mut deleted = 0
+  let mut missing_deleted = 0
+  for id in delta.deleted_ids {
+    if self.remove(id) {
+      deleted += 1
+    } else {
+      missing_deleted += 1
+    }
+  }
+  self.base_snapshot_crc = @codec.frame_checksum(bytes)
+  Ok({ added: delta.documents.length(), deleted, missing_deleted, })
+}
+
+///|
+/// Decode a Base64 `"MSCH"` v3 delta frame and apply it to this engine.
+pub fn SearchEngine::apply_delta_snapshot_base64(
+  self : SearchEngine,
+  b64 : String,
+) -> Result[DeltaApplyReport, @codec.CodecError] {
+  match @codec.decode_base64(b64) {
+    Ok(bytes) => self.apply_delta_snapshot_bytes(bytes)
+    Err(e) => Err(e)
+  }
+}
+
+///|
+/// Apply a chain of `"MSCH"` v3 delta frames sequentially to this engine,
+/// aggregating added/deleted/missing counts across all frames.
+pub fn SearchEngine::apply_delta_snapshots_bytes(
+  self : SearchEngine,
+  frames : Array[Array[Byte]],
+) -> Result[DeltaApplyReport, @codec.CodecError] {
+  let mut added = 0
+  let mut deleted = 0
+  let mut missing_deleted = 0
+  for bytes in frames {
+    match self.apply_delta_snapshot_bytes(bytes) {
+      Ok(report) => {
+        added += report.added
+        deleted += report.deleted
+        missing_deleted += report.missing_deleted
+      }
+      Err(e) => return Err(e)
+    }
+  }
+  Ok({ added, deleted, missing_deleted, })
 }

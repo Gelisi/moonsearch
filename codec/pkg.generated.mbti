@@ -16,7 +16,11 @@ pub fn decode_compressed_postings(Array[Byte], start? : Int32, end? : Int32) -> 
 
 pub fn decode_delta_ints(Array[Byte], Int32) -> Result[(Array[Int32], Int32), CodecError]
 
+pub fn decode_delta_snapshot(Array[Byte]) -> Result[DeltaSnapshot, CodecError]
+
 pub fn decode_f64_le(Array[Byte], Int32) -> Result[(Double, Int32), CodecError]
+
+pub fn decode_ivf_pq_snapshot(Array[Byte]) -> Result[@vector.IvfPq8Index, CodecError]
 
 pub fn decode_ivf_snapshot(Array[Byte]) -> Result[@vector.IvfIndex, CodecError]
 
@@ -30,11 +34,17 @@ pub fn decode_u32_le(Array[Byte], Int32) -> Result[(UInt32, Int32), CodecError]
 
 pub fn decode_varint(Array[Byte], Int32) -> Result[(UInt64, Int32), CodecError]
 
+pub let delta_snapshot_version : Int32
+
 pub fn encode_base64(Array[Byte]) -> String
 
 pub fn encode_delta_ints(Array[Byte], Array[Int32]) -> Unit
 
+pub fn encode_delta_snapshot(Array[@inverted.Document], deleted_ids? : Array[String], vectors? : @vector.HnswIndex?, base_checksum? : UInt32?) -> Array[Byte]
+
 pub fn encode_f64_le(Array[Byte], Double) -> Unit
+
+pub fn encode_ivf_pq_snapshot(@vector.IvfPq8Index) -> Array[Byte]
 
 pub fn encode_ivf_snapshot(@vector.IvfIndex, quantize? : Bool) -> Array[Byte]
 
@@ -50,7 +60,11 @@ pub fn encode_varint(Array[Byte], UInt64) -> Unit
 
 pub fn export_documents_json(Array[@inverted.Document]) -> String
 
+pub fn frame_checksum(Array[Byte]) -> UInt32?
+
 pub fn import_documents_json(String) -> Result[Array[@inverted.Document], CodecError]
+
+pub let ivf_pq_snapshot_version : Int32
 
 pub let ivf_snapshot_version : Int32
 
@@ -73,6 +87,8 @@ pub(all) enum CodecError {
   MalformedUtf8
   MalformedBase64
   MalformedJson(String)
+  UnexpectedDeltaFrame
+  ExpectedDeltaFrame
 }
 
 #derive(Eq, @debug.Debug)
@@ -87,6 +103,14 @@ pub(all) struct DecodedPosting {
 pub(all) struct DecodedTermPostings {
   term : String
   postings : Array[DecodedPosting]
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) struct DeltaSnapshot {
+  base_checksum : UInt32?
+  documents : Array[@inverted.Document]
+  deleted_ids : Array[String]
+  vectors : Array[(String, Array[Double])]
 }
 
 #derive(Eq, @debug.Debug)

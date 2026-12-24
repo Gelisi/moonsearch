@@ -10,6 +10,8 @@ pub(all) enum CodecError {
   MalformedUtf8
   MalformedBase64
   MalformedJson(String)
+  UnexpectedDeltaFrame
+  ExpectedDeltaFrame
 }
 
 ///|

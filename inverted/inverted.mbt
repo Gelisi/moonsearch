@@ -82,6 +82,9 @@ pub struct InvertedIndex {
   mut live_docs : Int32
   mut total_title_len : Int32
   mut total_body_len : Int32
+  priv mut state_version : Int32
+  priv mut block_cache_version : Int32
+  priv block_cache : Map[String, Array[Double]]
 }
 
 ///|
@@ -101,6 +104,9 @@ pub fn InvertedIndex::new(
     live_docs: 0,
     total_title_len: 0,
     total_body_len: 0,
+    state_version: 0,
+    block_cache_version: -1,
+    block_cache: Map([]),
   }
 }
 
@@ -142,6 +148,7 @@ pub fn InvertedIndex::remove(self : InvertedIndex, doc_id : String) -> Bool {
           self.total_body_len -= self.body_lengths[slot]
           self.title_lengths[slot] = 0
           self.body_lengths[slot] = 0
+          self.state_version += 1
           true
         }
         None => false
@@ -221,6 +228,7 @@ pub fn InvertedIndex::upsert(self : InvertedIndex, doc : Document) -> Unit {
       }
     }
   }
+  self.state_version += 1
 }
 
 ///|
@@ -264,9 +272,12 @@ pub fn InvertedIndex::compact(self : InvertedIndex) -> Unit {
   self.live_docs = 0
   self.total_title_len = 0
   self.total_body_len = 0
+  self.block_cache.clear()
+  self.block_cache_version = -1
   for doc in active {
     self.upsert(doc)
   }
+  self.state_version += 1
 }
 
 ///|
@@ -293,27 +304,33 @@ fn InvertedIndex::idf(self : InvertedIndex, df : Int32) -> Double {
 }
 
 ///|
-fn InvertedIndex::score_posting(
-  self : InvertedIndex,
-  p : Posting,
-  idf : Double,
-  model : ScoringModel,
-) -> Double {
-  let avg_t = if self.live_docs > 0 && self.total_title_len > 0 {
+fn InvertedIndex::avg_title_len(self : InvertedIndex) -> Double {
+  if self.live_docs > 0 && self.total_title_len > 0 {
     self.total_title_len.to_double() / self.live_docs.to_double()
   } else {
     1.0
   }
-  let avg_b = if self.live_docs > 0 && self.total_body_len > 0 {
+}
+
+///|
+fn InvertedIndex::avg_body_len(self : InvertedIndex) -> Double {
+  if self.live_docs > 0 && self.total_body_len > 0 {
     self.total_body_len.to_double() / self.live_docs.to_double()
   } else {
     1.0
   }
+}
 
+///|
+/// Weighted BM25F pseudo-TF for a posting using precomputed live averages.
+fn InvertedIndex::pseudo_tf_with_avgs(
+  self : InvertedIndex,
+  p : Posting,
+  avg_t : Double,
+  avg_b : Double,
+) -> Double {
   let dl_t = self.title_lengths[p.doc_slot].to_double()
   let dl_b = self.body_lengths[p.doc_slot].to_double()
-
-  // Weighted pseudo-TF (BM25F field combination)
   let norm_t = if p.title_tf > 0 {
     let denom = 1.0 - self.bm25.b + self.bm25.b * (dl_t / avg_t)
     self.bm25.title_weight *
@@ -330,8 +347,17 @@ fn InvertedIndex::score_posting(
   } else {
     0.0
   }
-  let pseudo_tf = norm_t + norm_b
+  norm_t + norm_b
+}
 
+///|
+/// Apply the selected scoring model to a pseudo-TF value and term IDF.
+fn InvertedIndex::score_from_pseudo_tf(
+  self : InvertedIndex,
+  pseudo_tf : Double,
+  idf : Double,
+  model : ScoringModel,
+) -> Double {
   match model {
     Bm25 => {
       let k1 = self.bm25.k1
@@ -348,6 +374,19 @@ fn InvertedIndex::score_posting(
     }
     TfIdf => (1.0 + @math.ln(pseudo_tf + 1.0)) * idf
   }
+}
+
+///|
+fn InvertedIndex::score_posting(
+  self : InvertedIndex,
+  p : Posting,
+  idf : Double,
+  model : ScoringModel,
+) -> Double {
+  let avg_t = self.avg_title_len()
+  let avg_b = self.avg_body_len()
+  let pseudo_tf = self.pseudo_tf_with_avgs(p, avg_t, avg_b)
+  self.score_from_pseudo_tf(pseudo_tf, idf, model)
 }
 
 ///|
@@ -376,8 +415,10 @@ fn sort_and_truncate_hits(
 }
 
 ///|
-/// Execute a ranked full-text search using BM25F (default) or TF-IDF.
-pub fn InvertedIndex::search(
+/// Exhaustive ranked full-text search baseline (scores every live posting and
+/// sorts all matches). Kept as the exact oracle for WAND / Block-Max pruning
+/// differential tests and benchmarking.
+pub fn InvertedIndex::search_exhaustive(
   self : InvertedIndex,
   query : String,
   limit~ : Int32 = 10,

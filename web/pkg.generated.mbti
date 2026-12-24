@@ -4,9 +4,13 @@ package "Gelisi/moonsearch/web"
 // Values
 pub fn ms_add_document(String, String, String, String, String, String) -> String
 
+pub fn ms_add_document_with_vector(String, String, String, String, String, String, String) -> String
+
 pub fn ms_add_markdown(String, String, String) -> String
 
 pub fn ms_did_you_mean_json(String) -> String
+
+pub fn ms_evaluate_batch_json(String, Int32, String, String, Bool) -> String
 
 pub fn ms_explain_json(String, String, String) -> String
 
@@ -32,9 +36,19 @@ pub fn ms_reset() -> String
 
 pub fn ms_retrieve_rag_context_json(String, Int32, String, String, Int32, Bool, Int32) -> String
 
+pub fn ms_retrieve_rag_multi_query_json(String, Int32, String, String, Int32, Bool, Int32) -> String
+
 pub fn ms_search_decay_json(String, String, Int32, String, String, Int32, String, Double, Double, Int32) -> String
 
+pub fn ms_search_hybrid_vector_json(String, String, Int32, String, String, Int32) -> String
+
 pub fn ms_search_json(String, String, Int32, String, String, Int32) -> String
+
+pub fn ms_search_multi_query_json(String, Int32, String, String, Int32, Bool, Double) -> String
+
+pub fn ms_search_vector_json(String, Int32, String, String) -> String
+
+pub fn ms_search_vector_pq8_json(String, Int32, String, String) -> String
 
 pub fn ms_stats_json() -> String
 

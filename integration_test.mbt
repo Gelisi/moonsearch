@@ -37,7 +37,7 @@ test "e2e: full CjkDict + Markdown + Range DSL + Filtered Hybrid + RAG Context +
   assert_true(ctx.citations.length() >= 1)
   assert_true(ctx.total_chars <= 450)
 
-  // Persist to SQ8 MSCH v2 snapshot and restore cleanly
+  // Persist to SQ8 MSCH v3 snapshot and restore cleanly
   let bytes = engine.to_snapshot_bytes(quantize_vectors=true)
   let restored = @moonsearch.SearchEngine::from_snapshot_bytes(
     bytes,
@@ -247,7 +247,7 @@ test "e2e: zero/negative limits and empty queries return empty across all facade
 }
 
 ///|
-test "e2e: Unicode emoji and CJK/Latin mixed document round-trips through MSCH v2 and JSON" {
+test "e2e: Unicode emoji and CJK/Latin mixed document round-trips through MSCH v3 and JSON" {
   let engine = @moonsearch.SearchEngine::new(vector_dim=16)
   engine.add_document(
     "uni_🚀",
