@@ -50,4 +50,21 @@ Snapshot sizes: MSCH v3 lossless=21410 B (20.91 KB, gzip=12352 B) | SQ8=17058 B 
 
 ## Notes & Next Steps
 
-This suite currently provides a self-contained, continuously tested Chinese technical documentation slice, a BEIR-format JSONL/TSV loader + runner with fixtures, raw + gzip snapshot size reporting (via pure MoonBit core gzip), and MoonSearch-side metrics. The remaining benchmark work in `HANDOFF.md` is a competitor runner comparing against MiniSearch, Orama, FlexSearch, and Lunr (index build time, P50/P99 latency, raw/gzip bundle size, and NDCG@10 / MRR@10 / Recall@10).
+This suite currently provides a self-contained, continuously tested Chinese technical documentation slice, a BEIR-format JSONL/TSV loader + runner with fixtures, raw + gzip snapshot size reporting (via pure MoonBit core gzip), and MoonSearch-side metrics.
+
+## Cross-Engine Comparison (`compare.mjs`)
+
+`benchmarks/compare.mjs` evaluates MoonSearch (`demo/moonsearch_web.js`) together with MiniSearch, Orama, FlexSearch, and Lunr on the same exported `dataset.json` (12 docs, 10 graded queries), reporting build time, P50/P99 latency, NDCG@10 / MRR@10 / Recall@10, and raw/gzip bundle size.
+
+```bash
+# Keep dataset.json in sync with the MoonBit benchmark source of truth
+moon run benchmarks/export-dataset --target wasm > benchmarks/dataset.json
+
+# MoonSearch-only self-test (no npm dependencies required; used in CI)
+node benchmarks/compare.mjs --self-test
+
+# Full comparison (installs the four competitor engines under benchmarks/node_modules)
+cd benchmarks && npm install && node compare.mjs
+```
+
+Missing competitor packages are reported as `n/a` instead of aborting the run, so the script stays usable offline.

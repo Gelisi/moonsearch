@@ -13,6 +13,8 @@ pub fn beir_bench_queries(Array[BeirQuery], Map[String, Map[String, Double]]) ->
 
 pub fn beir_documents(Array[BeirDoc]) -> Array[@inverted.Document]
 
+pub fn dataset_json() -> String
+
 pub fn docs() -> Array[@inverted.Document]
 
 pub fn evaluate_mode(@moonsearch.SearchEngine, Array[BenchQuery], Int32, BenchMode) -> @hybrid.EvalReport

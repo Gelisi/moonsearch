@@ -1,0 +1,16 @@
+{
+  "name": "moonsearch-benchmarks",
+  "private": true,
+  "type": "module",
+  "description": "Optional competitor benchmark dependencies for MoonSearch (MiniSearch, Orama, FlexSearch, Lunr).",
+  "scripts": {
+    "bench": "node compare.mjs",
+    "self-test": "node compare.mjs --self-test"
+  },
+  "dependencies": {
+    "@orama/orama": "^3.0.0",
+    "flexsearch": "^0.7.43",
+    "lunr": "^2.3.9",
+    "minisearch": "^7.1.0"
+  }
+}

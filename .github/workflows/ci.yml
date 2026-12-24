@@ -49,6 +49,14 @@ jobs:
             benchmarks/fixtures/sample_queries.jsonl \
             benchmarks/fixtures/sample_qrels.tsv 5
 
+      - name: Export benchmark dataset & verify sync
+        run: |
+          moon run benchmarks/export-dataset --target wasm > benchmarks/dataset.json
+          git diff --exit-code benchmarks/dataset.json
+
+      - name: Run cross-engine benchmark self-test (Node.js)
+        run: node benchmarks/compare.mjs --self-test
+
       - name: Run CLI smoke tests
         run: bash scripts/test_cli.sh
 

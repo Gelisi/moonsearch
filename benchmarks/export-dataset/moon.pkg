@@ -1,0 +1,5 @@
+import {
+  "Gelisi/moonsearch/benchmarks/lib",
+}
+
+pkgtype(kind: "executable")
