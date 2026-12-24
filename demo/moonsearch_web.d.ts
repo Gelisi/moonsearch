@@ -1,5 +1,52 @@
 import type * as MoonBit from "./moonbit.d.ts";
 
+export function ms_search_vector_pq8_json(query_vector_csv: MoonBit.String,
+                                          limit: MoonBit.Int,
+                                          lang_filter: MoonBit.String,
+                                          tier_filter: MoonBit.String): MoonBit.String;
+
+export function ms_search_hybrid_vector_json(query: MoonBit.String,
+                                             query_vector_csv: MoonBit.String,
+                                             limit: MoonBit.Int,
+                                             lang_filter: MoonBit.String,
+                                             tier_filter: MoonBit.String,
+                                             mmr_lambda_x100: MoonBit.Int): MoonBit.String;
+
+export function ms_search_vector_json(query_vector_csv: MoonBit.String,
+                                      limit: MoonBit.Int,
+                                      lang_filter: MoonBit.String,
+                                      tier_filter: MoonBit.String): MoonBit.String;
+
+export function ms_add_document_with_vector(id: MoonBit.String,
+                                            title: MoonBit.String,
+                                            body: MoonBit.String,
+                                            vector_csv: MoonBit.String,
+                                            tags_csv: MoonBit.String,
+                                            lang: MoonBit.String,
+                                            tier: MoonBit.String): MoonBit.String;
+
+export function ms_evaluate_batch_json(suite_spec: MoonBit.String,
+                                       k: MoonBit.Int,
+                                       lang_filter: MoonBit.String,
+                                       tier_filter: MoonBit.String,
+                                       use_synonyms: MoonBit.Bool): MoonBit.String;
+
+export function ms_retrieve_rag_multi_query_json(queries_csv: MoonBit.String,
+                                                 limit: MoonBit.Int,
+                                                 lang_filter: MoonBit.String,
+                                                 tier_filter: MoonBit.String,
+                                                 mmr_lambda_x100: MoonBit.Int,
+                                                 use_synonyms: MoonBit.Bool,
+                                                 max_chars: MoonBit.Int): MoonBit.String;
+
+export function ms_search_multi_query_json(queries_csv: MoonBit.String,
+                                           limit: MoonBit.Int,
+                                           lang_filter: MoonBit.String,
+                                           tier_filter: MoonBit.String,
+                                           mmr_lambda_x100: MoonBit.Int,
+                                           use_synonyms: MoonBit.Bool,
+                                           rrf_k: MoonBit.Double): MoonBit.String;
+
 export function ms_import_corpus_json(json: MoonBit.String): MoonBit.String;
 
 export function ms_export_corpus_json(): MoonBit.String;
