@@ -148,10 +148,10 @@ let report = restored.apply_delta_snapshot_base64(delta_b64)
   - **`MSCH v3`**（40 篇 × 128D）：倒排压缩 **`3.42x`**；SQ8 模式下总快照从 `56,900` B 降至 **`23,108` B**（缩小 **`2.46x`**）；增量 Delta 帧仅编码新增文档 + 软删 ID 集合 + 可选向量 + CRC32，并通过 `frame_checksum` 绑定前序快照/帧（同时向后兼容 v1/v2 解码）
 - **可复现中文技术文档检索基准（`benchmarks/`）**：
   - 确定性 12 文档 × 10 条分级相关性查询套件，运行 `moon run benchmarks --target wasm` 输出 NDCG@10 / MRR@10 / MAP@10 / P@10 / R@10 与 P50/P99 延迟；实测 Hybrid RRF NDCG@10 = **0.9842**、Recall@10 = **1.0**，MSCH v3 快照 **21,410 B** / SQ8 **17,058 B**；另提供 BEIR 格式 `corpus.jsonl`/`queries.jsonl`/`qrels.tsv` 解析器与 `benchmarks/beir` 运行器（含 fixtures 样例），详见 [benchmarks/README.md](benchmarks/README.md)，配套 6 个自动化测试。
-  - **热路径微优化（`v0.6.0`）**：PQ8 ADC 候选循环按度量一次性分支并复用 `pq_adc_sum`，消除逐候选 metric match 与重复查表；RRF 排名登记避免重复 Map 探测，由 `vector/pq_adc_test.mbt` 与 `hybrid/fusion_opt_test.mbt` 3 个对拍测试覆盖。
+  - **热路径微优化（`v0.6.0`）**：PQ8 ADC 候选循环按度量一次性分支并复用 `pq_adc_sum`，消除逐候选 metric match 与重复查表；RRF 排名登记避免重复 Map 探测；`HashEmbedder` 直接流式哈希 `T:`/`G:` 特征，消除临时字符串与 padded 数组；Tokenizer 用 `String::from_array` 构建 CJK bigram 并预分配 `terms()` 输出，由 `vector/pq_adc_test.mbt`、`hybrid/fusion_opt_test.mbt`、`vector/embedder_opt_test.mbt`、`tokenizer/terms_opt_test.mbt` 5 个对拍测试覆盖。
   - **`MIVF` 零重聚类 IVF-Flat 快照**（500 × 16D, 12 质心）：SQ8 模式下从 `69,965` B 降至 **`14,221` B**（缩小 **`4.92x`**）
   - **`MPQ8` 零重训练 PQ8 快照**（500 × 32D, `M=8`）：含码本、文档 ID、压缩码与 CRC32 仅 **`16,117` B**（相对原始 `f64` 缩小 **`7.94x`**）
-- **测试覆盖**：**`324/324` 项测试**在 `wasm` / `wasm-gc` / `js` 三端全部通过，`moon check --deny-warn` 零警告。
+- **测试覆盖**：**`326/326` 项测试**在 `wasm` / `wasm-gc` / `js` 三端全部通过，`moon check --deny-warn` 零警告。
 
 ---
 

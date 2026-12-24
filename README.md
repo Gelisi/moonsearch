@@ -206,8 +206,8 @@ Measured directly from `moon run cmd/bench --target wasm` (MoonBit `v1.0.0-rc2`,
 - **Binary `"MPQ8"` Zero-Retraining Snapshot** (`500 × 32D`, `M=8, ksub=32`): full CRC32-verified snapshot (codebooks + IDs + codes) is **`16,117` B** (**`7.94x` smaller** than `128,000` B raw `f64` vectors) with bit-exact ADC restore (`exact_restore=true`).
 - **Binary `"MIPQ"` IVF-PQ8 Residual Snapshot**: coarse centroids, Varint+Delta cell lists, residual codebooks + `m`-byte codes round-trip byte-exact with zero retraining/reclustering.
 - **Reproducible Retrieval Benchmark (`benchmarks/`)**: deterministic 12-doc / 10-query Chinese technical docs suite plus a BEIR-format `corpus.jsonl`/`queries.jsonl`/`qrels.tsv` loader + runner (fixtures included); see [benchmarks/README.md](benchmarks/README.md) for quality + latency table and run `moon run benchmarks --target wasm`. Covered by 6 automated tests.
-- **Hot-Path Micro-Optimizations (`v0.6.0`)**: PQ8 ADC candidate loop now branches on the distance metric once per query (shared `pq_adc_sum` helper, no per-candidate metric match or duplicate table lookups) and RRF rank bookkeeping avoids duplicate map probes — verified by 3 new parity tests (`vector/pq_adc_test.mbt`, `hybrid/fusion_opt_test.mbt`).
-- **Test Verification**: **`324/324` tests passing** across `wasm`, `wasm-gc`, and `js` with `moon check --deny-warn`.
+- **Hot-Path Micro-Optimizations (`v0.6.0`)**: PQ8 ADC candidate loop branches on the distance metric once per query (shared `pq_adc_sum` helper, no per-candidate metric match or duplicate table lookups); RRF rank bookkeeping avoids duplicate map probes; `HashEmbedder` hashes `T:`/`G:` features directly without temporary strings/padded arrays; tokenizer builds CJK bigrams via `String::from_array` and preallocates `terms()` output — verified by 5 new parity tests (`vector/pq_adc_test.mbt`, `hybrid/fusion_opt_test.mbt`, `vector/embedder_opt_test.mbt`, `tokenizer/terms_opt_test.mbt`).
+- **Test Verification**: **`326/326` tests passing** across `wasm`, `wasm-gc`, and `js` with `moon check --deny-warn`.
 
 ---
 

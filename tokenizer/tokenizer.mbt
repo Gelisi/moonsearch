@@ -222,10 +222,7 @@ pub fn Tokenizer::tokenize(self : Tokenizer, text : String) -> Array[Token] {
             }
 
             if self.config.cjk_bigrams && k + 1 < run_len {
-              let sb = StringBuilder()
-              sb.write_char(chars[ch_idx])
-              sb.write_char(chars[ch_idx + 1])
-              let bi = sb.to_string()
+              let bi = String::from_array([chars[ch_idx], chars[ch_idx + 1]])
               let skip_bi = self.config.remove_stopwords &&
                 (
                   is_chinese_stopword(bi) ||
@@ -294,9 +291,9 @@ pub fn Tokenizer::tokenize(self : Tokenizer, text : String) -> Array[Token] {
 /// Convenience helper returning only the normalized term strings.
 pub fn Tokenizer::terms(self : Tokenizer, text : String) -> Array[String] {
   let toks = self.tokenize(text)
-  let out : Array[String] = []
-  for t in toks {
-    out.push(t.text)
+  let out : Array[String] = Array::make(toks.length(), "")
+  for i = 0; i < toks.length(); i = i + 1 {
+    out[i] = toks[i].text
   }
   out
 }
