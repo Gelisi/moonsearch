@@ -1,0 +1,75 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "Gelisi/moonsearch/benchmarks/lib"
+
+import {
+  "Gelisi/moonsearch",
+  "Gelisi/moonsearch/hybrid",
+  "Gelisi/moonsearch/inverted",
+  "moonbitlang/core/debug",
+}
+
+// Values
+pub fn beir_bench_queries(Array[BeirQuery], Map[String, Map[String, Double]]) -> Array[BenchQuery]
+
+pub fn beir_documents(Array[BeirDoc]) -> Array[@inverted.Document]
+
+pub fn dataset_json() -> String
+
+pub fn docs() -> Array[@inverted.Document]
+
+pub fn evaluate_mode(@moonsearch.SearchEngine, Array[BenchQuery], Int32, BenchMode) -> @hybrid.EvalReport
+
+pub fn gzip_compress(Array[Byte]) -> Array[Byte]
+
+pub fn gzip_decompress(Array[Byte]) -> Array[Byte] raise
+
+pub fn gzip_size(Array[Byte]) -> Int32
+
+pub fn parse_beir_corpus(String) -> Result[Array[BeirDoc], String]
+
+pub fn parse_beir_qrels(String) -> Result[Map[String, Map[String, Double]], String]
+
+pub fn parse_beir_queries(String) -> Result[Array[BeirQuery], String]
+
+pub fn percentile(Array[Double], Double) -> Double
+
+pub fn queries() -> Array[BenchQuery]
+
+pub fn run_query(@moonsearch.SearchEngine, String, Int32, BenchMode) -> Array[@hybrid.HybridHit]
+
+// Errors
+
+// Types and methods
+#derive(Eq, @debug.Debug)
+pub(all) struct BeirDoc {
+  id : String
+  title : String
+  text : String
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) struct BeirQuery {
+  id : String
+  text : String
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) enum BenchMode {
+  Bm25
+  Bm25Plus
+  HybridRrf
+  HybridSynonyms
+  HybridSynonymsMmr
+}
+pub fn BenchMode::label(Self) -> String
+
+#derive(Eq, @debug.Debug)
+pub(all) struct BenchQuery {
+  id : String
+  query : String
+  relevance : Map[String, Double]
+}
+
+// Type aliases
+
+// Traits
