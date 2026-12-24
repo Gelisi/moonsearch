@@ -1,9 +1,11 @@
 import {
   "Gelisi/moonsearch",
+  "Gelisi/moonsearch/inverted",
   "Gelisi/moonsearch/tokenizer",
   "Gelisi/moonsearch/vector",
   "Gelisi/moonsearch/hybrid",
   "Gelisi/moonsearch/codec",
+  "moonbitlang/core/bench" @corebench,
 }
 
 pkgtype(kind: "executable")

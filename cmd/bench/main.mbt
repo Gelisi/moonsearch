@@ -179,7 +179,7 @@ fn main {
     ),
     (
       "codec_bin",
-      "MSCH v2 Binary Snapshot Codec with SQ8 and CRC32",
+      "MSCH v3 Binary Snapshot Codec with SQ8, Delta Frames and CRC32",
       "Varint and delta encoding compress inverted posting lists while SQ8 quantizes vectors and CRC32 detects corruption.",
       ["codec", "crc32", "sq8"],
     ),
@@ -339,7 +339,7 @@ fn main {
     "  Vocab size=\{vocab_n} | avg_trie_nodes_visited=\{avg_vis} across \{trie_prefixes.length()} prefixes (total_suggestions=\{trie_hits_total})",
   )
 
-  // 4. Binary MSCH v2 Snapshot Persistence (Lossless f64 vs SQ8 Compact)
+  // 4. Binary MSCH v3 Snapshot Persistence (Lossless f64 vs SQ8 Compact)
   // Build a 40-doc corpus to show realistic vector payload savings
   let snap_engine = @moonsearch.SearchEngine::new()
   for i = 0; i < 40; i = i + 1 {
@@ -365,15 +365,15 @@ fn main {
     Ok(restored) => restored.doc_count() == snap_engine.doc_count()
     Err(_) => false
   }
-  println("\n[4] Binary MSCH v2 Snapshot Persistence (40 docs x 128D vectors)")
+  println("\n[4] Binary MSCH v3 Snapshot Persistence (40 docs x 128D vectors)")
   println(
     "  Corpus docs=\{snap_engine.doc_count()}, vocab=\{snap_engine.vocab_size()}, vectors=\{snap_engine.vector_count()}",
   )
   println(
-    "  Lossless f64 MSCH v2 : \{snap_lossless.length()} bytes | posting_compression=\{ratio}x",
+    "  Lossless f64 MSCH v3 : \{snap_lossless.length()} bytes | posting_compression=\{ratio}x",
   )
   println(
-    "  SQ8 Compact  MSCH v2 : \{snap_sq8.length()} bytes (\{sq8_saving}x smaller total snapshot)",
+    "  SQ8 Compact  MSCH v3 : \{snap_sq8.length()} bytes (\{sq8_saving}x smaller total snapshot)",
   )
   println(
     "  Verified postings + CRC32 + SQ8 round-trip : postings_ok=\{verified_postings} | restore_ok=\{ok_restore}",
@@ -383,12 +383,14 @@ fn main {
   let is_sel = fn(id : String) -> Bool {
     // 25 out of 500 vectors (5% selectivity: vec_0, vec_20, vec_40, ...)
     id.has_suffix("0") &&
-    (id == "vec_0" ||
-    id.has_suffix("20") ||
-    id.has_suffix("40") ||
-    id.has_suffix("60") ||
-    id.has_suffix("80") ||
-    id.has_suffix("00"))
+    (
+      id == "vec_0" ||
+      id.has_suffix("20") ||
+      id.has_suffix("40") ||
+      id.has_suffix("60") ||
+      id.has_suffix("80") ||
+      id.has_suffix("00")
+    )
   }
   let mut post_rec = 0.0
   let mut pre_hnsw_rec = 0.0
@@ -431,10 +433,13 @@ fn main {
   let mivf_ratio = mivf_full.length().to_double() /
     mivf_sq8.length().to_double()
   let mivf_ok = match @codec.decode_ivf_snapshot(mivf_sq8) {
-    Ok(rest) => rest.len() == ivf_cos.len() && rest.num_cells() == ivf_cos.num_cells()
+    Ok(rest) =>
+      rest.len() == ivf_cos.len() && rest.num_cells() == ivf_cos.num_cells()
     Err(_) => false
   }
-  println("\n[6] MIVF Zero-Reclustering IVF-Flat Persistence (500 x 16D, 12 cells)")
+  println(
+    "\n[6] MIVF Zero-Reclustering IVF-Flat Persistence (500 x 16D, 12 cells)",
+  )
   println("  Lossless f64 MIVF : \{mivf_full.length()} bytes")
   println(
     "  SQ8 Compact  MIVF : \{mivf_sq8.length()} bytes (\{mivf_ratio}x smaller) | restore_ok=\{mivf_ok}",
@@ -494,10 +499,13 @@ fn main {
   let mpq8_ratio = raw32_bytes.to_double() / mpq8_bytes.length().to_double()
   let mpq16_ratio = raw32_bytes.to_double() / mpq16_bytes.length().to_double()
   let mpq8_exact_restore = match @codec.decode_pq_snapshot(mpq8_bytes) {
-    Ok(rest) => rest.search(items32[5].1, k=10) == pq8.search(items32[5].1, k=10)
+    Ok(rest) =>
+      rest.search(items32[5].1, k=10) == pq8.search(items32[5].1, k=10)
     Err(_) => false
   }
-  println("\n[8] PQ8 Product Quantization & MPQ8 Persistence (N=500, D=32, 20 probes)")
+  println(
+    "\n[8] PQ8 Product Quantization & MPQ8 Persistence (N=500, D=32, 20 probes)",
+  )
   println(
     "  PQ8 (M=8,  ksub=32): Recall@10=\{pq8_rec / pn} | self@1=\{pq8_top1}/\{probes.length()} | payload=\{pq8.compression_ratio()}x | MPQ8=\{mpq8_bytes.length()} B (\{mpq8_ratio}x vs raw f64) | exact_restore=\{mpq8_exact_restore}",
   )
@@ -545,14 +553,16 @@ fn main {
     query_vector=Some([1.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]),
     highlight=false,
   )
-  let strict_hits = rec_engine.search_hybrid_dsl(
-    "published:>=2023-01-01 AND hybrid AND -legacy",
-    limit=4,
-    decay=Some(("published", decay_cfg)),
-    query_vector=Some([1.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]),
-    highlight=false,
-    strict_dsl=true,
-  ).unwrap()
+  let strict_hits = rec_engine
+    .search_hybrid_dsl(
+      "published:>=2023-01-01 AND hybrid AND -legacy",
+      limit=4,
+      decay=Some(("published", decay_cfg)),
+      query_vector=Some([1.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]),
+      highlight=false,
+      strict_dsl=true,
+    )
+    .unwrap()
   println("\n[9] ISO-8601 Recency Decay & Strict Hybrid DSL Soundness")
   println(
     "  Baseline #1=\{base_top[0].doc_id} (score=\{base_top[0].score}) -> With 365d Decay #1=\{fresh_top[0].doc_id} (score=\{fresh_top[0].score})",
@@ -560,4 +570,150 @@ fn main {
   println(
     "  Strict Hybrid DSL (`published:>=2023-01-01 AND -legacy`): returned \{strict_hits.length()}/4 docs, top1=\{strict_hits[0].doc_id}",
   )
+
+  // 10. Block-Max WAND Top-K Pruning on a 10K-document synthetic corpus
+  let pruning_index = build_pruning_corpus(10000, 2000, 40)
+  let pruning_queries = [
+    bench_word_of(0),
+    bench_word_of(1),
+    bench_word_of(2),
+    bench_word_of(5),
+    "\{bench_word_of(0)} \{bench_word_of(3)}",
+    "\{bench_word_of(1)} \{bench_word_of(2)}",
+    "\{bench_word_of(0)} \{bench_word_of(1)} \{bench_word_of(4)}",
+    "\{bench_word_of(10)} \{bench_word_of(11)}",
+    "\{bench_word_of(0)} \{bench_word_of(8)}",
+    "\{bench_word_of(3)} \{bench_word_of(7)}",
+  ]
+  let pruning_iters = 3
+  let wand_lat : Array[Double] = []
+  let exh_lat : Array[Double] = []
+  let ratios : Array[Double] = []
+  let mut all_match = true
+  let mut max_err = 0.0
+  let mut pruning_steps = 0
+  for q in pruning_queries {
+    let (got, stats) = pruning_index.search_with_stats(q, limit=10)
+    let want = pruning_index.search_exhaustive(q, limit=10)
+    if got.length() != want.length() {
+      all_match = false
+    }
+    let mut j = 0
+    while j < got.length() && j < want.length() {
+      if got[j].doc_id != want[j].doc_id {
+        all_match = false
+      }
+      let err = (got[j].score - want[j].score).abs()
+      if err > max_err {
+        max_err = err
+      }
+      j += 1
+    }
+    pruning_steps += stats.prune_steps + stats.blocks_skipped
+    let t0 = @corebench.monotonic_clock_start()
+    let mut i = 0
+    while i < pruning_iters {
+      ignore(pruning_index.search(q, limit=10))
+      i += 1
+    }
+    let wt = @corebench.monotonic_clock_end(t0) / pruning_iters.to_double()
+    let t1 = @corebench.monotonic_clock_start()
+    let mut e = 0
+    while e < pruning_iters {
+      ignore(pruning_index.search_exhaustive(q, limit=10))
+      e += 1
+    }
+    let et = @corebench.monotonic_clock_end(t1) / pruning_iters.to_double()
+    wand_lat.push(wt)
+    exh_lat.push(et)
+    if wt > 0.0 {
+      ratios.push(et / wt)
+    }
+  }
+  wand_lat.sort_by(fn(a, b) { a.compare(b) })
+  exh_lat.sort_by(fn(a, b) { a.compare(b) })
+  ratios.sort_by(fn(a, b) { a.compare(b) })
+  let nq = wand_lat.length()
+  let med_idx = nq / 2
+  let p99_idx = if nq > 0 { nq - 1 } else { 0 }
+  let med_speedup = if wand_lat[med_idx] > 0.0 {
+    exh_lat[med_idx] / wand_lat[med_idx]
+  } else {
+    0.0
+  }
+  let p99_speedup = if wand_lat[p99_idx] > 0.0 {
+    exh_lat[p99_idx] / wand_lat[p99_idx]
+  } else {
+    0.0
+  }
+  println(
+    "\n[10] Block-Max WAND Top-K Pruning (N=10000 docs, K=10, \{nq} queries)",
+  )
+  println(
+    "  Exactness: all_topk_match=\{all_match} | max_score_err=\{max_err} | pruning_steps=\{pruning_steps}",
+  )
+  println(
+    "  WAND median=\{wand_lat[med_idx]}us p99=\{wand_lat[p99_idx]}us | Exhaustive median=\{exh_lat[med_idx]}us p99=\{exh_lat[p99_idx]}us",
+  )
+  println(
+    "  Speedup median=\{med_speedup}x p99=\{p99_speedup}x | query_ratios min=\{ratios[0]}x max=\{ratios[nq - 1]}x",
+  )
+}
+
+///|
+fn bench_word_of(idx : Int32) -> String {
+  let letters = "abcdefghijklmnopqrstuvwxyz".to_array()
+  let buf : Array[Char] = ['t']
+  let mut n = idx + 1
+  while n > 0 {
+    n -= 1
+    buf.push(letters[n % 26])
+    n = n / 26
+  }
+  String::from_array(buf)
+}
+
+///|
+fn build_pruning_corpus(
+  docs : Int32,
+  vocab : Int32,
+  body_len : Int32,
+) -> @inverted.InvertedIndex {
+  let idx = @inverted.InvertedIndex::new()
+  let mut state = 88172645463325252UL
+  let next_u64 = fn() -> UInt64 {
+    state = state ^ (state << 13)
+    state = state ^ (state >> 7)
+    state = state ^ (state << 17)
+    state
+  }
+  let vocab_d = vocab.to_double()
+  let mut i = 0
+  while i < docs {
+    let body_parts : Array[String] = []
+    let mut j = 0
+    while j < body_len {
+      let u = (next_u64() >> 11).to_double() / 9007199254740992.0
+      let wi = (u * u * vocab_d).to_int().clamp(min=0, max=vocab - 1)
+      body_parts.push(bench_word_of(wi))
+      j += 1
+    }
+    let title_parts : Array[String] = []
+    let mut t = 0
+    while t < 4 {
+      let u = (next_u64() >> 11).to_double() / 9007199254740992.0
+      let wi = (u * u * vocab_d).to_int().clamp(min=0, max=vocab - 1)
+      title_parts.push(bench_word_of(wi))
+      t += 1
+    }
+    idx.upsert(
+      @inverted.Document::new(
+        "doc_\{i}",
+        title_parts.join(" "),
+        body_parts.join(" "),
+      ),
+    )
+    i += 1
+  }
+  idx
 }
