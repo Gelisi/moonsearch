@@ -1,7 +1,9 @@
 ///|
-/// Snapshot binary format version (Magic header: `"MSCH"` + version byte `2`).
-/// Backward-compatible decoder supports both v1 (lossless f64) and v2 (lossless f64 or SQ8 vectors).
-pub let snapshot_version : Int32 = 2
+/// Snapshot binary format version (Magic header: `"MSCH"` + version byte `3`).
+/// Backward-compatible decoder supports v1 (lossless f64), v2 (lossless f64 or
+/// SQ8 vectors), and v3 (full snapshots plus lightweight delta frames via
+/// `encode_delta_snapshot` / `decode_delta_snapshot`).
+pub let snapshot_version : Int32 = 3
 
 ///|
 /// Decoded positional posting entry restored from the compressed posting section.
@@ -289,7 +291,7 @@ pub fn decode_snapshot(bytes : Array[Byte]) -> Result[SnapshotData, CodecError] 
     return Err(InvalidMagic)
   }
   let ver = bytes[4].to_int()
-  if ver != 1 && ver != snapshot_version {
+  if ver != 1 && ver != 2 && ver != snapshot_version {
     return Err(UnsupportedVersion(ver))
   }
 
@@ -305,6 +307,9 @@ pub fn decode_snapshot(bytes : Array[Byte]) -> Result[SnapshotData, CodecError] 
   }
 
   let flags = bytes[5].to_int()
+  if (flags & 8) != 0 {
+    return Err(UnexpectedDeltaFrame)
+  }
   let has_vecs = (flags & 1) != 0
   let has_postings = (flags & 2) != 0
   let vectors_quantized = ver >= 2 && (flags & 4) != 0
