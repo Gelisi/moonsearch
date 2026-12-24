@@ -1,0 +1,58 @@
+{
+  "name": "@gelisi/moonsearch",
+  "version": "1.0.0",
+  "description": "Pure MoonBit zero-dependency embedded hybrid search & RAG engine (BM25F + Block-Max WAND, Query DSL, HNSW/VP-Tree/IVF-PQ8/PQ8, RRF/MMR, MSCH v3 delta snapshots) compiled to an ES module for Browser, Node.js, Deno, and Cloudflare Workers.",
+  "type": "module",
+  "main": "./demo/moonsearch_web.js",
+  "module": "./demo/moonsearch_web.js",
+  "types": "./demo/moonsearch_web.d.ts",
+  "exports": {
+    ".": {
+      "types": "./demo/moonsearch_web.d.ts",
+      "import": "./demo/moonsearch_web.js",
+      "default": "./demo/moonsearch_web.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "demo/moonsearch_web.js",
+    "demo/moonsearch_web.d.ts",
+    "demo/moonbit.d.ts",
+    "demo/LICENSE",
+    "demo/NOTICE",
+    "README.md",
+    "CHANGELOG.md",
+    "LICENSE",
+    "NOTICE"
+  ],
+  "sideEffects": false,
+  "keywords": [
+    "search",
+    "fulltext",
+    "bm25",
+    "wand",
+    "rag",
+    "hybrid-search",
+    "vector",
+    "hnsw",
+    "pq8",
+    "wasm",
+    "moonbit"
+  ],
+  "homepage": "https://gelisi.github.io/moonsearch/",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/Gelisi/moonsearch.git"
+  },
+  "bugs": {
+    "url": "https://github.com/Gelisi/moonsearch/issues"
+  },
+  "license": "Apache-2.0",
+  "engines": {
+    "node": ">=18"
+  },
+  "scripts": {
+    "test": "node examples/mcp-server/test.mjs",
+    "test:cli": "bash scripts/test_cli.sh"
+  }
+}
