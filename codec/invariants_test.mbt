@@ -45,7 +45,7 @@ test "invariant: UTF-8 codec round-trips 1-byte, 2-byte, 3-byte, and 4-byte Unic
 }
 
 ///|
-test "invariant: MSCH v2 serialization is byte-deterministic regardless of metadata insertion order" {
+test "invariant: MSCH v3 serialization is byte-deterministic regardless of metadata insertion order" {
   let idx1 = @inverted.InvertedIndex::new()
   let m1 : Map[String, String] = Map([])
   m1.set("z_key", "last")
@@ -80,7 +80,7 @@ test "invariant: MSCH v2 serialization is byte-deterministic regardless of metad
 }
 
 ///|
-test "invariant: flipping any sampled byte inside MSCH v2 payload triggers CRC32 ChecksumMismatch" {
+test "invariant: flipping any sampled byte inside MSCH v3 payload triggers CRC32 ChecksumMismatch" {
   let idx = @inverted.InvertedIndex::new()
   let vec = @vector.HnswIndex::new()
   let emb = @vector.HashEmbedder::new(dim=16)
