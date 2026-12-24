@@ -1,0 +1,23 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "Gelisi/moonsearch/cmd/cli/lib"
+
+import {
+  "Gelisi/moonsearch",
+}
+
+// Values
+pub fn index_text(@moonsearch.SearchEngine, String, String, Array[String], Array[Int32]) -> Unit
+
+pub fn is_indexable(String) -> Bool
+
+pub fn parse_index_options(ArrayView[String], Int32) -> (Bool, Array[String])
+
+pub fn parse_int_or(String, Int32) -> Int32
+
+// Errors
+
+// Types and methods
+
+// Type aliases
+
+// Traits

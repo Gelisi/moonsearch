@@ -1,0 +1,11 @@
+import {
+  "Gelisi/moonsearch",
+  "Gelisi/moonsearch/hybrid",
+  "Gelisi/moonsearch/cmd/cli/lib" @cli_lib,
+  "moonbitlang/core/async/fs",
+  "moonbitlang/core/env",
+}
+
+pkgtype(kind: "executable")
+
+supported_targets = "wasm"
