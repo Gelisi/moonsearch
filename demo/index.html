@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>MoonSearch v0.5.0 — Pure MoonBit Offline Hybrid Search &amp; RAG Playground</title>
+  <title>MoonSearch v1.0.0 — Pure MoonBit Offline Hybrid Search &amp; RAG Playground</title>
   <style>
     :root {
       --bg: #0b1020;
@@ -420,6 +420,111 @@
       color: var(--ok);
     }
     .status-note.err { color: var(--err); }
+   .tabs {
+     display: flex;
+     flex-wrap: wrap;
+     gap: 8px;
+     margin-bottom: 14px;
+   }
+   .tab-btn {
+     background: var(--surface);
+     border: 1px solid var(--border);
+     color: var(--muted);
+     border-radius: 10px;
+     padding: 10px 14px;
+     font-weight: 600;
+     font-size: 0.84rem;
+     cursor: pointer;
+     transition: all 0.14s ease;
+   }
+   .tab-btn:hover { border-color: var(--accent); color: var(--text); }
+   .tab-btn.active {
+     background: rgba(110, 168, 254, 0.18);
+     border-color: var(--accent);
+     color: #fff;
+   }
+   .tab-panel { display: none; }
+   .tab-panel.active { display: block; }
+   .check-label {
+     display: inline-flex;
+     align-items: center;
+     gap: 6px;
+     font-size: 0.8rem;
+     color: var(--muted);
+   }
+   .check-label input[type="checkbox"] { accent-color: var(--accent); }
+   .eval-k-input {
+     width: 64px !important;
+     display: inline-block !important;
+     margin-top: 0 !important;
+     padding: 6px 8px !important;
+   }
+   .eval-grid {
+     display: grid;
+     grid-template-columns: repeat(3, 1fr);
+     gap: 12px;
+     margin-top: 12px;
+   }
+   @media (max-width: 760px) {
+     .eval-grid { grid-template-columns: 1fr; }
+   }
+   .metric-card {
+     background: var(--surface-2);
+     border: 1px solid var(--border);
+     border-radius: 10px;
+     padding: 12px;
+   }
+   .metric-card.highlight {
+     border-color: rgba(110, 168, 254, 0.55);
+     box-shadow: 0 0 0 2px rgba(110, 168, 254, 0.08);
+   }
+   .metric-card h4 {
+     margin: 0 0 8px;
+     font-size: 0.76rem;
+     text-transform: uppercase;
+     letter-spacing: 0.05em;
+     color: var(--muted);
+   }
+   .metric-value {
+     font-size: 1.35rem;
+     font-family: var(--mono);
+     font-weight: 700;
+     color: #fff;
+   }
+   .metric-row {
+     display: flex;
+     justify-content: space-between;
+     gap: 8px;
+     font-size: 0.8rem;
+     margin-top: 5px;
+     color: var(--muted);
+   }
+   .metric-row strong {
+     color: var(--text);
+     font-family: var(--mono);
+   }
+   .delta-pos { color: var(--ok) !important; }
+   .delta-neg { color: var(--err) !important; }
+   .delta-zero { color: var(--muted) !important; }
+   .eval-table {
+     width: 100%;
+     border-collapse: collapse;
+     margin-top: 12px;
+     font-size: 0.78rem;
+   }
+   .eval-table th, .eval-table td {
+     text-align: left;
+     padding: 7px 8px;
+     border-bottom: 1px solid rgba(38, 52, 98, 0.6);
+     vertical-align: top;
+   }
+   .eval-table th { color: var(--muted); font-weight: 600; }
+   .rank-list {
+     font-family: var(--mono);
+     font-size: 0.72rem;
+     color: var(--muted);
+     line-height: 1.45;
+   }
   </style>
 </head>
 <body>
@@ -427,10 +532,10 @@
     <div class="brand">
       <h1>
         MoonSearch
-        <span class="pill ver">v0.5.0</span>
+        <span class="pill ver">v1.0.0</span>
         <span class="pill">Pure MoonBit · Zero Backend</span>
       </h1>
-      <p>Embedded EN/ZH Hybrid Search &amp; RAG Engine (CjkDict · BM25F/BM25+ · Strict Hybrid DSL · Recency Decay · Filtered HNSW/VP-Tree/IVF/SQ8/PQ8 · MSCH v2 / MIVF / MPQ8)</p>
+      <p>Embedded EN/ZH Hybrid Search &amp; RAG Engine (CjkDict · BM25F/BM25+ · Block-Max WAND · Strict Hybrid DSL · Recency Decay · Filtered HNSW/VP-Tree/IVF/SQ8/PQ8/IVF-PQ8 · MSCH v3 / MIVF / MPQ8 / MIPQ)</p>
     </div>
     <div class="telemetry" id="telemetry"></div>
   </header>
@@ -478,6 +583,12 @@
     </aside>
 
     <section>
+     <div class="tabs" role="tablist" aria-label="Playground sections">
+       <button id="tab-btn-search" class="tab-btn active" role="tab" aria-selected="true" data-tab="search">Search &amp; RAG Playground</button>
+       <button id="tab-btn-lab" class="tab-btn" role="tab" aria-selected="false" data-tab="lab">Multi-Query RAG &amp; IR Eval Lab</button>
+     </div>
+
+     <div id="tab-search" class="tab-panel active">
       <div class="card">
         <div class="search-box">
           <input
@@ -562,14 +673,14 @@ MoonSearch compiles directly to compact WebAssembly and JavaScript without any e
       </details>
 
       <details>
-        <summary>Binary "MSCH v2" Snapshot (Varint/Delta + Optional SQ8 Vectors + CRC32 + Base64) &amp; JSON</summary>
+        <summary>Binary "MSCH v3" Snapshot (Varint/Delta + Optional SQ8 Vectors + Delta Frames + CRC32 + Base64) &amp; JSON</summary>
         <p style="margin:8px 0 4px;font-size:0.8rem;color:var(--muted);">
-          Compare lossless f64 vs SQ8-compressed MSCH v2 snapshots, tamper a byte to watch CRC32 catch corruption, or restore cleanly.
+          Compare lossless f64 vs SQ8-compressed MSCH v3 snapshots, tamper a byte to watch CRC32 catch corruption, or restore cleanly.
         </p>
-        <textarea id="snap-box" rows="4" placeholder="Click 'Export MSCH v2 (Lossless)' or 'Export MSCH v2 (SQ8 Compact)'..."></textarea>
+        <textarea id="snap-box" rows="4" placeholder="Click 'Export MSCH v3 (Lossless)' or 'Export MSCH v3 (SQ8 Compact)'..."></textarea>
         <div class="action-row">
-          <button id="btn-exp-snap" class="btn">Export MSCH v2 (Lossless)</button>
-          <button id="btn-exp-sq8" class="btn">Export MSCH v2 (SQ8 Compact)</button>
+          <button id="btn-exp-snap" class="btn">Export MSCH v3 (Lossless)</button>
+          <button id="btn-exp-sq8" class="btn">Export MSCH v3 (SQ8 Compact)</button>
           <button id="btn-imp-snap" class="btn secondary">Import MSCH Snapshot</button>
           <button id="btn-tamper" class="btn danger">Simulate 1-Bit Corruption</button>
           <button id="btn-exp-json" class="btn secondary">Export JSON</button>
@@ -577,11 +688,73 @@ MoonSearch compiles directly to compact WebAssembly and JavaScript without any e
           <span id="snap-status" class="status-note"></span>
         </div>
       </details>
+          </div>
+
+      <div id="tab-lab" class="tab-panel">
+        <div class="card">
+          <h3 class="section-title" style="color:var(--text);font-size:0.98rem;letter-spacing:0;text-transform:none;">Multi-Query Hybrid Search &amp; RAG Context</h3>
+          <p style="margin:0 0 8px;font-size:0.82rem;color:var(--muted);">
+            Provide multiple query rewrites (one per line or comma-separated): EN↔ZH translations, HyDE expansions, or query decompositions. MoonSearch fans out hybrid retrieval per rewrite, fuses candidates with N-way RRF, then applies optional MMR, bilingual synonyms, and the current language/tier facets from the sidebar.
+          </p>
+          <textarea id="lab-queries" rows="4">BM25F hybrid vector
+向量 混合 检索 BM25F</textarea>
+          <div class="action-row">
+            <label class="check-label"><input id="lab-use-synonyms" type="checkbox" checked /> Use bilingual synonyms</label>
+            <button id="btn-lab-search" class="btn">Run Multi-Query Search</button>
+            <span id="lab-search-status" class="status-note"></span>
+          </div>
+          <div class="meta-bar" style="margin-top:10px;">
+            <span id="lab-search-meta">Run a multi-query search to see the N-way RRF fused ranking.</span>
+            <span id="lab-search-latency" style="font-family:var(--mono);"></span>
+          </div>
+          <div class="results" id="lab-search-results"></div>
+        </div>
+
+        <div class="card" style="margin-top:18px;">
+          <h3 class="section-title" style="color:var(--text);font-size:0.98rem;letter-spacing:0;text-transform:none;">Multi-Query RAG Context Builder</h3>
+          <p style="margin:0 0 8px;font-size:0.82rem;color:var(--muted);">
+            Assembles a parent-ordered, character-budgeted, cited LLM prompt from all query rewrites fused via N-way RRF + optional MMR.
+          </p>
+          <div class="slider-row" style="max-width:340px;">
+            <span>Max Character Budget</span>
+            <strong id="lab-rag-budget-val">900 chars</strong>
+          </div>
+          <input id="lab-rag-budget" type="range" min="250" max="2400" step="50" value="900" style="max-width:340px;" />
+          <div class="action-row">
+            <button id="btn-lab-rag" class="btn">Build Multi-Query RAG Context</button>
+            <button id="btn-lab-copy-rag" class="btn secondary">Copy Context</button>
+            <span id="lab-rag-status" class="status-note"></span>
+          </div>
+          <textarea id="lab-rag-box" rows="7" placeholder="Click 'Build Multi-Query RAG Context' to assemble cited chunks across all rewrites..."></textarea>
+        </div>
+
+        <div class="card" style="margin-top:18px;">
+          <h3 class="section-title" style="color:var(--text);font-size:0.98rem;letter-spacing:0;text-transform:none;">Online IR Evaluation Lab — Single-Query vs Multi-Query</h3>
+          <p style="margin:0 0 8px;font-size:0.82rem;color:var(--muted);">
+            One line per evaluation case: <code>single query || rewrite 1 | rewrite 2 || doc_id:relevance,...</code>. Relevance grades are non-negative numbers (higher = more relevant). Run evaluates single-query hybrid retrieval against rewrite fan-out Multi-Query RRF with the same K, facet filters, and synonyms, then reports NDCG@K / MRR@K / MAP@K / P@K / R@K deltas.
+          </p>
+          <textarea id="eval-suite" rows="8">BM25F phrase proximity slop || BM25F phrase proximity slop | Boolean query DSL numeric ranges wildcards fuzzy matching || bm25f-ranking:1,query-dsl-guide:1
+CRC32 checksum binary snapshot || CRC32 checksum binary snapshot | 索引持久化 防篡改 快照 JSON || binary-codec-msch:1,zh-snapshot-storage:1
+diversity || diversity | MMR redundant context windows || rag-mmr-diversity:1
+索引 || 索引 | 持久化 快照 JSON || zh-snapshot-storage:1
+VP-Tree HNSW IVF SQ8 || VP-Tree HNSW IVF SQ8 | 浏览器 离线 向量 检索 标量量化 || vector-hnsw-vptree:1,zh-vector-quantize:1</textarea>
+          <div class="action-row">
+            <label class="check-label">Top-K
+              <input id="eval-k" class="field eval-k-input" type="number" min="1" max="20" value="5" />
+            </label>
+            <button id="btn-run-eval" class="btn">Run Online Evaluation</button>
+            <span id="eval-status" class="status-note"></span>
+          </div>
+          <div id="eval-error" class="error-banner"></div>
+          <div class="eval-grid" id="eval-summary"></div>
+          <div id="eval-detail"></div>
+        </div>
+      </div>
     </section>
   </main>
 
   <footer style="max-width:1180px;margin:24px auto 32px;padding:14px 20px;border-top:1px solid var(--border);font-size:0.78rem;color:var(--muted);display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px;">
-    <span>Gelisi/moonsearch v0.5.0 &copy; 2026 Gelisi &middot; Licensed under <a href="./LICENSE" style="color:var(--accent);">Apache-2.0</a> &middot; <a href="https://github.com/Gelisi/moonsearch" target="_blank" rel="noopener" style="color:var(--accent);">GitHub</a></span>
+    <span>Gelisi/moonsearch v1.0.0 &copy; 2026 Gelisi &middot; Licensed under <a href="./LICENSE" style="color:var(--accent);">Apache-2.0</a> &middot; <a href="https://github.com/Gelisi/moonsearch" target="_blank" rel="noopener" style="color:var(--accent);">GitHub</a></span>
     <span>Browser bundle embeds <a href="https://github.com/moonbitlang/core" target="_blank" rel="noopener" style="color:var(--accent);">moonbitlang/core</a> (Copyright International Digital Economy Academy, Apache-2.0) &middot; See <a href="./NOTICE" style="color:var(--accent);">NOTICE</a></span>
   </footer>
 
@@ -622,6 +795,22 @@ MoonSearch compiles directly to compact WebAssembly and JavaScript without any e
     const elDecayVal = document.getElementById("decay-val");
     const elRagBudget = document.getElementById("rag-budget");
     const elRagBudgetVal = document.getElementById("rag-budget-val");
+    const elLabQueries = document.getElementById("lab-queries");
+    const elLabSynonyms = document.getElementById("lab-use-synonyms");
+    const elLabSearchStatus = document.getElementById("lab-search-status");
+    const elLabSearchMeta = document.getElementById("lab-search-meta");
+    const elLabSearchLatency = document.getElementById("lab-search-latency");
+    const elLabSearchResults = document.getElementById("lab-search-results");
+    const elLabRagBudget = document.getElementById("lab-rag-budget");
+    const elLabRagBudgetVal = document.getElementById("lab-rag-budget-val");
+    const elLabRagBox = document.getElementById("lab-rag-box");
+    const elLabRagStatus = document.getElementById("lab-rag-status");
+    const elEvalSuite = document.getElementById("eval-suite");
+    const elEvalK = document.getElementById("eval-k");
+    const elEvalStatus = document.getElementById("eval-status");
+    const elEvalError = document.getElementById("eval-error");
+    const elEvalSummary = document.getElementById("eval-summary");
+    const elEvalDetail = document.getElementById("eval-detail");
 
     function escHtml(s) {
       return String(s)
@@ -687,11 +876,13 @@ MoonSearch compiles directly to compact WebAssembly and JavaScript without any e
         langFilter = v;
         renderFacets();
         runSearch();
+        refreshLabIfActive();
       });
       renderGroup("facet-tier", data.tier || [], tierFilter, (v) => {
         tierFilter = v;
         renderFacets();
         runSearch();
+        refreshLabIfActive();
       });
 
       const tagHost = document.getElementById("facet-tags");
@@ -902,6 +1093,7 @@ MoonSearch compiles directly to compact WebAssembly and JavaScript without any e
       const v = Number(elMmr.value);
       elMmrVal.textContent = v >= 100 ? "1.00 (Off)" : `${(v / 100).toFixed(2)} (Active)`;
       runSearch();
+      refreshLabIfActive();
     });
     elDecay.addEventListener("input", () => {
       const v = Number(elDecay.value);
@@ -932,6 +1124,7 @@ MoonSearch compiles directly to compact WebAssembly and JavaScript without any e
       renderTelemetry(s);
       renderFacets();
       runSearch();
+      refreshLabIfActive();
     };
 
     document.getElementById("btn-api-docs").onclick = () => {
@@ -944,6 +1137,7 @@ MoonSearch compiles directly to compact WebAssembly and JavaScript without any e
       renderTelemetry(s);
       renderFacets();
       runSearch();
+      refreshLabIfActive();
     };
 
     const elTokInput = document.getElementById("tok-input");
@@ -1006,6 +1200,7 @@ MoonSearch compiles directly to compact WebAssembly and JavaScript without any e
       renderTelemetry(res.stats);
       renderFacets();
       runSearch();
+      refreshLabIfActive();
     };
 
     const snapBox = document.getElementById("snap-box");
@@ -1018,7 +1213,7 @@ MoonSearch compiles directly to compact WebAssembly and JavaScript without any e
     document.getElementById("btn-exp-snap").onclick = () => {
       const b64 = ms.ms_export_snapshot_b64();
       snapBox.value = b64;
-      setSnapStatus(`Exported MSCH v2 lossless snapshot (${b64.length} Base64 chars)`);
+      setSnapStatus(`Exported MSCH v3 lossless snapshot (${b64.length} Base64 chars)`);
     };
 
     document.getElementById("btn-exp-sq8").onclick = () => {
@@ -1026,7 +1221,7 @@ MoonSearch compiles directly to compact WebAssembly and JavaScript without any e
       const sq8 = ms.ms_export_snapshot_sq8_b64();
       const savedPct = Math.round((1 - sq8.length / Math.max(1, full.length)) * 100);
       snapBox.value = sq8;
-      setSnapStatus(`Exported MSCH v2 SQ8 compact snapshot (${sq8.length} chars, -${savedPct}% vs lossless)`);
+      setSnapStatus(`Exported MSCH v3 SQ8 compact snapshot (${sq8.length} chars, -${savedPct}% vs lossless)`);
     };
 
     document.getElementById("btn-imp-snap").onclick = () => {
@@ -1036,6 +1231,7 @@ MoonSearch compiles directly to compact WebAssembly and JavaScript without any e
         renderTelemetry(res.stats);
         renderFacets();
         runSearch();
+        refreshLabIfActive();
       } else {
         setSnapStatus(`Rejected: ${res.error}`, true);
       }
@@ -1066,10 +1262,242 @@ MoonSearch compiles directly to compact WebAssembly and JavaScript without any e
         renderTelemetry(res.stats);
         renderFacets();
         runSearch();
+        refreshLabIfActive();
       } else {
         setSnapStatus(`JSON import failed: ${res.error}`, true);
       }
     };
+
+    function isLabActive() {
+      const panel = document.getElementById("tab-lab");
+      return !!panel && panel.classList.contains("active");
+    }
+
+    function refreshLabIfActive() {
+      if (isLabActive()) {
+        runLabSearch();
+        runLabRag();
+        runLabEval();
+      }
+    }
+
+    function currentLangFilter() {
+      return langFilter === "all" ? "" : langFilter;
+    }
+
+    function currentTierFilter() {
+      return tierFilter === "all" ? "" : tierFilter;
+    }
+
+    function currentUseSynonyms() {
+      return elLabSynonyms.checked;
+    }
+
+    function setActiveTab(tab) {
+      document.querySelectorAll(".tab-btn").forEach((btn) => {
+        const active = btn.dataset.tab === tab;
+        btn.classList.toggle("active", active);
+        btn.setAttribute("aria-selected", active ? "true" : "false");
+      });
+      document.querySelectorAll(".tab-panel").forEach((panel) => {
+        panel.classList.toggle("active", panel.id === "tab-" + tab);
+      });
+      if (tab === "lab") {
+        runLabSearch();
+        runLabRag();
+        runLabEval();
+      }
+    }
+
+    function renderLabHits(hits) {
+      if (!hits.length) {
+        return `<div class="card" style="color:var(--muted);text-align:center;">No matching documents. Try adding more query rewrites or clearing facets.</div>`;
+      }
+      return hits
+        .map((h) => {
+          const tags = (h.tags || [])
+            .map((t) => `<span class="tag">#${escHtml(t)}</span>`)
+            .join("");
+          const metaPill = [h.lang, h.tier, h.year]
+            .filter(Boolean)
+            .map((m) => `<span class="tag">${escHtml(m)}</span>`)
+            .join("");
+          const badges = [`<span class="badge ok">RRF score ${Number(h.score).toFixed(4)}</span>`];
+          if (h.lexical_rank > 0) badges.push(`<span class="badge">ch-0 #${h.lexical_rank}</span>`);
+          if (h.vector_rank > 0) badges.push(`<span class="badge">ch-1 #${h.vector_rank}</span>`);
+          return `
+            <article class="hit">
+              <div class="hit-head">
+                <h3 class="hit-title">${escHtml(h.title)}<span class="hit-id">${escHtml(h.doc_id)}</span></h3>
+                <div class="badges">${badges.join("")}</div>
+              </div>
+              <p class="snippet">${renderHighlightedSnippet(h.snippet || "")}</p>
+              <div class="hit-foot">
+                <div class="tag-row">${metaPill}${tags}</div>
+              </div>
+            </article>`;
+        })
+        .join("");
+    }
+
+    function runLabSearch() {
+      const t0 = performance.now();
+      const raw = ms.ms_search_multi_query_json(
+        elLabQueries.value,
+        10,
+        currentLangFilter(),
+        currentTierFilter(),
+        Number(elMmr.value),
+        currentUseSynonyms(),
+        60.0
+      );
+      const elapsed = performance.now() - t0;
+      const res = JSON.parse(raw);
+      const qCount = (res.queries || []).length;
+      elLabSearchMeta.textContent = `${res.hits.length} fused results · ${qCount} query rewrite(s) · rrf_k=${res.rrf_k}`;
+      elLabSearchLatency.textContent = `${elapsed.toFixed(2)} ms (client-side MoonBit)`;
+      elLabSearchStatus.textContent = qCount > 0
+        ? `N-way RRF fused ${qCount} channel(s)`
+        : "Enter at least one query";
+      elLabSearchResults.innerHTML = renderLabHits(res.hits);
+    }
+
+    function runLabRag() {
+      const budget = Number(elLabRagBudget.value);
+      const raw = ms.ms_retrieve_rag_multi_query_json(
+        elLabQueries.value,
+        6,
+        currentLangFilter(),
+        currentTierFilter(),
+        Number(elMmr.value),
+        currentUseSynonyms(),
+        budget
+      );
+      const ctx = JSON.parse(raw);
+      elLabRagBox.value = ctx.prompt_text;
+      elLabRagStatus.textContent = `Assembled ${ctx.citations.length} cited chunks (${ctx.total_chars}/${budget} chars, skipped_budget=${ctx.skipped_budget})`;
+    }
+
+    function formatMetric(v) {
+      return Number(v).toFixed(4);
+    }
+
+    function formatDelta(v) {
+      const n = Number(v);
+      return `${n > 0 ? "+" : ""}${n.toFixed(4)}`;
+    }
+
+    function deltaClass(v) {
+      const n = Number(v);
+      if (n > 0) return "delta-pos";
+      if (n < 0) return "delta-neg";
+      return "delta-zero";
+    }
+
+    function runLabEval() {
+      const k = Number(elEvalK.value) || 5;
+      const raw = ms.ms_evaluate_batch_json(
+        elEvalSuite.value,
+        k,
+        currentLangFilter(),
+        currentTierFilter(),
+        currentUseSynonyms()
+      );
+      const res = JSON.parse(raw);
+      if (res.error) {
+        elEvalError.style.display = "block";
+        elEvalError.textContent = "Evaluation suite error: " + res.error;
+        elEvalSummary.innerHTML = "";
+        elEvalDetail.innerHTML = "";
+        elEvalStatus.textContent = "Fix the suite format and re-run.";
+        elEvalStatus.className = "status-note err";
+        return;
+      }
+      elEvalError.style.display = "none";
+      elEvalStatus.className = "status-note";
+      elEvalStatus.textContent = `Evaluated ${res.query_count} case(s) @ K=${res.k}`;
+      const kk = res.k;
+      const card = (title, r, highlight) => `
+        <div class="metric-card${highlight ? " highlight" : ""}">
+          <h4>${title} · K=${kk}</h4>
+          <div class="metric-value">NDCG ${formatMetric(r.mean_ndcg)}</div>
+          <div class="metric-row"><span>MRR@${kk}</span><strong>${formatMetric(r.mean_mrr)}</strong></div>
+          <div class="metric-row"><span>MAP@${kk}</span><strong>${formatMetric(r.mean_map)}</strong></div>
+          <div class="metric-row"><span>P@${kk}</span><strong>${formatMetric(r.mean_precision)}</strong></div>
+          <div class="metric-row"><span>R@${kk}</span><strong>${formatMetric(r.mean_recall)}</strong></div>
+        </div>`;
+      const delta = res.delta;
+      elEvalSummary.innerHTML = `
+        ${card("Single-Query", res.single, false)}
+        ${card("Multi-Query RRF", res.multi, true)}
+        <div class="metric-card highlight">
+          <h4>Multi-Query Gain</h4>
+          <div class="metric-value ${deltaClass(delta.ndcg)}">${formatDelta(delta.ndcg)} NDCG</div>
+          <div class="metric-row"><span>MRR</span><strong class="${deltaClass(delta.mrr)}">${formatDelta(delta.mrr)}</strong></div>
+          <div class="metric-row"><span>MAP</span><strong class="${deltaClass(delta.map)}">${formatDelta(delta.map)}</strong></div>
+          <div class="metric-row"><span>P@${kk}</span><strong class="${deltaClass(delta.precision)}">${formatDelta(delta.precision)}</strong></div>
+          <div class="metric-row"><span>R@${kk}</span><strong class="${deltaClass(delta.recall)}">${formatDelta(delta.recall)}</strong></div>
+        </div>`;
+      const rows = (res.cases || [])
+        .map((c) => {
+          const singleIds =
+            (c.single_ranked || []).slice(0, 3).map((h) => h.doc_id).join(", ") || "-";
+          const multiIds =
+            (c.multi_ranked || []).slice(0, 3).map((h) => h.doc_id).join(", ") || "-";
+          const rewrites = (c.rewrites || [])
+            .map((r) => `<div class="rank-list">${escHtml(r)}</div>`)
+            .join("");
+          return `
+            <tr>
+              <td><strong>${escHtml(c.query)}</strong></td>
+              <td>${rewrites}</td>
+              <td class="rank-list">${escHtml(singleIds)}</td>
+              <td class="rank-list">${escHtml(multiIds)}</td>
+              <td class="rank-list">
+                NDCG ${formatMetric(c.single.ndcg)} → <strong>${formatMetric(c.multi.ndcg)}</strong><br/>
+                MRR ${formatMetric(c.single.mrr)} → <strong>${formatMetric(c.multi.mrr)}</strong>
+              </td>
+            </tr>`;
+        })
+        .join("");
+      elEvalDetail.innerHTML = `
+        <table class="eval-table">
+          <thead>
+            <tr><th>Single Query</th><th>Multi-Query Rewrites</th><th>Single Top-3</th><th>Multi Top-3</th><th>Per-case Metrics</th></tr>
+          </thead>
+          <tbody>${rows}</tbody>
+        </table>`;
+    }
+
+    document.querySelectorAll(".tab-btn").forEach((btn) => {
+      btn.addEventListener("click", () => setActiveTab(btn.dataset.tab));
+    });
+
+    document.getElementById("btn-lab-search").onclick = runLabSearch;
+    elLabQueries.addEventListener("keydown", (e) => {
+      if ((e.ctrlKey || e.metaKey) && e.key === "Enter") {
+        e.preventDefault();
+        runLabSearch();
+      }
+    });
+    elLabSynonyms.addEventListener("change", () => {
+      if (isLabActive()) runLabSearch();
+    });
+    elLabRagBudget.addEventListener("input", () => {
+      elLabRagBudgetVal.textContent = `${elLabRagBudget.value} chars`;
+    });
+    document.getElementById("btn-lab-rag").onclick = runLabRag;
+    document.getElementById("btn-lab-copy-rag").onclick = async () => {
+      const txt = elLabRagBox.value;
+      if (!txt) return;
+      try {
+        await navigator.clipboard.writeText(txt);
+        elLabRagStatus.textContent = "Copied multi-query RAG context to clipboard!";
+      } catch {
+        elLabRagStatus.textContent = "Select and copy from textarea above.";
+      }
+    };
+    document.getElementById("btn-run-eval").onclick = runLabEval;
 
     // Boot engine
     const initStats = JSON.parse(ms.ms_init_demo());
@@ -1078,6 +1506,9 @@ MoonSearch compiles directly to compact WebAssembly and JavaScript without any e
     renderFacets();
     renderTokenizerCompare();
     runSearch();
+    runLabSearch();
+    runLabRag();
+    runLabEval();
   </script>
 </body>
 </html>
