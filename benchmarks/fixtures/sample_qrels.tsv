@@ -1,0 +1,5 @@
+query-id	corpus-id	score
+q-delta	doc-delta	3
+q-wand	doc-wand	3
+q-zh	doc-zh	3
+q-zh	doc-delta	1

@@ -1,0 +1,4 @@
+{"_id":"doc-delta","title":"MSCH v3 Delta Snapshots","text":"Incremental MSCH v3 delta frames persist upserted documents and soft-delete IDs with CRC32 checksums for IndexedDB append logs."}
+{"_id":"doc-wand","title":"Block-Max WAND Pruning","text":"Block-Max WAND builds 64-posting block upper bounds for BM25 top-k pruning with exact search_with_stats parity."}
+{"_id":"doc-hnsw","title":"HNSW Tombstone Healing","text":"HNSW-lite rewires neighbors when removing a node and rebuilds deterministically with compact()."}
+{"_id":"doc-zh","title":"中文混合检索","text":"BM25F 倒排索引与 HNSW 向量召回通过 RRF 融合，支持中英同义词扩展。"}
