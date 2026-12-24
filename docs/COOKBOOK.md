@@ -1,4 +1,4 @@
-# MoonSearch Cookbook (`v0.5.0`)
+# MoonSearch Cookbook (`v0.6.0`)
 
 Practical, copy-pasteable recipes for MoonSearch's three primary deployment targets:
 1. **Static Documentation & Blog Offline Search** (Browser / WASM / JS ESM)
@@ -56,7 +56,7 @@ Then import the ES module directly in any static site (Vite, Astro, Docusaurus, 
 ```js
 import * as ms from "./moonsearch_web.js";
 
-// Load a pre-built MSCH v2 SQ8 Base64 snapshot (or index documents live)
+// Load a pre-built MSCH v3 SQ8 Base64 snapshot (or index documents live)
 ms.ms_reset();
 ms.ms_add_document(
   "intro",
@@ -83,6 +83,28 @@ const res = JSON.parse(
   )
 );
 console.log(res.hits);
+
+// Multi-query N-way RRF search + cited RAG context (browser bridge)
+const multiHits = JSON.parse(
+  ms.ms_search_multi_query_json(
+    "BM25F hybrid vector\n向量 混合 检索 BM25F",
+    5, "", "", 70, true, 60.0
+  )
+);
+const multiRag = JSON.parse(
+  ms.ms_retrieve_rag_multi_query_json(
+    "BM25F hybrid vector\n向量 混合 检索 BM25F",
+    4, "", "", 70, true, 900
+  )
+);
+// Online IR lab: compare single-query vs multi-query on a graded suite
+const evalReport = JSON.parse(
+  ms.ms_evaluate_batch_json(
+    "BM25F phrase proximity slop || BM25F phrase proximity slop | Boolean query DSL range || bm25f-ranking:1,query-dsl-guide:1",
+    5, "", "", true
+  )
+);
+console.log(multiHits.hits, multiRag.citations, evalReport.delta);
 ```
 
 ---
@@ -109,7 +131,7 @@ let markdown =
   #|MoonSearch combines BM25F/BM25+ lexical ranking with HNSW vector search.
   #|
   #|## 离线持久化
-  #|支持 MSCH v2、MIVF 与 MPQ8 二进制快照，内置 CRC32 防篡改校验。
+  #|支持 MSCH v3（全量 + 增量 Delta 帧）、MIVF 与 MPQ8 二进制快照，内置 CRC32 防篡改校验。
 
 let chunks = engine.add_markdown("kb-arch", markdown, tags=["rag", "agent"])
 println("Indexed \{chunks.length()} chunks")
@@ -183,11 +205,12 @@ let multi_ctx = engine.retrieve_rag_context_multi_query(
 
 | Index | Exactness | Payload Size (`D=32`) | Best Use Case | Snapshot Format |
 |---|---|---|---|---|
-| `VpTree` | 100% Exact | `256 B/vec` (`f64`) | Small–medium corpora needing guaranteed exact Recall@K with triangle-inequality pruning | `MSCH` v2 |
-| `HnswIndex` | High ANN | `256 B/vec` (`f64`) | Default inside `SearchEngine`; supports incremental `upsert`, `remove`, `merge`, `search_filtered` | `MSCH` v2 (f64 or SQ8) |
+| `VpTree` | 100% Exact | `256 B/vec` (`f64`) | Small–medium corpora needing guaranteed exact Recall@K with triangle-inequality pruning | `MSCH` v3 |
+| `HnswIndex` | High ANN | `256 B/vec` (`f64`) | Default inside `SearchEngine`; supports incremental `upsert`, `remove`, `merge`, `search_filtered` | `MSCH` v3 (f64 or SQ8) + delta frames |
 | `IvfIndex` | Tunable (`nprobe`) | `256 B/vec` (`f64`) | Clustered batch corpora with deterministic K-Means++ partitioning & zero-reclustering restore | `MIVF` (f64 or SQ8) |
-| `Sq8Index` | High ADC | `32 B/vec` (**8x**) | Memory-constrained edge runtimes needing minimal recall loss | `MSCH` v2 / `MIVF` SQ8 |
+| `Sq8Index` | High ADC | `32 B/vec` (**8x**) | Memory-constrained edge runtimes needing minimal recall loss | `MSCH` v3 / `MIVF` SQ8 |
 | `PqIndex` | Compact ADC | `8–16 B/vec` (**16x–32x**) | Tightest RAM / LocalStorage budgets (`M` bytes per vector, O(M) lookup-table ADC) | `MPQ8` |
+| `IvfPq8Index` | Coarse + residual ADC | `m B/vec` (**16x–64x**) | Large clustered corpora needing both coarse bucket pruning and tiny residual codes | `MIPQ` |
 
 ### 3B. Training, Pre-Filtering & Persisting a `PQ8` Index (`MPQ8`)
 
@@ -213,7 +236,7 @@ let b64 = @codec.encode_base64(bytes)
 let restored = @codec.decode_pq_snapshot(@codec.decode_base64(b64).unwrap()).unwrap()
 ```
 
-### 3C. Multi-Shard Merge & Compact Engine Snapshots (`MSCH` v2)
+### 3C. Multi-Shard Merge & Compact Engine Snapshots (`MSCH` v3)
 
 ```moonbit
 // Merge independently built language or date shards
@@ -223,6 +246,38 @@ let _ = shard_main.merge(shard_zh, overwrite=true)
 let compact_b64 = shard_main.to_snapshot_base64(quantize_vectors=true)
 let restored = @moonsearch.SearchEngine::from_snapshot_base64(compact_b64).unwrap()
 ```
+
+### 3D. Incremental MSCH v3 Delta Frames (IndexedDB / Edge KV Append Logs)
+
+Keep a periodic full `MSCH v3` snapshot and append tiny delta frames for newly added/updated documents and soft-deleted IDs. Each frame binds to the preceding snapshot/frame payload CRC32 (`base_checksum`), and both ends are protected by the IEEE 802.3 CRC32 trailer:
+
+```moonbit
+// Build a full base snapshot (engine records its frame_checksum automatically)
+let base_bytes = engine.to_snapshot_bytes(quantize_vectors=true)
+let restored = @moonsearch.SearchEngine::from_snapshot_bytes(base_bytes).unwrap()
+
+// Mutate the live engine, then encode a lightweight delta frame
+engine.remove("legacy-doc")
+let new_doc = @inverted.Document::new(
+  "delta-1",
+  "增量文档",
+  "只编码新增文档、软删 ID 集合、可选向量与 CRC32 校验。",
+)
+let delta_b64 = engine.to_delta_snapshot_base64([new_doc], deleted_ids=["legacy-doc"])
+
+// Apply with base fingerprint verification (mismatch returns ChecksumMismatch)
+let report = restored.apply_delta_snapshot_base64(delta_b64).unwrap()
+println("added=\{report.added}, deleted=\{report.deleted}")
+
+// Or apply a chain of frames in one call
+let total = restored.apply_delta_snapshots_bytes([frame1_bytes, frame2_bytes]).unwrap()
+```
+
+Low-level codec APIs (`@codec.encode_delta_snapshot` / `@codec.decode_delta_snapshot` / `@codec.frame_checksum`) are also available when persisting raw frames without an engine.
+
+### 3E. Real 384d/512d Semantic Vectors from Transformers.js
+
+See [`examples/transformers-js-rag/`](../examples/transformers-js-rag/) for a complete browser example that generates real semantic embeddings with `all-MiniLM-L6-v2` (384d) or `bge-small-zh-v1.5` (512d), feeds them through `ms_add_document_with_vector`, and compares Dense HNSW, BM25F + Vector RRF hybrid retrieval, and PQ8 compressed search.
 
 ---
 
@@ -261,3 +316,23 @@ Run the full built-in benchmark suite at any time:
 ```bash
 moon run cmd/bench --target wasm
 ```
+
+### CLI & Local MCP Server
+
+MoonSearch ships a standalone CLI (`cmd/cli`) that indexes a local Markdown/text directory into an `MSCH v3` Base64 snapshot, then supports hybrid DSL search and cited RAG context assembly:
+
+```bash
+# 1. Recursively chunk + index docs/ into an SQ8-compressed MSCH v3 snapshot
+moon run cmd/cli --target wasm -- index docs docs.b64 --sq8 --tags=docs
+
+# 2. Strict Hybrid Query DSL search (prints doc_id, score, title, highlighted snippet)
+moon run cmd/cli --target wasm -- search docs.b64 "MSCH delta snapshot" 5
+
+# 3. Cited RAG context with a 1200-character budget
+moon run cmd/cli --target wasm -- rag docs.b64 "增量 Delta 帧与 CRC32" 1200
+
+# 4. Multi-query RRF + MMR RAG context
+moon run cmd/cli --target wasm -- multi-rag docs.b64 1200 "delta snapshot CRC32" "增量 Delta 帧"
+```
+
+For agent integrations, [`examples/mcp-server/`](../examples/mcp-server/) provides a zero-dependency MCP stdio Server exposing `index_directory`, `search_hybrid_dsl`, and `retrieve_rag_context_multi_query` to Claude Desktop / Cursor / Antigravity, while the root `package.json` exposes the prebuilt ES module as the `@gelisi/moonsearch` npm package entry.
