@@ -5,6 +5,7 @@
 > 仓库地址：https://github.com/Gelisi/moonsearch
 > 在线 Playground：https://gelisi.github.io/moonsearch/
 > 包发布页：https://mooncakes.io/docs/Gelisi/moonsearch
+> GitHub 发布状态：`main` 已推送（`e48b4c4`），CI / Pages / Sync Prebuilt Demo Bundle 全绿，GitHub Release `v1.0.0` 已创建；mooncakes / npm v1.0.0 发布待对应 registry 登录凭据（现有 mooncakes 包版本 0.1.0）
 
 ---
 
@@ -129,7 +130,7 @@ ssh -o BatchMode=yes 21.6.137.48 "cd ~/moonsearch_build && ~/.moon/bin/moon publ
   - 已通过 `moon check --deny-warn` 与命令行冒烟测试（2 份 Markdown 索引 → 快照 3988 chars → search/rag/info 全部正常）；新增 `cmd/cli/lib/helpers_test.mbt` 4 个单元测试、`scripts/test_cli.sh` 端到端冒烟脚本并接入 CI；CLI 包限制 `supported_targets = "wasm"`，避免无 fs 的 wasm-gc/js 目标编译失败。
 - [x] **API 冻结与 `v1.0.0` 发布准备**：
   - `docs/API_CONTRACT.txt` 固化 9 个核心子包共 378 行公共声明；`cmd/api-audit` 支持 `--update` 与 removed/added 审计并已接入 CI；`cmd/api-audit/lib/manifest_test.mbt` 3 个测试；版本号统一升级为 `1.0.0`（`moon.mod`、`package.json`、CLI、MCP Server、Playground），全量 331 测试三端通过、0 警告；
-  - 实际 `moon publish` / GitHub Release / `npm publish` 动作仍需对应账号凭据（`moon publish --dry-run` 已验证会提示 `Registry login is required`），本地未执行。
+  - GitHub Release `v1.0.0`、`main` 推送与 Actions（CI / Pages / Sync Demo Bundle）均已完成；`moon publish` / `npm publish` 的 v1.0.0 版本仍需对应 registry 登录凭据（现有 mooncakes 包版本 0.1.0）。
 
 ---
 
