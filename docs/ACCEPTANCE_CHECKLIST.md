@@ -11,7 +11,7 @@
 | 5 | 使用持续集成工具覆盖检查、构建、测试流程 | [.github/workflows/ci.yml](../.github/workflows/ci.yml)：`moon check --deny-warn`、`moon test` × `wasm` / `wasm-gc` / `js`、API 契约审计、CLI smoke、MCP smoke、benchmark、BEIR fixture、`moon build --target js --release web` |
 | 6 | 提供至少一个可运行示例或最小使用样例 | `cmd/main`（最小全功能 showcase）、[examples/transformers-js-rag/](../examples/transformers-js-rag/)（Transformers.js 384d/512d 真实向量 + HNSW/PQ8）、[examples/mcp-server/](../examples/mcp-server/)（MCP stdio server）、`cmd/cli` |
 | 7 | 提供完整测试，覆盖核心功能路径 | **331/331 tests passing** on `wasm` / `wasm-gc` / `js`，覆盖分词、Chunker、BM25F/WAND、Query DSL、向量索引/PQ8/IVF-PQ8、HNSW healing、融合/衰减/MMR、RAG 上下文、MSCH v3/MIVF/MPQ8/MIPQ 编解码与损坏校验、Web Bridge、CLI、benchmark、BEIR、API 契约 |
-| 8 | 发布到 mooncakes.io | 包页面：`https://mooncakes.io/docs/Gelisi/moonsearch`；本地已准备 v1.0.0 发布版本与 `moon publish` 流程（实际发布需 `moon login` 凭据） |
+| 8 | 发布到 mooncakes.io | 已发布 **`Gelisi/moonsearch@0.9.0`**（mooncakes 目前限制发布 major > 0，因此以 0.9.0 发布完整功能）；包页面：`https://mooncakes.io/docs/Gelisi/moonsearch` |
 | 9 | 采用 OSI 认可的开源许可证 | Apache License 2.0（根目录 [LICENSE](../LICENSE)、[NOTICE](../NOTICE)、`demo/LICENSE`、`demo/NOTICE` 完整保留 `moonbitlang/core` 等上游声明） |
 
 ## 一键本地复现命令
