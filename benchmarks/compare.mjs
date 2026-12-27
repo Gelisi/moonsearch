@@ -315,7 +315,7 @@ async function main() {
     );
   }
   const bundle = fs.readFileSync(path.join(HERE, "../demo/moonsearch_web.js"));
-  const bundleSize = fileSize(bundle.length);
+  const bundleSize = fileSize(bundle);
   const rows = [];
   const moonAdapter = makeMoonSearchAdapter(bundleSize);
   const moon = await runAdapter(moonAdapter, dataset);
