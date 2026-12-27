@@ -5,7 +5,7 @@
 > 仓库地址：https://github.com/Gelisi/moonsearch
 > 在线 Playground：https://gelisi.github.io/moonsearch/
 > 包发布页：https://mooncakes.io/docs/Gelisi/moonsearch
-> GitHub 发布状态：`main` 已推送（`e48b4c4`），CI / Pages / Sync Prebuilt Demo Bundle 全绿，GitHub Release `v1.0.0` 已创建；mooncakes / npm v1.0.0 发布待对应 registry 登录凭据（现有 mooncakes 包版本 0.1.0）
+> GitHub 发布状态：`main` 已推送（含 v1.0.0 GitHub Release、CI / Pages / Sync Prebuilt Demo Bundle 全绿）；mooncakes.io 已发布 `Gelisi/moonsearch@0.9.0`（registry 限制 major>0）；npm `@gelisi/moonsearch` 发布待 `NPM_TOKEN` secret
 
 ---
 
