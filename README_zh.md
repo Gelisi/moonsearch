@@ -5,7 +5,7 @@
 [![mooncakes.io](https://img.shields.io/badge/mooncakes.io-Gelisi%2Fmoonsearch-a78bfa)](https://mooncakes.io/docs/Gelisi/moonsearch)
 [![License: Apache-2.0](https://img.shields.io/badge/License-Apache--2.0-blue.svg)](LICENSE)
 
-[English](README.md) | 简体中文 | [场景实践手册（Cookbook）](docs/COOKBOOK.md)
+[English](README.md) | 简体中文 | [场景实践手册（Cookbook）](docs/COOKBOOK.md) | [验收准备清单](docs/ACCEPTANCE_CHECKLIST.md)
 
 **纯 MoonBit、零外部依赖的嵌入式混合搜索引擎与 RAG 检索库**，编译目标原生覆盖 `wasm`、`wasm-gc` 与 `js`。
 
@@ -126,7 +126,7 @@ let report = restored.apply_delta_snapshot_base64(delta_b64)
 
 ## 可复现基准评测结果（`v0.5.0`）
 
-以下数据均由 `moon run cmd/bench --target wasm` 在 `moonc v1.0.0-rc2` 下实测产出：
+以下数据均由 `moon run cmd/bench --target wasm` 在 `moonc v1.0.0-rc2` 下实测产出（CI 使用最新 `1.0.0-rc3+` 工具链）：
 
 - **向量索引、量化压缩与 5% 高选择性预过滤（20 次查询）**：
   - **VP-Tree（`N=500, D=16`, L2 / Cosine, `K=10`）**：精确 `Recall@10 = 1.000`，三角不等式剪枝率 **72.1%（L2） / 83.4%（Cosine）**

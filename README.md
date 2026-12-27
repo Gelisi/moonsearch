@@ -5,7 +5,7 @@
 [![mooncakes.io](https://img.shields.io/badge/mooncakes.io-Gelisi%2Fmoonsearch-a78bfa)](https://mooncakes.io/docs/Gelisi/moonsearch)
 [![License: Apache-2.0](https://img.shields.io/badge/License-Apache--2.0-blue.svg)](LICENSE)
 
-English | [简体中文](README_zh.md) | [Usage Cookbook](docs/COOKBOOK.md)
+English | [简体中文](README_zh.md) | [Usage Cookbook](docs/COOKBOOK.md) | [Acceptance Checklist](docs/ACCEPTANCE_CHECKLIST.md)
 
 **Pure MoonBit, zero-dependency embedded hybrid search & RAG retrieval engine** targeting WebAssembly (`wasm`, `wasm-gc`) and JavaScript (`js`).
 
@@ -168,7 +168,7 @@ let report = restored.apply_delta_snapshot_base64(delta_b64) // verifies base CR
 
 ## Reproducible Evaluation & Benchmarks (`v0.5.0`)
 
-Measured directly from `moon run cmd/bench --target wasm` (MoonBit `v1.0.0-rc2`, zero external dependencies):
+Measured directly from `moon run cmd/bench --target wasm` (MoonBit `v1.0.0-rc2`, while CI installs the latest `1.0.0-rc3+` toolchain):
 
 ### Vector Index Recall, Pruning, Quantization & Selective Pre-Filtering (20 probes)
 
