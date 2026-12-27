@@ -17,7 +17,7 @@ fn TrieNode::empty() -> TrieNode {
 /// across both ASCII and CJK vocabularies.
 pub struct PrefixTrie {
   priv nodes : Array[TrieNode]
-  priv mut count : Int32
+  mut count : Int32
 }
 
 ///|

@@ -86,6 +86,7 @@ pub struct Posting {
 }
 
 pub struct PrefixTrie {
+  mut count : Int32
   // private fields
 }
 pub fn PrefixTrie::clear(Self) -> Unit
