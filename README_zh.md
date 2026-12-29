@@ -9,7 +9,17 @@
 
 **纯 MoonBit、零外部依赖的嵌入式混合搜索引擎与 RAG 检索库**，编译目标原生覆盖 `wasm`、`wasm-gc` 与 `js`。
 
-MoonSearch 将完整的本地检索引擎与 AI Agent RAG 检索层封装为模块化、零外部依赖的纯 MoonBit 包：涵盖中英双语文本分析（`CjkDict` 双向最大匹配中文词典分词、英文 Porter 词干、可自定义注册的中英同义词映射）、Markdown 标题感知分块、多字段 BM25F / BM25+ / TF-IDF 位置倒排索引（含 **Block-Max WAND Top-K 剪枝**、`PrefixTrie` 自动补全、`explain()` 逐词打分溯源、语料拼写纠错与分片 `merge()`）、类 Lucene 布尔与数值/日期区间查询 DSL 及严格混合 DSL（`search_hybrid_dsl(..., strict_dsl=true)`）、纯 MoonBit 预过滤向量索引（VP-Tree / IVF-Flat / HNSW-lite 含 tombstone healing / SQ8 / **PQ8 乘积量化** / **IVF-PQ8 残差联合索引**）、二路及 N 路 RRF / Linear / Z-Score 融合、**Exponential / Gaussian / Linear 数值与 ISO-8601 时效衰减重排**、MMR 多样性重排、IR 评测指标（NDCG / MRR / MAP / P@K / R@K）、按预算组装的带引用 LLM RAG 上下文构建器、元数据过滤与分面统计、中英 `<mark>` 高亮摘要，以及带 CRC32 防篡改校验的 `"MSCH"` v3（全量快照 + 增量 Delta 帧）、`"MIVF"`、`"MPQ8"` 与 **`"MIPQ"`** 二进制快照持久化。
+在本地检索中英文文档、为大模型生成带引用的上下文，并从快照恢复索引。下例需要 `moonc 1.0.0-rc3` 或更新版本。JS 和 MCP 示例还需要 Node.js 18 或更新版本。
+
+```bash
+git clone https://github.com/Gelisi/moonsearch.git
+cd moonsearch
+moon run cmd/main --target wasm
+```
+
+**增量更新（GitHub 主分支）** 同一 ID 再次调用 `add_markdown` 时，未改动的分块会复用，已删章节会从全文和向量检索中一起移除。用 `remove_markdown(id)` 移除整篇文档。可在[在线演示](https://gelisi.github.io/moonsearch/)的 **Index or update Markdown** 中体验，也可以通过 [MCP 服务](examples/mcp-server/) 的 `reset: false` 同步多个目录。
+
+[安装与完整示例](#快速上手) · [复现验收步骤](docs/ACCEPTANCE_CHECKLIST.md) · [核心子包](#核心子包一览)
 
 ---
 
@@ -44,19 +54,19 @@ MoonSearch 将完整的本地检索引擎与 AI Agent RAG 检索层封装为模�
 | `Gelisi/moonsearch/vector` | 纯 MoonBit 向量检索 | Cosine / Dot / L2 / L1 度量、SQ8 标量量化（8x 压缩 + ADC）、**PQ8 乘积量化**（子空间 K-Means++ 码本、16x–64x 载荷压缩、O(M) 查表 ADC）、**IVF-PQ8 残差联合索引**（`IvfPq8Index`：粗排倒排桶 + 桶内残差 ADC）、精确 VP-Tree、确定性 K-Means++ IVF-Flat、HNSW-lite 图索引（含 `merge()`、tombstone healing 与确定性 `compact()` 重建）、全索引原生 `search_filtered()` 预过滤检索、离线双语 `HashEmbedder` |
 | `Gelisi/moonsearch/hybrid` | 混合重排、衰减与评测 | 二路及任意 N 路 RRF（`fuse_ranked_lists`）/ Linear / Z-Score 融合、**Exponential / Gaussian / Linear 数值与 ISO-8601 日期衰减**（`parse_iso_date_days`、`apply_decay`）、NDCG@K / MRR@K / P@K / R@K / MAP 指标、MMR 多样性重排、按父文档顺序组装的 `build_rag_context`、元数据 `Filter` DSL、分面统计、中英 `<mark>` 高亮摘要 |
 | `Gelisi/moonsearch/codec` | 二进制快照与 JSON | LEB128 Varint + Delta 倒排编解码与完整性验证、`MSCH` v3 全量快照（向后兼容 v1/v2 解码）、**增量 MSCH v3 Delta 帧**（`encode_delta_snapshot` / `decode_delta_snapshot`、`frame_checksum`）、`MIVF` 零重聚类 IVF-Flat 快照、**`MPQ8` 零重训练 PQ8 快照**与 **`MIPQ` IVF-PQ8 残差快照**、IEEE 802.3 CRC32 防篡改校验、RFC 4648 Base64、零依赖 RFC 8259 JSON 导入导出 |
-| `Gelisi/moonsearch/web` | JS/浏览器桥接 | `foreign_library` 导出 **27 个 `#export_name` ESM 接口**（含 `ms_search_decay_json`、严格 `hybrid_dsl`、多查询检索/RAG/评测 `ms_search_multi_query_json` / `ms_retrieve_rag_multi_query_json` / `ms_evaluate_batch_json`、外部 Transformers.js 向量写入/检索/PQ8 `ms_add_document_with_vector` / `ms_search_vector_json` / `ms_search_hybrid_vector_json` / `ms_search_vector_pq8_json`、自身 API 文档库切换与实时分词对比器），直接驱动 `demo/index.html` |
+| `Gelisi/moonsearch/web` | JS/浏览器桥接 | `foreign_library` 导出 **29 个 `#export_name` ESM 接口**（含 `ms_search_decay_json`、严格 `hybrid_dsl`、多查询检索/RAG/评测 `ms_search_multi_query_json` / `ms_retrieve_rag_multi_query_json` / `ms_evaluate_batch_json`、外部 Transformers.js 向量写入/检索/PQ8 `ms_add_document_with_vector` / `ms_search_vector_json` / `ms_search_hybrid_vector_json` / `ms_search_vector_pq8_json`、自身 API 文档库切换与实时分词对比器），直接驱动 `demo/index.html` |
 
 ---
 
 ## 快速上手
 
-### 1. 安装依赖（`mooncakes.io`）
+### 1. 在已有的 MoonBit 项目中安装依赖（`mooncakes.io`）
 
 ```bash
-moon add Gelisi/moonsearch
+moon add Gelisi/moonsearch@0.9.0
 ```
 
-### 2. 本地校验、三端测试与基准评测
+### 2. 在克隆的仓库中校验、测试与评测
 
 ```bash
 moon check --deny-warn
@@ -68,58 +78,40 @@ moon run cmd/main --target wasm
 moon run cmd/bench --target wasm
 ```
 
-### 3. 典型使用场景示例
+### 3. 在独立项目中运行
 
-完整三类申报场景（静态文档离线搜索、本地 AI Agent RAG、边缘量化向量检索）请参见 **[docs/COOKBOOK.md](docs/COOKBOOK.md)**：
+下例可用 mooncakes.io 已发布的 `0.9.0` 运行。将下面两个代码块分别保存到可执行包的 `moon.pkg` 和 `main.mbt`，在该目录运行 `moon run . --target wasm`。预期输出为 `guide#0` 和 `added=1`。GitHub 主分支的 Markdown 增量更新用法见[实践手册](docs/COOKBOOK.md)。
 
 ```moonbit
-let engine = @moonsearch.SearchEngine::new()
-engine.register_synonym_group(["mbt", "moonbit"])
+import {
+  "Gelisi/moonsearch",
+  "Gelisi/moonsearch/inverted",
+}
 
-// 1. Markdown 标题感知切块并自动写入 BM25F 倒排索引与 HNSW 向量索引
-let md =
-  #|# MoonSearch 指南
-  #|
-  #|## 混合检索与 RAG
-  #|融合 BM25F 与 HNSW 向量召回，显著提升 LLM 知识库检索精度。
-  #|
-  #|## 边缘离线持久化
-  #|MSCH v3（全量 + 增量 Delta 帧）、MIVF 与 MPQ8 快照内置 CRC32 防篡改校验。
-let _ = engine.add_markdown("guide", md, tags=["moonbit", "rag"])
+pkgtype(kind: "executable")
+```
 
-// 2. 严格混合查询 DSL + ISO-8601 时效衰减（布尔排除与区间同时约束词法与向量通道）
-let today = @hybrid.parse_iso_date_days("2026-12-14").unwrap()
-let recency = @hybrid.DecayConfig::exponential(origin=today, scale=365.0, weight=0.5)
-let hits = engine.search_hybrid_dsl(
-  "parent_doc:guide AND chunk_index:[0 TO 1] AND (混合检索 OR vector) AND -legacy",
-  decay=Some(("published", recency)),
-  strict_dsl=true,
-)
-
-// 3. 逐词打分溯源与拼写纠错
-let exp = engine.explain("guide#0", "BM25F 检索")
-let dym = engine.did_you_mean("hybrd retrival")
-
-// 4. 跨语种同义词 + RRF + MMR + 按字符预算组装带编号引用的 LLM 上下文
-let ctx = engine.retrieve_rag_context(
-  "大模型 离线 向量检索",
-  limit=5,
-  mmr_lambda=Some(0.7),
-  synonyms=Some(engine.synonyms),
-  context_config=@hybrid.RagContextConfig::new(max_chars=1200, max_chunks=4),
-)
-
-// 5. MSCH v3 SQ8 压缩快照序列化与无损校验恢复
-let b64 = engine.to_snapshot_base64(quantize_vectors=true)
-let restored = @moonsearch.SearchEngine::from_snapshot_base64(b64)
-
-// 6. MSCH v3 增量 Delta 帧（适配 IndexedDB / Edge KV 追加日志）
-let base_bytes = engine.to_snapshot_bytes()
-let delta_b64 = engine.to_delta_snapshot_base64(
-  [@inverted.Document::new("delta-1", "增量文档", "仅编码新增文档与软删 ID 集合。")],
-  deleted_ids=["legacy-doc"],
-)
-let report = restored.apply_delta_snapshot_base64(delta_b64)
+```moonbit
+///|
+fn main {
+  let engine = @moonsearch.SearchEngine::new()
+  let md =
+    #|# MoonSearch
+    #|## Hybrid retrieval
+    #|BM25F and HNSW support local search.
+    #|## 中文检索
+    #|离线检索与知识库分块。
+  ignore(engine.add_markdown("guide", md, tags=["rag"]))
+  let hits = engine.search_hybrid_dsl("parent_doc:guide AND BM25F").unwrap()
+  println(hits[0].doc_id)
+  let base = engine.to_snapshot_base64(quantize_vectors=true)
+  let restored = @moonsearch.SearchEngine::from_snapshot_base64(base).unwrap()
+  let doc = @inverted.Document::new("delta-1", "Notes", "New content")
+  ignore(engine.add_documents([doc]))
+  let delta = engine.to_delta_snapshot_base64([doc])
+  let report = restored.apply_delta_snapshot_base64(delta).unwrap()
+  println("added=\{report.added}")
+}
 ```
 
 ---
@@ -151,8 +143,8 @@ let report = restored.apply_delta_snapshot_base64(delta_b64)
   - **热路径微优化（`v0.7.0`）**：PQ8 ADC 候选循环按度量一次性分支并复用 `pq_adc_sum`，消除逐候选 metric match 与重复查表；RRF 排名登记避免重复 Map 探测；`HashEmbedder` 直接流式哈希 `T:`/`G:` 特征，消除临时字符串与 padded 数组；Tokenizer 用 `String::from_array` 构建 CJK bigram 并预分配 `terms()` 输出，由 `vector/pq_adc_test.mbt`、`hybrid/fusion_opt_test.mbt`、`vector/embedder_opt_test.mbt`、`tokenizer/terms_opt_test.mbt` 5 个对拍测试覆盖。
   - **`MIVF` 零重聚类 IVF-Flat 快照**（500 × 16D, 12 质心）：SQ8 模式下从 `69,965` B 降至 **`14,221` B**（缩小 **`4.92x`**）
   - **`MPQ8` 零重训练 PQ8 快照**（500 × 32D, `M=8`）：含码本、文档 ID、压缩码与 CRC32 仅 **`16,117` B**（相对原始 `f64` 缩小 **`7.94x`**）
-- **公共 API 契约审校**：`docs/API_CONTRACT.txt` 固化 9 个核心子包共 **378 行**公共 API，`moon run cmd/api-audit --target wasm` 自动检测删除/破坏性变更并接入 CI（3 个单元测试覆盖）。
-- **测试覆盖**：**`331/331` 项测试**在 `wasm` / `wasm-gc` / `js` 三端全部通过，`moon check --deny-warn` 零警告。
+- **公共 API 契约审校**：`docs/API_CONTRACT.txt` 固化 9 个核心子包共 **382 行**公共 API，`moon run cmd/api-audit --target wasm` 自动检测删除/破坏性变更并接入 CI（3 个单元测试覆盖）。
+- **测试覆盖**：**`338/338` 项测试**在 `wasm` / `wasm-gc` / `js` 三端全部通过，`moon check --deny-warn` 零警告。
 
 ---
 

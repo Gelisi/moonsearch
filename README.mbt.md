@@ -18,24 +18,29 @@ Pure MoonBit, zero-dependency embedded hybrid search & RAG retrieval engine targ
 - **`Gelisi/moonsearch/vector`** — Cosine/Dot/L2/L1 metrics, SQ8 scalar quantization (8x payload compression + ADC), **PQ8 Product Quantization** (16x–64x payload compression, K-Means++ subspace codebooks, O(M) ADC lookup tables), **IVF-PQ8 residual joint index** (`IvfPq8Index`: coarse inverted buckets + residual ADC), exact VP-Tree, deterministic K-Means++ IVF-Flat, HNSW-lite graph ANN (with `merge()`, tombstone healing, and deterministic `compact()` rebuild), native `search_filtered()` across all indexes, and offline bilingual `HashEmbedder`.
 - **`Gelisi/moonsearch/hybrid`** — 2-way & N-way RRF (`fuse_ranked_lists`) / Linear / Z-Score fusion, **Exponential/Gaussian/Linear numeric & ISO-8601 date decay** (`parse_iso_date_days`, `apply_decay`), NDCG@K / MRR@K / P@K / R@K / MAP metrics, Maximal Marginal Relevance (MMR), parent-ordered budgeted `build_rag_context`, metadata `Filter` DSL, faceted counts, and overlapping-span-safe `<mark>` snippet highlighting.
 - **`Gelisi/moonsearch/codec`** — LEB128 varint + Delta posting encode & verified decode (`decode_compressed_postings`), versioned `"MSCH"` v3 full snapshots (backward-compatible v1/v2 decode), **incremental MSCH v3 delta frames** (`encode_delta_snapshot` / `decode_delta_snapshot`, `frame_checksum`), `"MIVF"` zero-reclustering IVF-Flat snapshots, **`"MPQ8"` zero-retraining PQ8 snapshots**, & **`"MIPQ"` IVF-PQ8 residual snapshots** with IEEE 802.3 CRC32 verification, RFC 4648 Base64, and RFC 8259 JSON export/import.
-- **`Gelisi/moonsearch/web`** — `foreign_library` exporting 27 JS ESM bindings (including `ms_search_decay_json`, strict `hybrid_dsl`, multi-query search/RAG/evaluation (`ms_search_multi_query_json`, `ms_retrieve_rag_multi_query_json`, `ms_evaluate_batch_json`), external Transformers.js vector ingestion and HNSW/PQ8 search (`ms_add_document_with_vector`, `ms_search_vector_json`, `ms_search_hybrid_vector_json`, `ms_search_vector_pq8_json`), self-indexed API docs switcher, and live CJK tokenizer inspector) powering the zero-backend offline browser playground (`demo/index.html`).
+- **`Gelisi/moonsearch/web`** — `foreign_library` exporting 29 JS ESM bindings (including `ms_search_decay_json`, strict `hybrid_dsl`, multi-query search/RAG/evaluation (`ms_search_multi_query_json`, `ms_retrieve_rag_multi_query_json`, `ms_evaluate_batch_json`), external Transformers.js vector ingestion and HNSW/PQ8 search (`ms_add_document_with_vector`, `ms_search_vector_json`, `ms_search_hybrid_vector_json`, `ms_search_vector_pq8_json`), self-indexed API docs switcher, and live CJK tokenizer inspector) powering the zero-backend offline browser playground (`demo/index.html`).
 
 ## Quick Example
 
-```moonbit nocheck
-let engine = @moonsearch.SearchEngine::new()
-let _ = engine.add_markdown("guide", "# MoonSearch\n\n## RAG\nPure MoonBit hybrid search.", tags=["rag"])
-let today = @hybrid.parse_iso_date_days("2026-12-14").unwrap()
-let decay = @hybrid.DecayConfig::exponential(origin=today, scale=365.0, weight=0.5)
-let _ = engine.search_hybrid_dsl("parent_doc:guide AND chunk_index:[0 TO 2]", decay=Some(("published", decay)), strict_dsl=true)
-let _ = engine.retrieve_rag_context("大模型 hybrid search", synonyms=Some(engine.synonyms))
-let b64 = engine.to_snapshot_base64(quantize_vectors=true)
-let base = engine.to_snapshot_bytes()
-let delta_b64 = engine.to_delta_snapshot_base64(
-  [@inverted.Document::new("delta-1", "Title", "Body")],
-  deleted_ids=["legacy-doc"],
-)
-let report = engine.apply_delta_snapshot_base64(delta_b64)
+```mbt check
+///|
+test "retrieve a Markdown section and replay a delta against the same SQ8 snapshot" {
+  let engine = @moonsearch.SearchEngine::new()
+  ignore(
+    engine.add_markdown(
+      "guide", "# Hybrid\nBM25F and HNSW.\n# 中文\n离线检索。",
+    ),
+  )
+  let hits = engine.search_hybrid_dsl("parent_doc:guide AND BM25F").unwrap()
+  assert_eq(hits[0].doc_id, "guide#0")
+  let base = engine.to_snapshot_base64(quantize_vectors=true)
+  let restored = @moonsearch.SearchEngine::from_snapshot_base64(base).unwrap()
+  let doc = @inverted.Document::new("delta-1", "Notes", "New content")
+  ignore(engine.add_documents([doc]))
+  let delta = engine.to_delta_snapshot_base64([doc])
+  assert_eq(restored.apply_delta_snapshot_base64(delta).unwrap().added, 1)
+  assert_eq(restored.search("content")[0].doc_id, "delta-1")
+}
 ```
 
 ## Commands

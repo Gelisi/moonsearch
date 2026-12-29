@@ -109,6 +109,21 @@ console.log(multiHits.hits, multiRag.citations, evalReport.delta);
 
 ---
 
+### Updating a Markdown source on GitHub main
+
+Reserve `parent#N` IDs for generated chunks. Resubmitting a source replaces its current sections. Passing empty or heading-only Markdown clears the source. The engine tracks ownership through imports, merges, compaction and snapshot restores. Changed sections are re-embedded while unchanged ones retain their vectors.
+
+```moonbit
+let engine = @moonsearch.SearchEngine::new()
+ignore(engine.add_markdown("guide", "# Current\nSearch.\n# Old\nQuasar."))
+ignore(engine.add_markdown("guide", "# Current\nSearch."))
+assert_eq(engine.search("quasar"), [])
+assert_eq(engine.vector_count(), 1)
+assert_eq(engine.remove_markdown("guide"), 1)
+```
+
+For JS batches, `ms_index_markdown(id, markdown, tags_csv)` returns the chunk count without creating snapshots. Call `ms_stats_json()` once at the end. `ms_remove_markdown(id)` returns a JSON string containing the removed chunk count. See the [MCP directory sync example](../examples/mcp-server/).
+
 ## Recipe 2: Local Knowledge Base & AI Agent RAG
 
 ### 2A. Markdown Heading-Aware Chunking + Custom Bilingual Synonyms
@@ -257,12 +272,13 @@ let base_bytes = engine.to_snapshot_bytes(quantize_vectors=true)
 let restored = @moonsearch.SearchEngine::from_snapshot_bytes(base_bytes).unwrap()
 
 // Mutate the live engine, then encode a lightweight delta frame
-engine.remove("legacy-doc")
+ignore(engine.remove("legacy-doc"))
 let new_doc = @inverted.Document::new(
   "delta-1",
   "增量文档",
   "只编码新增文档、软删 ID 集合、可选向量与 CRC32 校验。",
 )
+ignore(engine.add_documents([new_doc]))
 let delta_b64 = engine.to_delta_snapshot_base64([new_doc], deleted_ids=["legacy-doc"])
 
 // Apply with base fingerprint verification (mismatch returns ChecksumMismatch)

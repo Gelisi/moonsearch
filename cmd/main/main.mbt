@@ -55,8 +55,8 @@ fn main {
   match @moonsearch.SearchEngine::from_snapshot_base64(snap_sq8) {
     Ok(restored) =>
       println(
-        "[SNAPSHOT v2] lossless=\{snap_full.length()} chars, sq8=\{snap_sq8.length()} chars, restored_docs=\{restored.doc_count()}",
+        "[SNAPSHOT v3] lossless=\{snap_full.length()} chars, sq8=\{snap_sq8.length()} chars, restored_docs=\{restored.doc_count()}",
       )
-    Err(_) => println("[SNAPSHOT v2] restore failed")
+    Err(_) => println("[SNAPSHOT v3] restore failed")
   }
 }

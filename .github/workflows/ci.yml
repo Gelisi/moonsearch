@@ -18,14 +18,22 @@ jobs:
           curl -fsSL https://cli.moonbitlang.com/install/unix.sh | bash
           echo "$HOME/.moon/bin" >> $GITHUB_PATH
 
-      - name: Verify toolchain version
-        run: moon version --all
+      - name: Require moonc 1.0.0-rc3 or newer
+        run: bash scripts/check_toolchain.sh
+
+      - name: Check formatting
+        run: moon fmt --check
 
       - name: Type check (deny warnings)
         run: moon check --deny-warn
 
       - name: Audit public API contract
-        run: moon run cmd/api-audit --target wasm
+        run: |
+          moon info
+          moon run cmd/api-audit --target wasm
+
+      - name: Run English and Chinese README examples
+        run: bash scripts/test_readme.sh
 
       - name: Run unit & integration tests (WASM target)
         run: moon test --target wasm
