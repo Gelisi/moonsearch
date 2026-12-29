@@ -25,13 +25,13 @@ moon run cmd/main --target wasm
 | 4 | 目标、安装、用法与可复现示例 | [中文 README](../README_zh.md) · [English README](../README.md) · [使用手册](COOKBOOK.md)。CI 直接提取并运行两份 README 的示例，断言输出。 |
 | 5 | 持续集成覆盖检查、构建和测试 | [工作流](../.github/workflows/ci.yml) · [CI 记录](https://github.com/Gelisi/moonsearch/actions/workflows/ci.yml)。覆盖格式、零警告检查、API 审计、三端测试、示例、基准和 JS 发布构建。 |
 | 6 | 可运行示例 | [命令行示例](../cmd/main/main.mbt) · [在线演示](https://gelisi.github.io/moonsearch/) · [MCP 本地知识库](../examples/mcp-server/) |
-| 7 | 核心测试 | 本次本地验证 `wasm`、`wasm-gc`、`js` 各通过 338 项测试。覆盖分词、分块、BM25F/WAND、DSL、向量搜索、融合、RAG、快照恢复与增量更新。另有 CLI 和 MCP 进程级测试。 |
-| 8 | 发布到 mooncakes.io | [Gelisi/moonsearch@0.9.0](https://mooncakes.io/docs/Gelisi/moonsearch) 可独立安装。新加入的 Markdown 整篇替换、删除及 MCP 多目录增量同步以 GitHub 主分支为准。 |
+| 7 | 核心测试 | 本次本地验证 `wasm`、`wasm-gc`、`js` 各通过 344 项测试。覆盖分词、分块、BM25F/WAND、DSL、向量搜索、融合、RAG、快照恢复与增量更新。另有 CLI 和 MCP 进程级测试。 |
+| 8 | 发布到 mooncakes.io | [Gelisi/moonsearch@0.10.0](https://mooncakes.io/docs/Gelisi/moonsearch) 可独立安装。对应 GitHub v1.1.0，包含 Markdown 整篇替换、删除、差异统计与增量补丁。 |
 | 9 | OSI 认可的许可证与上游声明 | [Apache-2.0](https://opensource.org/license/apache-2-0) · [LICENSE](../LICENSE) · [NOTICE](../NOTICE)。[构建脚本](../scripts/build_demo.sh) 在浏览器包中保留上游声明，并同步两份许可文件。 |
 
 ## 本地复现
 
-在仓库根目录执行以下命令。单独使用发布包时，在独立 MoonBit 项目中执行 `moon add Gelisi/moonsearch@0.9.0`，再运行[可直接复制的示例](../README_zh.md#快速上手)。预期输出为 `guide#0` 和 `added=1`。
+在仓库根目录执行以下命令。单独使用发布包时，在独立 MoonBit 项目中执行 `moon add Gelisi/moonsearch@0.10.0`，再运行[可直接复制的示例](../README_zh.md#快速上手)。预期输出为 `guide#0` 和 `added=1 reused=2 replayed=1`。
 
 ```bash
 set -e
@@ -43,6 +43,7 @@ bash scripts/test_readme.sh
 bash scripts/test_cli.sh
 node examples/mcp-server/test.mjs
 node benchmarks/compare.mjs --self-test
+node benchmarks/markdown-delta.mjs
 cmp LICENSE demo/LICENSE
 cmp NOTICE demo/NOTICE
 moon run cmd/api-audit --target wasm
@@ -82,3 +83,4 @@ python3 -m http.server 8080 --directory demo
 
 2. 确认命中 `custom-notes#1`。保留文档 ID，删掉 `## Retired` 及其正文，重新索引。`quasar` 应无命中，分块数从 2 降为 1。
 3. 搜索 `Alpha` 确认第一段还在。点击 **Remove by ID** 后该文档应从结果中消失。上述操作只修改当前页面的内存索引。
+4. 点击 **Undo edit** 恢复第一段，再点击 **Replay patch** 回放删除。面板会显示新增、修改、复用、移除的分块数及补丁和基底大小。

@@ -17,7 +17,7 @@ cd moonsearch
 moon run cmd/main --target wasm
 ```
 
-**增量更新（GitHub 主分支）** 同一 ID 再次调用 `add_markdown` 时，未改动的分块会复用，已删章节会从全文和向量检索中一起移除。用 `remove_markdown(id)` 移除整篇文档。可在[在线演示](https://gelisi.github.io/moonsearch/)的 **Index or update Markdown** 中体验，也可以通过 [MCP 服务](examples/mcp-server/) 的 `reset: false` 同步多个目录。
+**[v1.1.0 · Mooncakes 0.10.0](docs/RELEASE_NOTES_v1.1.0.md)** 在两端已有同一份基础快照的前提下，修改一节、删除一节，只需传输变更内容。[100 节样本](benchmarks/markdown-delta.mjs)实测两份补丁共 1,196 字节，更新后的全量快照为 120,088 字节。打开[在线演示](https://gelisi.github.io/moonsearch/)的 **Index or update Markdown**，编辑后可撤销、重放并对比大小。多目录知识库同步见 [MCP 示例](examples/mcp-server/)。
 
 [安装与完整示例](#快速上手) · [复现验收步骤](docs/ACCEPTANCE_CHECKLIST.md) · [核心子包](#核心子包一览)
 
@@ -54,7 +54,7 @@ moon run cmd/main --target wasm
 | `Gelisi/moonsearch/vector` | 纯 MoonBit 向量检索 | Cosine / Dot / L2 / L1 度量、SQ8 标量量化（8x 压缩 + ADC）、**PQ8 乘积量化**（子空间 K-Means++ 码本、16x–64x 载荷压缩、O(M) 查表 ADC）、**IVF-PQ8 残差联合索引**（`IvfPq8Index`：粗排倒排桶 + 桶内残差 ADC）、精确 VP-Tree、确定性 K-Means++ IVF-Flat、HNSW-lite 图索引（含 `merge()`、tombstone healing 与确定性 `compact()` 重建）、全索引原生 `search_filtered()` 预过滤检索、离线双语 `HashEmbedder` |
 | `Gelisi/moonsearch/hybrid` | 混合重排、衰减与评测 | 二路及任意 N 路 RRF（`fuse_ranked_lists`）/ Linear / Z-Score 融合、**Exponential / Gaussian / Linear 数值与 ISO-8601 日期衰减**（`parse_iso_date_days`、`apply_decay`）、NDCG@K / MRR@K / P@K / R@K / MAP 指标、MMR 多样性重排、按父文档顺序组装的 `build_rag_context`、元数据 `Filter` DSL、分面统计、中英 `<mark>` 高亮摘要 |
 | `Gelisi/moonsearch/codec` | 二进制快照与 JSON | LEB128 Varint + Delta 倒排编解码与完整性验证、`MSCH` v3 全量快照（向后兼容 v1/v2 解码）、**增量 MSCH v3 Delta 帧**（`encode_delta_snapshot` / `decode_delta_snapshot`、`frame_checksum`）、`MIVF` 零重聚类 IVF-Flat 快照、**`MPQ8` 零重训练 PQ8 快照**与 **`MIPQ` IVF-PQ8 残差快照**、IEEE 802.3 CRC32 防篡改校验、RFC 4648 Base64、零依赖 RFC 8259 JSON 导入导出 |
-| `Gelisi/moonsearch/web` | JS/浏览器桥接 | `foreign_library` 导出 **29 个 `#export_name` ESM 接口**（含 `ms_search_decay_json`、严格 `hybrid_dsl`、多查询检索/RAG/评测 `ms_search_multi_query_json` / `ms_retrieve_rag_multi_query_json` / `ms_evaluate_batch_json`、外部 Transformers.js 向量写入/检索/PQ8 `ms_add_document_with_vector` / `ms_search_vector_json` / `ms_search_hybrid_vector_json` / `ms_search_vector_pq8_json`、自身 API 文档库切换与实时分词对比器），直接驱动 `demo/index.html` |
+| `Gelisi/moonsearch/web` | JS/浏览器桥接 | `foreign_library` 导出 **31 个 `#export_name` ESM 接口**（含 `ms_search_decay_json`、严格 `hybrid_dsl`、多查询检索/RAG/评测 `ms_search_multi_query_json` / `ms_retrieve_rag_multi_query_json` / `ms_evaluate_batch_json`、外部 Transformers.js 向量写入/检索/PQ8 `ms_add_document_with_vector` / `ms_search_vector_json` / `ms_search_hybrid_vector_json` / `ms_search_vector_pq8_json`、自身 API 文档库切换与实时分词对比器），直接驱动 `demo/index.html` |
 
 ---
 
@@ -63,7 +63,7 @@ moon run cmd/main --target wasm
 ### 1. 在已有的 MoonBit 项目中安装依赖（`mooncakes.io`）
 
 ```bash
-moon add Gelisi/moonsearch@0.9.0
+moon add Gelisi/moonsearch@0.10.0
 ```
 
 ### 2. 在克隆的仓库中校验、测试与评测
@@ -80,12 +80,11 @@ moon run cmd/bench --target wasm
 
 ### 3. 在独立项目中运行
 
-下例可用 mooncakes.io 已发布的 `0.9.0` 运行。将下面两个代码块分别保存到可执行包的 `moon.pkg` 和 `main.mbt`，在该目录运行 `moon run . --target wasm`。预期输出为 `guide#0` 和 `added=1`。GitHub 主分支的 Markdown 增量更新用法见[实践手册](docs/COOKBOOK.md)。
+下例可用 mooncakes.io 已发布的 `0.10.0` 运行。将下面两个代码块分别保存到可执行包的 `moon.pkg` 和 `main.mbt`，在该目录运行 `moon run . --target wasm`。预期输出为 `guide#0` 和 `added=1 reused=2 replayed=1`。Markdown 补丁与命令行用法见[实践手册](docs/COOKBOOK.md)。
 
 ```moonbit
 import {
   "Gelisi/moonsearch",
-  "Gelisi/moonsearch/inverted",
 }
 
 pkgtype(kind: "executable")
@@ -106,11 +105,11 @@ fn main {
   println(hits[0].doc_id)
   let base = engine.to_snapshot_base64(quantize_vectors=true)
   let restored = @moonsearch.SearchEngine::from_snapshot_base64(base).unwrap()
-  let doc = @inverted.Document::new("delta-1", "Notes", "New content")
-  ignore(engine.add_documents([doc]))
-  let delta = engine.to_delta_snapshot_base64([doc])
-  let report = restored.apply_delta_snapshot_base64(delta).unwrap()
-  println("added=\{report.added}")
+  let (edit, delta) = engine.update_markdown_delta_base64(
+    "guide", md + "\n## Patches\nIncremental sync.", tags=["rag"],
+  )
+  let replay = restored.apply_delta_snapshot_base64(delta).unwrap()
+  println("added=\{edit.added} reused=\{edit.unchanged} replayed=\{replay.added}")
 }
 ```
 
@@ -143,8 +142,8 @@ fn main {
   - **热路径微优化（`v0.7.0`）**：PQ8 ADC 候选循环按度量一次性分支并复用 `pq_adc_sum`，消除逐候选 metric match 与重复查表；RRF 排名登记避免重复 Map 探测；`HashEmbedder` 直接流式哈希 `T:`/`G:` 特征，消除临时字符串与 padded 数组；Tokenizer 用 `String::from_array` 构建 CJK bigram 并预分配 `terms()` 输出，由 `vector/pq_adc_test.mbt`、`hybrid/fusion_opt_test.mbt`、`vector/embedder_opt_test.mbt`、`tokenizer/terms_opt_test.mbt` 5 个对拍测试覆盖。
   - **`MIVF` 零重聚类 IVF-Flat 快照**（500 × 16D, 12 质心）：SQ8 模式下从 `69,965` B 降至 **`14,221` B**（缩小 **`4.92x`**）
   - **`MPQ8` 零重训练 PQ8 快照**（500 × 32D, `M=8`）：含码本、文档 ID、压缩码与 CRC32 仅 **`16,117` B**（相对原始 `f64` 缩小 **`7.94x`**）
-- **公共 API 契约审校**：`docs/API_CONTRACT.txt` 固化 9 个核心子包共 **382 行**公共 API，`moon run cmd/api-audit --target wasm` 自动检测删除/破坏性变更并接入 CI（3 个单元测试覆盖）。
-- **测试覆盖**：**`338/338` 项测试**在 `wasm` / `wasm-gc` / `js` 三端全部通过，`moon check --deny-warn` 零警告。
+- **公共 API 契约审校**：`docs/API_CONTRACT.txt` 固化 9 个核心子包共 **388 行**公共 API，`moon run cmd/api-audit --target wasm` 自动检测删除/破坏性变更并接入 CI（3 个单元测试覆盖）。
+- **测试覆盖**：**`344/344` 项测试**在 `wasm` / `wasm-gc` / `js` 三端全部通过，`moon check --deny-warn` 零警告。
 
 ---
 

@@ -17,7 +17,7 @@ cd moonsearch
 moon run cmd/main --target wasm
 ```
 
-**Incremental updates on GitHub main** Calling `add_markdown` with the same ID reuses unchanged chunks and drops deleted sections from both lexical and vector search. Use `remove_markdown(id)` to remove the whole source. Try **Index or update Markdown** in the [playground](https://gelisi.github.io/moonsearch/) or sync multiple directories with `reset: false` in the [MCP server](examples/mcp-server/).
+**[v1.1.0 · Mooncakes 0.10.0](docs/RELEASE_NOTES_v1.1.0.md)** Edit one section of a document and send the changed chunks to a replica. In our [100-section test](benchmarks/markdown-delta.mjs), one edit and one deletion required 1,196 bytes with a shared checkpoint. A fresh full snapshot took 120,088 bytes. Try **Undo edit** and **Replay patch** in the [playground](https://gelisi.github.io/moonsearch/) under **Index or update Markdown**, or sync local directories with the [MCP server](examples/mcp-server/).
 
 [Install and run a complete example](#quick-start) · [Reproduce the checks](docs/ACCEPTANCE_CHECKLIST.md) · [Browse the packages](#packages)
 
@@ -40,7 +40,7 @@ Try MoonSearch running **100% client-side in your browser** (zero backend server
   # Open http://localhost:8080
   ```
 
-Features in the playground (`v1.0.0`):
+Features in the playground (`v1.1.0`):
 - Toggle between the **Bilingual Demo Corpus** and **MoonSearch's own 9-subpackage API & Architecture Handbook** (indexed live via Markdown heading-aware chunking)
 - Switch across **Hybrid RRF / Hybrid DSL (Strict) / Hybrid + Synonyms / Hybrid Linear / Hybrid Z-Score / BM25F / BM25+ / BM25F + Synonyms / Query DSL (Range Queries) / Vector HNSW / Fuzzy / Phrase**
 - Tune **MMR λ diversity** and **Exponential Recency Decay (`year`)** weights in real time alongside live **Language / Tier / Tag Facets**
@@ -80,7 +80,7 @@ Features in the playground (`v1.0.0`):
                            +--------------------------------------------------+
                                                     |
                                                     v
-                            web/ (29 ESM exports) -> demo/index.html (GitHub Pages)
+                            web/ (31 ESM exports) -> demo/index.html (GitHub Pages)
 ```
 
 ---
@@ -97,7 +97,7 @@ Features in the playground (`v1.0.0`):
 | `Gelisi/moonsearch/vector` | Pure-MoonBit vector index | Cosine/Dot/L2/L1 metrics, SQ8 scalar quantization (8x compression + ADC), **PQ8 Product Quantization** (deterministic K-Means++ subspace codebooks, 16x–64x compression, O(M) ADC lookup tables), **IVF-PQ8 residual joint index** (`IvfPq8Index`, coarse buckets + residual ADC), exact VP-Tree, deterministic K-Means++ IVF-Flat, HNSW-lite graph ANN (with `merge()`, tombstone healing, and deterministic `compact()`), native `search_filtered()` across all indexes, offline bilingual `HashEmbedder` |
 | `Gelisi/moonsearch/hybrid` | RAG fusion, decay & eval | 2-way & N-way RRF (`fuse_ranked_lists`) / Min-Max Linear / Z-Score fusion, **Exponential / Gaussian / Linear numeric & ISO-8601 date decay** (`parse_iso_date_days`, `apply_decay`), NDCG@K / MRR@K / P@K / R@K / MAP metrics, MMR diversity reranking, parent-ordered budgeted `build_rag_context`, composable `Filter` DSL, `compute_facets`, CJK/EN merged-span `<mark>` snippet highlighter |
 | `Gelisi/moonsearch/codec` | Persistence & serialization | LEB128 varint, sorted Delta+Varint posting encode & verified decode (`decode_compressed_postings`), versioned `"MSCH"` v3 full snapshots (backward-compatible v1/v2 decode), **incremental MSCH v3 delta frames** (`encode_delta_snapshot` / `decode_delta_snapshot`, `frame_checksum`), `"MIVF"` zero-reclustering IVF-Flat snapshots, **`"MPQ8"` zero-retraining PQ8 snapshots**, & **`"MIPQ"` IVF-PQ8 residual snapshots** with IEEE 802.3 CRC32 verification, RFC 4648 Base64, zero-dep RFC 8259 JSON export/import |
-| `Gelisi/moonsearch/web` | Browser / JS bridge | `foreign_library` exporting **29 `#export_name` ESM functions** (`web.js` + `web.d.ts`), including `ms_search_decay_json`, strict `hybrid_dsl`, multi-query search/RAG/evaluation (`ms_search_multi_query_json`, `ms_retrieve_rag_multi_query_json`, `ms_evaluate_batch_json`), external Transformers.js vector ingestion/search/PQ8 (`ms_add_document_with_vector`, `ms_search_vector_json`, `ms_search_hybrid_vector_json`, `ms_search_vector_pq8_json`), self-indexed API handbook, and live CJK tokenizer inspector |
+| `Gelisi/moonsearch/web` | Browser / JS bridge | `foreign_library` exporting **31 `#export_name` ESM functions** (`web.js` + `web.d.ts`), including `ms_search_decay_json`, strict `hybrid_dsl`, multi-query search/RAG/evaluation (`ms_search_multi_query_json`, `ms_retrieve_rag_multi_query_json`, `ms_evaluate_batch_json`), external Transformers.js vector ingestion/search/PQ8 (`ms_add_document_with_vector`, `ms_search_vector_json`, `ms_search_hybrid_vector_json`, `ms_search_vector_pq8_json`), self-indexed API handbook, and live CJK tokenizer inspector |
 
 ---
 
@@ -106,7 +106,7 @@ Features in the playground (`v1.0.0`):
 ### 1. In an existing MoonBit project, install from `mooncakes.io`
 
 ```bash
-moon add Gelisi/moonsearch@0.9.0
+moon add Gelisi/moonsearch@0.10.0
 ```
 
 ### 2. Run from a clone of this repository
@@ -123,12 +123,11 @@ moon run cmd/bench --target wasm
 
 ### 3. Run in a separate project
 
-This example works with `0.9.0` on mooncakes.io. Save these blocks as `moon.pkg` and `main.mbt` in your executable package, then run `moon run . --target wasm` there. Expect `guide#0` followed by `added=1`. For the latest Markdown updates on GitHub main, see the [cookbook](docs/COOKBOOK.md).
+This example works with `0.10.0` on mooncakes.io. Save these blocks as `moon.pkg` and `main.mbt` in your executable package, then run `moon run . --target wasm` there. Expect `guide#0` followed by `added=1 reused=2 replayed=1`. For patch replay and CLI examples, see the [cookbook](docs/COOKBOOK.md).
 
 ```moonbit
 import {
   "Gelisi/moonsearch",
-  "Gelisi/moonsearch/inverted",
 }
 
 pkgtype(kind: "executable")
@@ -149,11 +148,11 @@ fn main {
   println(hits[0].doc_id)
   let base = engine.to_snapshot_base64(quantize_vectors=true)
   let restored = @moonsearch.SearchEngine::from_snapshot_base64(base).unwrap()
-  let doc = @inverted.Document::new("delta-1", "Notes", "New content")
-  ignore(engine.add_documents([doc]))
-  let delta = engine.to_delta_snapshot_base64([doc])
-  let report = restored.apply_delta_snapshot_base64(delta).unwrap()
-  println("added=\{report.added}")
+  let (edit, delta) = engine.update_markdown_delta_base64(
+    "guide", md + "\n## Patches\nIncremental sync.", tags=["rag"],
+  )
+  let replay = restored.apply_delta_snapshot_base64(delta).unwrap()
+  println("added=\{edit.added} reused=\{edit.unchanged} replayed=\{replay.added}")
 }
 ```
 
@@ -200,8 +199,8 @@ Measured directly from `moon run cmd/bench --target wasm` (MoonBit `v1.0.0-rc2`,
 - **Binary `"MIPQ"` IVF-PQ8 Residual Snapshot**: coarse centroids, Varint+Delta cell lists, residual codebooks + `m`-byte codes round-trip byte-exact with zero retraining/reclustering.
 - **Reproducible Retrieval Benchmark (`benchmarks/`)**: deterministic 12-doc / 10-query Chinese technical docs suite plus a BEIR-format `corpus.jsonl`/`queries.jsonl`/`qrels.tsv` loader + runner (fixtures included) with raw + gzip snapshot sizes, and a cross-engine `benchmarks/compare.mjs` runner for MiniSearch / Orama / FlexSearch / Lunr on the exported `dataset.json`; see [benchmarks/README.md](benchmarks/README.md) and run `moon run benchmarks --target wasm`. Covered by 8 automated tests.
 - **Hot-Path Micro-Optimizations (`v0.7.0`)**: PQ8 ADC candidate loop branches on the distance metric once per query (shared `pq_adc_sum` helper, no per-candidate metric match or duplicate table lookups); RRF rank bookkeeping avoids duplicate map probes; `HashEmbedder` hashes `T:`/`G:` features directly without temporary strings/padded arrays; tokenizer builds CJK bigrams via `String::from_array` and preallocates `terms()` output — verified by 5 new parity tests (`vector/pq_adc_test.mbt`, `hybrid/fusion_opt_test.mbt`, `vector/embedder_opt_test.mbt`, `tokenizer/terms_opt_test.mbt`).
-- **Public API Contract Audit**: [docs/API_CONTRACT.txt](docs/API_CONTRACT.txt) snapshots all **382** public API lines across the 9 core packages; `moon run cmd/api-audit --target wasm` verifies removals/breakages and runs in CI (covered by 3 unit tests).
-- **Test Verification**: **`338/338` tests passing** across `wasm`, `wasm-gc`, and `js` with `moon check --deny-warn`.
+- **Public API Contract Audit**: [docs/API_CONTRACT.txt](docs/API_CONTRACT.txt) snapshots all **388** public API lines across the 9 core packages; `moon run cmd/api-audit --target wasm` verifies removals/breakages and runs in CI (covered by 3 unit tests).
+- **Test Verification**: **`344/344` tests passing** across `wasm`, `wasm-gc`, and `js` with `moon check --deny-warn`.
 
 ---
 

@@ -18,7 +18,11 @@ Pure MoonBit, zero-dependency embedded hybrid search & RAG retrieval engine targ
 - **`Gelisi/moonsearch/vector`** — Cosine/Dot/L2/L1 metrics, SQ8 scalar quantization (8x payload compression + ADC), **PQ8 Product Quantization** (16x–64x payload compression, K-Means++ subspace codebooks, O(M) ADC lookup tables), **IVF-PQ8 residual joint index** (`IvfPq8Index`: coarse inverted buckets + residual ADC), exact VP-Tree, deterministic K-Means++ IVF-Flat, HNSW-lite graph ANN (with `merge()`, tombstone healing, and deterministic `compact()` rebuild), native `search_filtered()` across all indexes, and offline bilingual `HashEmbedder`.
 - **`Gelisi/moonsearch/hybrid`** — 2-way & N-way RRF (`fuse_ranked_lists`) / Linear / Z-Score fusion, **Exponential/Gaussian/Linear numeric & ISO-8601 date decay** (`parse_iso_date_days`, `apply_decay`), NDCG@K / MRR@K / P@K / R@K / MAP metrics, Maximal Marginal Relevance (MMR), parent-ordered budgeted `build_rag_context`, metadata `Filter` DSL, faceted counts, and overlapping-span-safe `<mark>` snippet highlighting.
 - **`Gelisi/moonsearch/codec`** — LEB128 varint + Delta posting encode & verified decode (`decode_compressed_postings`), versioned `"MSCH"` v3 full snapshots (backward-compatible v1/v2 decode), **incremental MSCH v3 delta frames** (`encode_delta_snapshot` / `decode_delta_snapshot`, `frame_checksum`), `"MIVF"` zero-reclustering IVF-Flat snapshots, **`"MPQ8"` zero-retraining PQ8 snapshots**, & **`"MIPQ"` IVF-PQ8 residual snapshots** with IEEE 802.3 CRC32 verification, RFC 4648 Base64, and RFC 8259 JSON export/import.
-- **`Gelisi/moonsearch/web`** — `foreign_library` exporting 29 JS ESM bindings (including `ms_search_decay_json`, strict `hybrid_dsl`, multi-query search/RAG/evaluation (`ms_search_multi_query_json`, `ms_retrieve_rag_multi_query_json`, `ms_evaluate_batch_json`), external Transformers.js vector ingestion and HNSW/PQ8 search (`ms_add_document_with_vector`, `ms_search_vector_json`, `ms_search_hybrid_vector_json`, `ms_search_vector_pq8_json`), self-indexed API docs switcher, and live CJK tokenizer inspector) powering the zero-backend offline browser playground (`demo/index.html`).
+- **`Gelisi/moonsearch/web`** — `foreign_library` exporting 31 JS ESM bindings (including `ms_search_decay_json`, strict `hybrid_dsl`, multi-query search/RAG/evaluation (`ms_search_multi_query_json`, `ms_retrieve_rag_multi_query_json`, `ms_evaluate_batch_json`), external Transformers.js vector ingestion and HNSW/PQ8 search (`ms_add_document_with_vector`, `ms_search_vector_json`, `ms_search_hybrid_vector_json`, `ms_search_vector_pq8_json`), self-indexed API docs switcher, and live CJK tokenizer inspector) powering the zero-backend offline browser playground (`demo/index.html`).
+
+## Incremental Markdown updates in 0.10.0
+
+Use `update_markdown` for per-position counts. Use `update_markdown_delta_bytes` or `update_markdown_delta_base64` to update and emit a patch in one operation. Start replicas from the same full snapshot and replay every frame in order. Pass empty Markdown to delete a source. See the [1.1.0 guide](https://github.com/Gelisi/moonsearch/blob/v1.1.0/docs/RELEASE_NOTES_v1.1.0.md) for the CLI and browser examples.
 
 ## Quick Example
 
@@ -35,11 +39,13 @@ test "retrieve a Markdown section and replay a delta against the same SQ8 snapsh
   assert_eq(hits[0].doc_id, "guide#0")
   let base = engine.to_snapshot_base64(quantize_vectors=true)
   let restored = @moonsearch.SearchEngine::from_snapshot_base64(base).unwrap()
-  let doc = @inverted.Document::new("delta-1", "Notes", "New content")
-  ignore(engine.add_documents([doc]))
-  let delta = engine.to_delta_snapshot_base64([doc])
-  assert_eq(restored.apply_delta_snapshot_base64(delta).unwrap().added, 1)
-  assert_eq(restored.search("content")[0].doc_id, "delta-1")
+  let (edit, delta) = engine.update_markdown_delta_base64(
+    "guide", "# Hybrid\nBM25F and HNSW.",
+  )
+  assert_eq(edit.unchanged, 1)
+  assert_eq(edit.removed, 1)
+  assert_eq(restored.apply_delta_snapshot_base64(delta).unwrap().deleted, 1)
+  assert_eq(restored.all_doc_ids(), ["guide#0"])
 }
 ```
 

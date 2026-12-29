@@ -18,7 +18,7 @@ import * as ms from "@gelisi/moonsearch";
 
 const SERVER_INFO = {
   name: "moonsearch-mcp",
-  version: "1.0.0",
+  version: "1.1.0",
 };
 
 const TEXT_EXTENSIONS = new Set([

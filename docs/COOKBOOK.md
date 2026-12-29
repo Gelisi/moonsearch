@@ -109,7 +109,7 @@ console.log(multiHits.hits, multiRag.citations, evalReport.delta);
 
 ---
 
-### Updating a Markdown source on GitHub main
+### Updating a Markdown source (mooncakes.io 0.10.0)
 
 Reserve `parent#N` IDs for generated chunks. Resubmitting a source replaces its current sections. Passing empty or heading-only Markdown clears the source. The engine tracks ownership through imports, merges, compaction and snapshot restores. Changed sections are re-embedded while unchanged ones retain their vectors.
 
@@ -123,6 +123,28 @@ assert_eq(engine.remove_markdown("guide"), 1)
 ```
 
 For JS batches, `ms_index_markdown(id, markdown, tags_csv)` returns the chunk count without creating snapshots. Call `ms_stats_json()` once at the end. `ms_remove_markdown(id)` returns a JSON string containing the removed chunk count. See the [MCP directory sync example](../examples/mcp-server/).
+
+For an incremental replica, begin from one shared snapshot. A normal write invalidates the JS checkpoint. Export or restore a new snapshot before starting another chain. Keep the Base64 payloads in order, including no-op updates.
+
+```js
+import * as ms from "./demo/moonsearch_web.js";
+
+ms.ms_reset();
+ms.ms_index_markdown("guide", "# One\nStable\n# Two\nRetired", "docs");
+const base = ms.ms_export_snapshot_b64();
+const edit = JSON.parse(ms.ms_update_markdown_delta_json("guide", "# One\nStable", "docs"));
+if (!edit.ok) throw new Error(edit.error);
+console.log(edit.unchanged, edit.removed); // 1, 1
+
+// Simulate a reader in the same JS module by restoring the saved checkpoint.
+const reader = JSON.parse(ms.ms_import_snapshot_b64(base));
+if (!reader.ok) throw new Error(reader.error);
+const replay = JSON.parse(ms.ms_apply_delta_b64(edit.delta));
+if (!replay.ok) throw new Error(replay.error);
+console.log(replay.deleted); // 1
+```
+
+See [v1.1.0 release notes](RELEASE_NOTES_v1.1.0.md) for CLI commands and checkpoint rules.
 
 ## Recipe 2: Local Knowledge Base & AI Agent RAG
 

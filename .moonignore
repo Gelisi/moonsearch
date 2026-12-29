@@ -1,0 +1,15 @@
+# Mirror the root .gitignore when packaging with moon.
+target/
+_build/
+.mooncakes/
+*.wasm
+*.wat
+.DS_Store
+uncovered.log
+FEISHU_REGISTRATION.md
+
+# Project handoff notes and local dependencies are not part of the release.
+HANDOFF.md
+node_modules/
+.env
+.env.*

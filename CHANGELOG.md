@@ -1,7 +1,11 @@
 # Changelog
 
-## Unreleased
+## [v1.1.0](docs/RELEASE_NOTES_v1.1.0.md) — 2026-12-29
 
+Mooncakes version `0.10.0`.
+
+- Generate a per-section change report and an MSCH v3 patch in one Markdown update. Chain replay validates all frames before committing changes.
+- The CLI supports `patch` and `apply`, and enforces strict query matches. The browser supports single-edit undo and replay.
 - Markdown updates reuse unchanged sections and remove obsolete chunks from both indexes. Use `remove_markdown` to remove a whole source.
 - The JS bridge adds `ms_index_markdown` for batch writes and `ms_remove_markdown` for deletion. The playground supports updating and deleting sources.
 - MCP directory sync with `reset: false` detects edits, tag changes and deletions while keeping different roots separate. Incomplete scans preserve unseen files.
