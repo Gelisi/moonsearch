@@ -65,6 +65,9 @@ jobs:
       - name: Run cross-engine benchmark self-test (Node.js)
         run: node benchmarks/compare.mjs --self-test
 
+      - name: Verify Markdown patch size and replay on the shipped JS bundle
+        run: node benchmarks/markdown-delta.mjs
+
       - name: Run CLI smoke tests
         run: bash scripts/test_cli.sh
 

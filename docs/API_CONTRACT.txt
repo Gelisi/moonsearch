@@ -1,5 +1,6 @@
 [root]
 pub(all) struct DeltaApplyReport {
+pub(all) struct MarkdownUpdate {
 pub struct SearchEngine {
 pub fn SearchEngine::add_document(Self, String, String, String, tags? : Array[String], metadata? : Map[String, String]) -> Unit
 pub fn SearchEngine::add_document_with_vector(Self, String, String, String, Array[Double], tags? : Array[String], metadata? : Map[String, String]) -> Unit
@@ -51,6 +52,9 @@ pub fn SearchEngine::to_delta_snapshot_base64(Self, Array[@inverted.Document], d
 pub fn SearchEngine::to_delta_snapshot_bytes(Self, Array[@inverted.Document], deleted_ids? : Array[String], include_vectors? : Bool, base_checksum? : UInt32?) -> Array[Byte]
 pub fn SearchEngine::to_snapshot_base64(Self, quantize_vectors? : Bool) -> String
 pub fn SearchEngine::to_snapshot_bytes(Self, quantize_vectors? : Bool) -> Array[Byte]
+pub fn SearchEngine::update_markdown(Self, String, String, tags? : Array[String]) -> MarkdownUpdate
+pub fn SearchEngine::update_markdown_delta_base64(Self, String, String, tags? : Array[String], include_vectors? : Bool) -> (MarkdownUpdate, String)
+pub fn SearchEngine::update_markdown_delta_bytes(Self, String, String, tags? : Array[String], include_vectors? : Bool) -> (MarkdownUpdate, Array[Byte])
 pub fn SearchEngine::vector_count(Self) -> Int32
 pub fn SearchEngine::vocab_size(Self) -> Int32
 
@@ -371,6 +375,7 @@ pub struct SnapshotData {
 pub fn ms_add_document(String, String, String, String, String, String) -> String
 pub fn ms_add_document_with_vector(String, String, String, String, String, String, String) -> String
 pub fn ms_add_markdown(String, String, String) -> String
+pub fn ms_apply_delta_b64(String) -> String
 pub fn ms_did_you_mean_json(String) -> String
 pub fn ms_evaluate_batch_json(String, Int32, String, String, Bool) -> String
 pub fn ms_explain_json(String, String, String) -> String
@@ -397,3 +402,4 @@ pub fn ms_search_vector_pq8_json(String, Int32, String, String) -> String
 pub fn ms_stats_json() -> String
 pub fn ms_suggest_json(String, Int32) -> String
 pub fn ms_tokenize_json(String, Bool) -> String
+pub fn ms_update_markdown_delta_json(String, String, String) -> String

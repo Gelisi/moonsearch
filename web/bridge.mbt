@@ -1,10 +1,14 @@
 ///|
 priv struct EngineHolder {
   mut engine : @moonsearch.SearchEngine
+  mut patch_ready : Bool
 }
 
 ///|
-let state : EngineHolder = { engine: @moonsearch.SearchEngine::new(), }
+let state : EngineHolder = {
+  engine: @moonsearch.SearchEngine::new(),
+  patch_ready: false,
+}
 
 ///|
 fn json_escape(s : String) -> String {
@@ -209,6 +213,7 @@ pub fn ms_stats_json() -> String {
 /// Reset the search engine to an empty state.
 #export_name("ms_reset")
 pub fn ms_reset() -> String {
+  state.patch_ready = false
   state.engine = @moonsearch.SearchEngine::new()
   ms_stats_json()
 }
@@ -217,6 +222,7 @@ pub fn ms_reset() -> String {
 /// Reset and seed the engine with a curated bilingual EN/ZH technical corpus for the browser playground.
 #export_name("ms_init_demo")
 pub fn ms_init_demo() -> String {
+  state.patch_ready = false
   state.engine = @moonsearch.SearchEngine::new()
   let seed : Array[
     (String, String, String, Array[String], String, String, String),
@@ -346,6 +352,7 @@ pub fn ms_add_document(
   if tier.trim().to_owned().length() > 0 {
     meta.set("tier", tier.trim().to_owned())
   }
+  state.patch_ready = false
   state.engine.add_document(
     id,
     title,
@@ -365,6 +372,7 @@ pub fn ms_index_markdown(
   markdown : String,
   tags_csv : String,
 ) -> Int32 {
+  state.patch_ready = false
   state.engine.add_markdown(doc_id, markdown, tags=split_csv(tags_csv)).length()
 }
 
@@ -381,10 +389,46 @@ pub fn ms_add_markdown(
 }
 
 ///|
+/// Update one source and emit an MSCH v3 patch based on a shared checkpoint.
+#export_name("ms_update_markdown_delta_json")
+pub fn ms_update_markdown_delta_json(
+  doc_id : String,
+  markdown : String,
+  tags_csv : String,
+) -> String {
+  if !state.patch_ready {
+    return "{\"ok\":false,\"error\":\"Export or import a base snapshot first\"}"
+  }
+  let (report, delta) = state.engine.update_markdown_delta_base64(
+    doc_id,
+    markdown,
+    tags=split_csv(tags_csv),
+  )
+  "{\"ok\":true,\"added\":\{report.added},\"updated\":\{report.updated},\"unchanged\":\{report.unchanged},\"removed\":\{report.removed},\"delta\":\{json_escape(delta)}}"
+}
+
+///|
+/// Replay one frame on an engine restored from a base snapshot.
+#export_name("ms_apply_delta_b64")
+pub fn ms_apply_delta_b64(b64 : String) -> String {
+  if !state.patch_ready {
+    return "{\"ok\":false,\"error\":\"Export or import a base snapshot first\"}"
+  }
+  match state.engine.apply_delta_snapshot_base64(b64) {
+    Ok(r) =>
+      "{\"ok\":true,\"upserted\":\{r.added},\"deleted\":\{r.deleted},\"missing_deleted\":\{r.missing_deleted}}"
+    Err(e) => "{\"ok\":false,\"error\":\{json_escape(codec_error_message(e))}}"
+  }
+}
+
+///|
 /// Remove all chunks of one Markdown source and return the number removed.
 #export_name("ms_remove_markdown")
 pub fn ms_remove_markdown(doc_id : String) -> String {
   let count = state.engine.remove_markdown(doc_id)
+  if count > 0 {
+    state.patch_ready = false
+  }
   "{\"removed\":\{count}}"
 }
 
@@ -393,6 +437,9 @@ pub fn ms_remove_markdown(doc_id : String) -> String {
 #export_name("ms_remove_document")
 pub fn ms_remove_document(id : String) -> String {
   let removed = state.engine.remove(id)
+  if removed {
+    state.patch_ready = false
+  }
   "{\"removed\":\{removed},\"stats\":\{ms_stats_json()}}"
 }
 
@@ -761,14 +808,16 @@ pub fn ms_facets_json(lang_filter : String, tier_filter : String) -> String {
 /// as a Base64-encoded `"MSCH"` binary snapshot.
 #export_name("ms_export_snapshot_b64")
 pub fn ms_export_snapshot_b64() -> String {
+  state.patch_ready = true
   state.engine.to_snapshot_base64()
 }
 
 ///|
-/// Export the complete engine state as a Base64-encoded `"MSCH"` v2 binary snapshot
+/// Export the complete engine state as a Base64-encoded `"MSCH"` v3 binary snapshot
 /// with SQ8-quantized vectors (compact edge/LocalStorage representation).
 #export_name("ms_export_snapshot_sq8_b64")
 pub fn ms_export_snapshot_sq8_b64() -> String {
+  state.patch_ready = true
   state.engine.to_snapshot_base64(quantize_vectors=true)
 }
 
@@ -946,6 +995,7 @@ pub fn ms_import_snapshot_b64(b64 : String) -> String {
   match @moonsearch.SearchEngine::from_snapshot_base64(b64) {
     Ok(restored) => {
       state.engine = restored
+      state.patch_ready = true
       "{\"ok\":true,\"error\":\"\",\"stats\":\{ms_stats_json()}}"
     }
     Err(e) =>
@@ -958,6 +1008,7 @@ pub fn ms_import_snapshot_b64(b64 : String) -> String {
 /// via Markdown heading-aware RAG chunking, letting users search MoonSearch's own docs live.
 #export_name("ms_init_api_docs")
 pub fn ms_init_api_docs() -> String {
+  state.patch_ready = false
   state.engine = @moonsearch.SearchEngine::new()
   let docs : Array[(String, String, Array[String], String, String)] = [
     (
@@ -1089,8 +1140,12 @@ pub fn ms_export_corpus_json() -> String {
 #export_name("ms_import_corpus_json")
 pub fn ms_import_corpus_json(json : String) -> String {
   match state.engine.import_json(json) {
-    Ok(n) =>
+    Ok(n) => {
+      if n > 0 {
+        state.patch_ready = false
+      }
       "{\"ok\":true,\"imported\":\{n},\"error\":\"\",\"stats\":\{ms_stats_json()}}"
+    }
     Err(e) =>
       "{\"ok\":false,\"imported\":0,\"error\":\{json_escape(codec_error_message(e))},\"stats\":\{ms_stats_json()}}"
   }
@@ -1588,6 +1643,7 @@ pub fn ms_add_document_with_vector(
   if tier.trim().to_owned().length() > 0 {
     meta.set("tier", tier.trim().to_owned())
   }
+  state.patch_ready = false
   state.engine.add_document_with_vector(
     id,
     title,

@@ -104,6 +104,12 @@ export function ms_remove_document(id: MoonBit.String): MoonBit.String;
 
 export function ms_remove_markdown(doc_id: MoonBit.String): MoonBit.String;
 
+export function ms_apply_delta_b64(b64: MoonBit.String): MoonBit.String;
+
+export function ms_update_markdown_delta_json(doc_id: MoonBit.String,
+                                              markdown: MoonBit.String,
+                                              tags_csv: MoonBit.String): MoonBit.String;
+
 export function ms_add_markdown(doc_id: MoonBit.String,
                                 markdown: MoonBit.String,
                                 tags_csv: MoonBit.String): MoonBit.String;

@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>MoonSearch v1.0.0 — Pure MoonBit Offline Hybrid Search &amp; RAG Playground</title>
+  <title>MoonSearch v1.1.0 — Pure MoonBit Offline Hybrid Search &amp; RAG Playground</title>
   <style>
     :root {
       --bg: #0b1020;
@@ -181,6 +181,10 @@
       font-size: 0.84rem;
       cursor: pointer;
     }
+    .btn:disabled { opacity: 0.45; cursor: default; }
+    #md-history { border-top: 1px solid var(--border); margin-top: 12px; padding-top: 12px; }
+    #md-diff { font-size: .85rem; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+    #md-size { color: var(--muted); font-size: .8rem; }
     .btn.secondary {
       background: var(--surface-2);
       color: var(--text);
@@ -532,7 +536,7 @@
     <div class="brand">
       <h1>
         MoonSearch
-        <span class="pill ver">v1.0.0</span>
+        <span class="pill ver">v1.1.0</span>
         <span class="pill">Pure MoonBit · Zero Backend</span>
       </h1>
       <p>Embedded EN/ZH Hybrid Search &amp; RAG Engine (CjkDict · BM25F/BM25+ · Block-Max WAND · Strict Hybrid DSL · Recency Decay · Filtered HNSW/VP-Tree/IVF/SQ8/PQ8/IVF-PQ8 · MSCH v3 / MIVF / MPQ8 / MIPQ)</p>
@@ -675,6 +679,14 @@ MoonSearch compiles directly to compact WebAssembly and JavaScript without any e
           <button id="btn-remove-md" class="btn secondary">Remove by ID</button>
           <span id="md-status" role="status" class="status-note"></span>
         </div>
+        <div id="md-history" hidden>
+          <div id="md-diff"></div>
+          <div class="action-row">
+            <button id="btn-undo-md" class="btn secondary small">Undo edit</button>
+            <button id="btn-redo-md" class="btn secondary small" disabled>Replay patch</button>
+            <span id="md-size"></span>
+          </div>
+        </div>
       </details>
 
       <details>
@@ -759,7 +771,7 @@ VP-Tree HNSW IVF SQ8 || VP-Tree HNSW IVF SQ8 | 浏览器 离线 向量 检索 �
   </main>
 
   <footer style="max-width:1180px;margin:24px auto 32px;padding:14px 20px;border-top:1px solid var(--border);font-size:0.78rem;color:var(--muted);display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px;">
-    <span>Gelisi/moonsearch v1.0.0 &copy; 2026 Gelisi &middot; Licensed under <a href="./LICENSE" style="color:var(--accent);">Apache-2.0</a> &middot; <a href="https://github.com/Gelisi/moonsearch" target="_blank" rel="noopener" style="color:var(--accent);">GitHub</a></span>
+    <span>Gelisi/moonsearch v1.1.0 &copy; 2026 Gelisi &middot; Licensed under <a href="./LICENSE" style="color:var(--accent);">Apache-2.0</a> &middot; <a href="https://github.com/Gelisi/moonsearch" target="_blank" rel="noopener" style="color:var(--accent);">GitHub</a></span>
     <span>Browser bundle embeds <a href="https://github.com/moonbitlang/core" target="_blank" rel="noopener" style="color:var(--accent);">moonbitlang/core</a> (Copyright International Digital Economy Academy, Apache-2.0) &middot; See <a href="./NOTICE" style="color:var(--accent);">NOTICE</a></span>
   </footer>
 
@@ -1122,6 +1134,7 @@ VP-Tree HNSW IVF SQ8 || VP-Tree HNSW IVF SQ8 | 浏览器 离线 向量 检索 �
     });
 
     document.getElementById("btn-reset").onclick = () => {
+      clearHistory();
       const s = JSON.parse(ms.ms_init_demo());
       langFilter = "all";
       tierFilter = "all";
@@ -1133,6 +1146,7 @@ VP-Tree HNSW IVF SQ8 || VP-Tree HNSW IVF SQ8 | 浏览器 离线 向量 检索 �
     };
 
     document.getElementById("btn-api-docs").onclick = () => {
+      clearHistory();
       const s = JSON.parse(ms.ms_init_api_docs());
       langFilter = "all";
       tierFilter = "all";
@@ -1196,33 +1210,77 @@ VP-Tree HNSW IVF SQ8 || VP-Tree HNSW IVF SQ8 | 浏览器 离线 向量 检索 �
       }
     };
 
-    function updateMarkdown(remove) {
-      const id = document.getElementById("md-id").value.trim();
-      const status = document.getElementById("md-status");
-      const md = document.getElementById("md-text").value;
-      if (!id || (!remove && !md.trim())) {
-        status.textContent = !id ? "Enter a document ID." : "Enter Markdown or choose Remove by ID.";
-        return;
-      }
-      let stats;
-      if (remove) {
-        const { removed } = JSON.parse(ms.ms_remove_markdown(id));
-        status.textContent = removed ? `Removed ${removed} chunk(s) from ${id}.` : `No chunks found for ${id}.`;
-        if (!removed) return;
-        stats = JSON.parse(ms.ms_stats_json());
-      } else {
-        const tags = document.getElementById("md-tags").value;
-        const result = JSON.parse(ms.ms_add_markdown(id, md, tags));
-        stats = result.stats;
-        status.textContent = `${id} now has ${result.chunks} indexed chunk(s).`;
-      }
+    const historyBox = document.getElementById("md-history");
+    const mdStatus = document.getElementById("md-status");
+    const undoEdit = document.getElementById("btn-undo-md");
+    const replayEdit = document.getElementById("btn-redo-md");
+    let lastEdit = null;
+
+    function clearHistory() {
+      lastEdit = null;
+      historyBox.hidden = true;
+      mdStatus.textContent = "";
       document.getElementById("rag-box").value = "";
       document.getElementById("rag-status").textContent = "";
-      renderTelemetry(stats);
+    }
+
+    function refreshEdit(undone, message) {
+      undoEdit.disabled = undone;
+      replayEdit.disabled = !undone;
+      mdStatus.textContent = message;
+      document.getElementById("rag-box").value = "";
+      document.getElementById("rag-status").textContent = "";
+      renderTelemetry(JSON.parse(ms.ms_stats_json()));
       renderFacets();
       runSearch();
       refreshLabIfActive();
     }
+
+    function updateMarkdown(remove) {
+      const id = document.getElementById("md-id").value.trim();
+      const md = remove ? "" : document.getElementById("md-text").value;
+      if (!id || (!remove && !md.trim())) {
+        mdStatus.textContent = !id ? "Enter a document ID." : "Enter Markdown or choose Remove by ID.";
+        return;
+      }
+      const tags = document.getElementById("md-tags").value;
+      const base = ms.ms_export_snapshot_b64();
+      const edit = JSON.parse(ms.ms_update_markdown_delta_json(id, md, tags));
+      if (!edit.ok) {
+        mdStatus.textContent = edit.error;
+        return;
+      }
+      if (!edit.added && !edit.updated && !edit.removed) {
+        mdStatus.textContent = remove ? `No chunks found for ${id}.` : `No changes to ${id}.`;
+        return;
+      }
+      lastEdit = { id, base, delta: edit.delta };
+      historyBox.hidden = false;
+      document.getElementById("md-diff").textContent =
+        `${id} · ${edit.added} added · ${edit.updated} updated · ${edit.unchanged} reused · ${edit.removed} removed`;
+      const bytes = b64 => atob(b64).length.toLocaleString();
+      document.getElementById("md-size").textContent =
+        `Patch ${bytes(edit.delta)} B · Base snapshot ${bytes(base)} B`;
+      refreshEdit(false, remove ? "Source removed." : "Index updated.");
+    }
+
+    undoEdit.onclick = () => {
+      const result = JSON.parse(ms.ms_import_snapshot_b64(lastEdit.base));
+      if (result.ok) refreshEdit(true, `Undid edit to ${lastEdit.id}.`);
+      else mdStatus.textContent = result.error;
+    };
+    replayEdit.onclick = () => {
+      // An intervening SQ8 export changes the active checkpoint. Restore the
+      // exact original bytes so this patch always targets its own base.
+      const base = JSON.parse(ms.ms_import_snapshot_b64(lastEdit.base));
+      if (!base.ok) {
+        mdStatus.textContent = base.error;
+        return;
+      }
+      const result = JSON.parse(ms.ms_apply_delta_b64(lastEdit.delta));
+      if (result.ok) refreshEdit(false, `Replayed patch for ${lastEdit.id}.`);
+      else mdStatus.textContent = result.error;
+    };
     document.getElementById("btn-add-md").onclick = () => updateMarkdown(false);
     document.getElementById("btn-remove-md").onclick = () => updateMarkdown(true);
 
@@ -1250,6 +1308,7 @@ VP-Tree HNSW IVF SQ8 || VP-Tree HNSW IVF SQ8 | 浏览器 离线 向量 检索 �
     document.getElementById("btn-imp-snap").onclick = () => {
       const res = JSON.parse(ms.ms_import_snapshot_b64(snapBox.value.trim()));
       if (res.ok) {
+        clearHistory();
         setSnapStatus(`CRC32 + postings verified! Restored ${res.stats.doc_count} docs & ${res.stats.vector_count} vectors.`);
         renderTelemetry(res.stats);
         renderFacets();
@@ -1269,6 +1328,7 @@ VP-Tree HNSW IVF SQ8 || VP-Tree HNSW IVF SQ8 | 浏览器 离线 向量 检索 �
       const flippedChar = s[mid] === "A" ? "B" : "A";
       snapBox.value = s.slice(0, mid) + flippedChar + s.slice(mid + 1);
       const res = JSON.parse(ms.ms_import_snapshot_b64(snapBox.value));
+      if (res.ok) clearHistory();
       setSnapStatus(res.ok ? "Unexpectedly accepted" : `Tamper caught -> ${res.error}`, !res.ok);
     };
 
@@ -1281,6 +1341,7 @@ VP-Tree HNSW IVF SQ8 || VP-Tree HNSW IVF SQ8 | 浏览器 离线 向量 检索 �
     document.getElementById("btn-imp-json").onclick = () => {
       const res = JSON.parse(ms.ms_import_corpus_json(snapBox.value.trim()));
       if (res.ok) {
+        clearHistory();
         setSnapStatus(`Imported ${res.imported} JSON documents.`);
         renderTelemetry(res.stats);
         renderFacets();

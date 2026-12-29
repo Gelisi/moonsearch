@@ -68,3 +68,7 @@ cd benchmarks && npm install && node compare.mjs
 ```
 
 Missing competitor packages are reported as `n/a` instead of aborting the run, so the script stays usable offline.
+
+## Incremental Markdown replication
+
+Run `node benchmarks/markdown-delta.mjs` from the repository root. This test uses the shipped ES module with no npm dependencies. It edits one of 100 bilingual sections, deletes another and checks ordered replay against the writer. With an existing shared base, the two binary frames total 1,196 bytes versus 120,088 bytes for the new full snapshot. The [release notes](../docs/RELEASE_NOTES_v1.1.0.md) describe the checkpoint assumptions. Results depend on section positions, text length and embedding dimensions.

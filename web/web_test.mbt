@@ -396,3 +396,43 @@ test "Markdown JS bindings share parent IDs, support replacement and preserve st
   assert_true(@web.ms_stats_json().contains("\"doc_count\":0"))
   assert_true(@web.ms_stats_json().contains("\"vector_count\":0"))
 }
+
+///|
+test "web patch writes require a checkpoint and reject unrecorded edits" {
+  ignore(@web.ms_reset())
+  assert_true(
+    @web.ms_update_markdown_delta_json("guide", "one", "").contains(
+      "\"ok\":false",
+    ),
+  )
+  assert_true(@web.ms_stats_json().contains("\"doc_count\":0"))
+  ignore(@web.ms_index_markdown("guide", "# A\nOne\n# B\nTwo", ""))
+  ignore(@web.ms_export_snapshot_b64())
+  let report = @web.ms_update_markdown_delta_json("guide", "# A\nOne", "")
+  assert_true(report.contains("\"ok\":true"))
+  assert_true(report.contains("\"unchanged\":1"))
+  assert_true(report.contains("\"removed\":1"))
+  assert_true(report.contains("\"delta\":\"TVND"))
+  ignore(@web.ms_index_markdown("other", "Ordinary edit", ""))
+  assert_true(@web.ms_apply_delta_b64("bad").contains("base snapshot first"))
+  assert_true(
+    @web.ms_update_markdown_delta_json("guide", "pending", "").contains(
+      "\"ok\":false",
+    ),
+  )
+  assert_true(@web.ms_export_corpus_json().contains("Ordinary edit"))
+}
+
+///|
+test "web replays a MoonBit patch once, rejects a corrupt or repeated frame" {
+  let source = @moonsearch.SearchEngine::new()
+  ignore(source.add_markdown("guide", "Original"))
+  let base = source.to_snapshot_base64()
+  let (_, delta) = source.update_markdown_delta_base64("guide", "Changed")
+  assert_true(@web.ms_import_snapshot_b64(base).contains("\"ok\":true"))
+  assert_true(@web.ms_apply_delta_b64("!").contains("\"ok\":false"))
+  assert_true(@web.ms_export_corpus_json().contains("Original"))
+  assert_true(@web.ms_apply_delta_b64(delta).contains("\"upserted\":1"))
+  assert_true(@web.ms_apply_delta_b64(delta).contains("\"ok\":false"))
+  assert_true(@web.ms_export_corpus_json().contains("Changed"))
+}
