@@ -1,7 +1,9 @@
 ///|
 test "english tokenization with stemming and stopwords" {
   let tok = @tokenizer.Tokenizer::new()
-  let terms = tok.terms("The engines are running faster and indexing documents!")
+  let terms = tok.terms(
+    "The engines are running faster and indexing documents!",
+  )
   assert_true(terms.contains("engin"))
   assert_true(terms.contains("run"))
   assert_true(terms.contains("faster"))
@@ -27,7 +29,9 @@ test "cjk unigram and bigram tokenization" {
 
 ///|
 test "mixed bilingual english and chinese offsets" {
-  let tok = @tokenizer.Tokenizer::new(config=@tokenizer.TokenizerConfig::exact())
+  let tok = @tokenizer.Tokenizer::new(
+    config=@tokenizer.TokenizerConfig::exact(),
+  )
   let tokens = tok.tokenize("MoonBit 引擎 v1")
   assert_eq(tokens[0].text, "moonbit")
   assert_eq(tokens[0].start_offset, 0)

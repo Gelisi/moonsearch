@@ -13,7 +13,7 @@ pub fn EvalCase::new(
   query : String,
   relevance : Map[String, Double],
 ) -> EvalCase {
-  { query, relevance }
+  { query, relevance, }
 }
 
 ///|

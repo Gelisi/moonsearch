@@ -21,8 +21,7 @@ test "query edge: range queries work on built-in id and title fields and quoted 
   assert_eq(id_hits.length(), 2)
 
   let title_hits = @query.execute_query(
-    idx,
-    "title:[\"Alpha Guide\" TO \"Beta Guide\"]",
+    idx, "title:[\"Alpha Guide\" TO \"Beta Guide\"]",
   ).unwrap()
   assert_eq(title_hits.length(), 2)
 }

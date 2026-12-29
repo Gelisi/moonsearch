@@ -97,21 +97,40 @@ test "decay invariant: parse_iso_date_days obeys Gregorian century leap-year rul
 
 ///|
 test "decay invariant: apply_decay tie-breaks deterministically in lexicographic order and handles empty hits" {
-  let cfg = @hybrid.DecayConfig::exponential(origin=2026.0, scale=2.0, weight=0.5)
+  let cfg = @hybrid.DecayConfig::exponential(
+    origin=2026.0,
+    scale=2.0,
+    weight=0.5,
+  )
   assert_eq(@hybrid.apply_decay([], Map([]), "year", cfg), [])
 
   let docs : Map[String, @inverted.Document] = Map([
     (
       "doc_10",
-      @inverted.Document::new("doc_10", "A", "B", metadata=Map([("year", "2026")])),
+      @inverted.Document::new(
+        "doc_10",
+        "A",
+        "B",
+        metadata=Map([("year", "2026")]),
+      ),
     ),
     (
       "doc_2",
-      @inverted.Document::new("doc_2", "A", "B", metadata=Map([("year", "2026")])),
+      @inverted.Document::new(
+        "doc_2",
+        "A",
+        "B",
+        metadata=Map([("year", "2026")]),
+      ),
     ),
     (
       "doc_1",
-      @inverted.Document::new("doc_1", "A", "B", metadata=Map([("year", "2026")])),
+      @inverted.Document::new(
+        "doc_1",
+        "A",
+        "B",
+        metadata=Map([("year", "2026")]),
+      ),
     ),
   ])
   let mk = fn(id : String) -> @hybrid.HybridHit {
@@ -126,7 +145,12 @@ test "decay invariant: apply_decay tie-breaks deterministically in lexicographic
       snippet: "snip",
     }
   }
-  let res = @hybrid.apply_decay([mk("doc_2"), mk("doc_10"), mk("doc_1")], docs, "year", cfg)
+  let res = @hybrid.apply_decay(
+    [mk("doc_2"), mk("doc_10"), mk("doc_1")],
+    docs,
+    "year",
+    cfg,
+  )
   // True lexicographic order: "doc_1" < "doc_10" < "doc_2"
   assert_eq(res[0].doc_id, "doc_1")
   assert_eq(res[1].doc_id, "doc_10")

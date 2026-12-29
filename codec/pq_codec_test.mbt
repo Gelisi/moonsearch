@@ -8,7 +8,7 @@ test "MPQ8 snapshot round-trips codebooks, compact codes, and exact ADC search r
       st = st ^ (st << 13)
       st = st ^ (st >> 7)
       st = st ^ (st << 17)
-      v[d] = ((st >> 11).to_double() / 9007199254740992.0) * 2.0 - 1.0
+      v[d] = (st >> 11).to_double() / 9007199254740992.0 * 2.0 - 1.0
     }
     items.push(("item_\{i}", v))
   }
@@ -40,7 +40,9 @@ test "MPQ8 decoder rejects bad magic, bad version, truncation, and 1-bit CRC32 c
     config=@vector.PqConfig::new(m=2, ksub=2),
   )
   let good = @codec.encode_pq_snapshot(pq)
-  assert_true(@codec.decode_pq_snapshot([b'\x4D', b'\x50']) is Err(TruncatedInput))
+  assert_true(
+    @codec.decode_pq_snapshot([b'\x4D', b'\x50']) is Err(TruncatedInput),
+  )
 
   let bad_magic = good.copy()
   bad_magic[3] = b'\x39'
@@ -70,5 +72,8 @@ test "MPQ8 handles empty index and non-divisible dimensions cleanly" {
   )
   let rest_prime = @codec.decode_pq_snapshot(@codec.encode_pq_snapshot(prime)).unwrap()
   assert_eq(rest_prime.quantizer.sub_lens, [3, 2, 2])
-  assert_eq(rest_prime.search([0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 1.0], k=1)[0].id, "p2")
+  assert_eq(
+    rest_prime.search([0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 1.0], k=1)[0].id,
+    "p2",
+  )
 }

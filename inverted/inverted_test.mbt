@@ -3,16 +3,12 @@ test "bm25f ranks title matches above body-only matches" {
   let idx = @inverted.InvertedIndex::new()
   idx.upsert(
     @inverted.Document::new(
-      "d1",
-      "WebAssembly Notes",
-      "A general overview mentioning moonbit once.",
+      "d1", "WebAssembly Notes", "A general overview mentioning moonbit once.",
     ),
   )
   idx.upsert(
     @inverted.Document::new(
-      "d2",
-      "MoonBit Search Engine",
-      "Embedded fulltext retrieval written in MoonBit.",
+      "d2", "MoonBit Search Engine", "Embedded fulltext retrieval written in MoonBit.",
     ),
   )
   let hits = idx.search("moonbit")
@@ -34,9 +30,7 @@ test "bilingual chinese retrieval and ranking" {
   )
   idx.upsert(
     @inverted.Document::new(
-      "zh2",
-      "传统关系数据库简介",
-      "讨论事务隔离级别与 B+ 树索引结构。",
+      "zh2", "传统关系数据库简介", "讨论事务隔离级别与 B+ 树索引结构。",
     ),
   )
   let hits = idx.search("混合搜索")
@@ -49,16 +43,12 @@ test "exact phrase and proximity search" {
   let idx = @inverted.InvertedIndex::new()
   idx.upsert(
     @inverted.Document::new(
-      "p1",
-      "Doc A",
-      "embedded hybrid search engine for edge wasm",
+      "p1", "Doc A", "embedded hybrid search engine for edge wasm",
     ),
   )
   idx.upsert(
     @inverted.Document::new(
-      "p2",
-      "Doc B",
-      "embedded runtime for fast cloud search and hybrid storage",
+      "p2", "Doc B", "embedded runtime for fast cloud search and hybrid storage",
     ),
   )
   let exact = idx.search_phrase("hybrid search", slop=0)
@@ -79,9 +69,7 @@ test "damerau-levenshtein and fuzzy typo tolerance" {
   let idx = @inverted.InvertedIndex::new()
   idx.upsert(
     @inverted.Document::new(
-      "f1",
-      "Hybrid Vector Retrieval",
-      "Approximate nearest neighbor search in MoonBit.",
+      "f1", "Hybrid Vector Retrieval", "Approximate nearest neighbor search in MoonBit.",
     ),
   )
   let hits = idx.search_fuzzy("retrival moonbt", max_edits=1)
@@ -92,7 +80,9 @@ test "damerau-levenshtein and fuzzy typo tolerance" {
 ///|
 test "prefix autocomplete and live delete compaction" {
   let idx = @inverted.InvertedIndex::new()
-  idx.upsert(@inverted.Document::new("a", "Token Stream", "tokenizing token stream"))
+  idx.upsert(
+    @inverted.Document::new("a", "Token Stream", "tokenizing token stream"),
+  )
   idx.upsert(@inverted.Document::new("b", "Token Cache", "token reuse"))
   idx.upsert(@inverted.Document::new("c", "Temporary", "temporary entry"))
 

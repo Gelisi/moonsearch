@@ -4,7 +4,7 @@ fn is_ascii_vowel(c : Char) -> Bool {
 }
 
 ///|
-fn is_consonant(chars : Array[Char], idx : Int) -> Bool {
+fn is_consonant(chars : Array[Char], idx : Int32) -> Bool {
   let c = chars[idx]
   if is_ascii_vowel(c) {
     false
@@ -21,7 +21,7 @@ fn is_consonant(chars : Array[Char], idx : Int) -> Bool {
 
 ///|
 /// Compute the Porter stemmer "measure" (number of VC sequences) of `chars[0..len)`.
-fn measure(chars : Array[Char], len : Int) -> Int {
+fn measure(chars : Array[Char], len : Int32) -> Int32 {
   let mut m = 0
   let mut i = 0
   while i < len && is_consonant(chars, i) {
@@ -43,7 +43,7 @@ fn measure(chars : Array[Char], len : Int) -> Int {
 }
 
 ///|
-fn contains_vowel(chars : Array[Char], len : Int) -> Bool {
+fn contains_vowel(chars : Array[Char], len : Int32) -> Bool {
   for i = 0; i < len; i = i + 1 {
     if !is_consonant(chars, i) {
       return true
@@ -53,7 +53,7 @@ fn contains_vowel(chars : Array[Char], len : Int) -> Bool {
 }
 
 ///|
-fn ends_double_consonant(chars : Array[Char], len : Int) -> Bool {
+fn ends_double_consonant(chars : Array[Char], len : Int32) -> Bool {
   if len < 2 {
     return false
   }
@@ -61,7 +61,7 @@ fn ends_double_consonant(chars : Array[Char], len : Int) -> Bool {
 }
 
 ///|
-fn ends_cvc(chars : Array[Char], len : Int) -> Bool {
+fn ends_cvc(chars : Array[Char], len : Int32) -> Bool {
   if len < 3 {
     return false
   }
@@ -75,7 +75,7 @@ fn ends_cvc(chars : Array[Char], len : Int) -> Bool {
 }
 
 ///|
-fn has_suffix(chars : Array[Char], len : Int, suffix : Array[Char]) -> Bool {
+fn has_suffix(chars : Array[Char], len : Int32, suffix : Array[Char]) -> Bool {
   let slen = suffix.length()
   if len < slen {
     return false
@@ -90,7 +90,7 @@ fn has_suffix(chars : Array[Char], len : Int, suffix : Array[Char]) -> Bool {
 }
 
 ///|
-fn chars_slice_to_string(chars : Array[Char], len : Int) -> String {
+fn chars_slice_to_string(chars : Array[Char], len : Int32) -> String {
   let sb = StringBuilder()
   for i = 0; i < len; i = i + 1 {
     sb.write_char(chars[i])
@@ -101,8 +101,8 @@ fn chars_slice_to_string(chars : Array[Char], len : Int) -> String {
 ///|
 fn replace_suffix(
   chars : Array[Char],
-  len : Int,
-  suffix_len : Int,
+  len : Int32,
+  suffix_len : Int32,
   rep : String,
 ) -> Array[Char] {
   let out : Array[Char] = []

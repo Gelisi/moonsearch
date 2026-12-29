@@ -1,7 +1,7 @@
 ///|
 /// Compute the Optimal String Alignment (restricted Damerau-Levenshtein) edit distance
 /// between two strings, supporting insertions, deletions, substitutions, and adjacent transpositions.
-pub fn damerau_levenshtein(a : String, b : String) -> Int {
+pub fn damerau_levenshtein(a : String, b : String) -> Int32 {
   let ac = a.to_array()
   let bc = b.to_array()
   let m = ac.length()
@@ -30,10 +30,7 @@ pub fn damerau_levenshtein(a : String, b : String) -> Int {
       if sub < best {
         best = sub
       }
-      if i > 1 &&
-        j > 1 &&
-        ac[i - 1] == bc[j - 2] &&
-        ac[i - 2] == bc[j - 1] {
+      if i > 1 && j > 1 && ac[i - 1] == bc[j - 2] && ac[i - 2] == bc[j - 1] {
         let trans = dp[(i - 2) * cols + (j - 2)] + 1
         if trans < best {
           best = trans
@@ -48,7 +45,11 @@ pub fn damerau_levenshtein(a : String, b : String) -> Int {
 ///|
 /// Fast bounded check: returns `Some(dist)` if `damerau_levenshtein(a, b) <= max_dist`,
 /// pruning immediately when length difference exceeds `max_dist`.
-pub fn fuzzy_distance_bounded(a : String, b : String, max_dist : Int) -> Int? {
+pub fn fuzzy_distance_bounded(
+  a : String,
+  b : String,
+  max_dist : Int32,
+) -> Int32? {
   if max_dist < 0 {
     return None
   }

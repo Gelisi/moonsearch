@@ -15,17 +15,18 @@ test "pq invariant: ADC lookup-table distance matches exact distance to decoded 
       st = st ^ (st << 13)
       st = st ^ (st >> 7)
       st = st ^ (st << 17)
-      v[d] = ((st >> 11).to_double() / 9007199254740992.0) * 2.0 - 1.0
+      v[d] = (st >> 11).to_double() / 9007199254740992.0 * 2.0 - 1.0
     }
     vecs.push(v)
   }
   let q = vecs[3]
-  for metric in [
-    @vector.Metric::L2,
-    @vector.Metric::L1,
-    @vector.Metric::Dot,
-    @vector.Metric::Cosine,
-  ] {
+  for
+    metric in [
+      @vector.Metric::L2,
+      @vector.Metric::L1,
+      @vector.Metric::Dot,
+      @vector.Metric::Cosine,
+    ] {
     let quant = @vector.PqQuantizer::fit(
       vecs,
       config=@vector.PqConfig::new(m=4, ksub=8, max_iters=10, metric~),
@@ -56,7 +57,13 @@ test "pq invariant: deterministic seed yields identical codebooks and codes" {
     v[(i * 3 + 1) % 16] = 0.4
     items.push(("v_\{i}", v))
   }
-  let cfg = @vector.PqConfig::new(m=4, ksub=6, max_iters=10, metric=L2, seed=42UL)
+  let cfg = @vector.PqConfig::new(
+    m=4,
+    ksub=6,
+    max_iters=10,
+    metric=L2,
+    seed=42UL,
+  )
   let a = @vector.PqIndex::build(items, config=cfg)
   let b = @vector.PqIndex::build(items, config=cfg)
   assert_eq(a.quantizer, b.quantizer)
@@ -156,8 +163,14 @@ test "pq invariant: compression ratio equals 8 * dim / m across subspace configu
     v[i] = 1.0
     items.push(("d_\{i}", v))
   }
-  let pq4 = @vector.PqIndex::build(items, config=@vector.PqConfig::new(m=4, ksub=4))
-  let pq8 = @vector.PqIndex::build(items, config=@vector.PqConfig::new(m=8, ksub=4))
+  let pq4 = @vector.PqIndex::build(
+    items,
+    config=@vector.PqConfig::new(m=4, ksub=4),
+  )
+  let pq8 = @vector.PqIndex::build(
+    items,
+    config=@vector.PqConfig::new(m=8, ksub=4),
+  )
   let pq16 = @vector.PqIndex::build(
     items,
     config=@vector.PqConfig::new(m=16, ksub=4),

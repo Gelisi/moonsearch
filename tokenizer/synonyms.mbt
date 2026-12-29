@@ -8,7 +8,7 @@ pub struct SynonymMap {
 
 ///|
 pub fn SynonymMap::new() -> SynonymMap {
-  { rules: Map([]) }
+  { rules: Map([]), }
 }
 
 ///|
@@ -72,7 +72,10 @@ pub fn SynonymMap::len(self : SynonymMap) -> Int32 {
 
 ///|
 /// Expand a single normalized term into its registered synonym targets (excluding itself).
-pub fn SynonymMap::expand_term(self : SynonymMap, raw : String) -> Array[String] {
+pub fn SynonymMap::expand_term(
+  self : SynonymMap,
+  raw : String,
+) -> Array[String] {
   let key = normalize_syn_key(raw)
   match self.rules.get(key) {
     Some(list) => list.copy()

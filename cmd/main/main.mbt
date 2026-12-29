@@ -25,10 +25,15 @@ fn main {
   }
   match engine.did_you_mean("fuzzzy rankng") {
     Some(sug) =>
-      println("[DID YOU MEAN] '\{sug.original_query}' -> '\{sug.suggested_query}'")
+      println(
+        "[DID YOU MEAN] '\{sug.original_query}' -> '\{sug.suggested_query}'",
+      )
     None => ()
   }
-  match engine.search_dsl("parent_doc:intro AND chunk_index:[0 TO 1] AND (中文 OR \"exact phrase\")") {
+  match
+    engine.search_dsl(
+      "parent_doc:intro AND chunk_index:[0 TO 1] AND (中文 OR \"exact phrase\")",
+    ) {
     Ok(hits) =>
       for h in hits {
         println("[DSL RANGE] \{h.doc_id} score=\{h.score}")

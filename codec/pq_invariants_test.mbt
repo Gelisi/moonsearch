@@ -27,12 +27,13 @@ test "mpq8 invariant: preserves all four Metric variants and CJK/UTF-8 IDs" {
     ("中文文档_乙", [0.0, 1.0, 0.0, 0.0]),
     ("emoji_🚀", [0.0, 0.0, 1.0, 0.0]),
   ]
-  for metric in [
-    @vector.Metric::Cosine,
-    @vector.Metric::Dot,
-    @vector.Metric::L2,
-    @vector.Metric::L1,
-  ] {
+  for
+    metric in [
+      @vector.Metric::Cosine,
+      @vector.Metric::Dot,
+      @vector.Metric::L2,
+      @vector.Metric::L1,
+    ] {
     let pq = @vector.PqIndex::build(
       items,
       config=@vector.PqConfig::new(m=2, ksub=3, metric~),

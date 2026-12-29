@@ -10,7 +10,7 @@ pub(all) struct HighlightConfig {
 
 ///|
 pub fn HighlightConfig::default() -> HighlightConfig {
-  { max_chars: 160, open_tag: "<mark>", close_tag: "</mark>", ellipsis: "..." }
+  { max_chars: 160, open_tag: "<mark>", close_tag: "</mark>", ellipsis: "...", }
 }
 
 ///|
@@ -20,7 +20,7 @@ pub fn HighlightConfig::new(
   close_tag~ : String = "</mark>",
   ellipsis~ : String = "...",
 ) -> HighlightConfig {
-  { max_chars, open_tag, close_tag, ellipsis }
+  { max_chars, open_tag, close_tag, ellipsis, }
 }
 
 ///|
@@ -28,13 +28,7 @@ fn merge_spans(spans : Array[(Int32, Int32)]) -> Array[(Int32, Int32)] {
   if spans.is_empty() {
     return []
   }
-  spans.sort_by(fn(a, b) {
-    if a.0 != b.0 {
-      a.0 - b.0
-    } else {
-      a.1 - b.1
-    }
-  })
+  spans.sort_by(fn(a, b) { if a.0 != b.0 { a.0 - b.0 } else { a.1 - b.1 } })
   let merged : Array[(Int32, Int32)] = [spans[0]]
   for i = 1; i < spans.length(); i = i + 1 {
     let cur = spans[i]
@@ -52,7 +46,14 @@ fn merge_spans(spans : Array[(Int32, Int32)]) -> Array[(Int32, Int32)] {
 
 ///|
 fn is_boundary_char(c : Char) -> Bool {
-  c == ' ' || c == '\t' || c == '\n' || c == '\r' || c == '，' || c == '。' || c == ',' || c == '.'
+  c == ' ' ||
+  c == '\t' ||
+  c == '\n' ||
+  c == '\r' ||
+  c == '，' ||
+  c == '。' ||
+  c == ',' ||
+  c == '.'
 }
 
 ///|
@@ -100,7 +101,9 @@ pub fn highlight_snippet(
     let doc_tokens = tokenizer.tokenize(text)
     for tok in doc_tokens {
       if target_terms.get(tok.text) is Some(_) {
-        if tok.start_offset >= 0 && tok.end_offset <= n && tok.start_offset < tok.end_offset {
+        if tok.start_offset >= 0 &&
+          tok.end_offset <= n &&
+          tok.start_offset < tok.end_offset {
           raw_spans.push((tok.start_offset, tok.end_offset))
         }
       }

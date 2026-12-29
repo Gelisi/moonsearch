@@ -20,7 +20,9 @@ test "web edge: ms_facets_json respects active lang and tier filters" {
 ///|
 test "web edge: ms_retrieve_rag_context_json handles tight budget and empty matches" {
   let _ = @web.ms_init_demo()
-  let tight = @web.ms_retrieve_rag_context_json("BM25F", 5, "", "", 70, false, 120)
+  let tight = @web.ms_retrieve_rag_context_json(
+    "BM25F", 5, "", "", 70, false, 120,
+  )
   assert_true(tight.contains("\"citations\":[{"))
   let none = @web.ms_retrieve_rag_context_json(
     "xyzzy_no_match_999", 5, "nonexistent_lang", "", 100, false, 500,
