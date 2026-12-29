@@ -75,7 +75,7 @@ function percentile(values, p) {
 
 function fileSize(bytes) {
   return {
-    rawKB: bytes / 1024,
+    rawKB: bytes.byteLength / 1024,
     gzipKB: zlib.gzipSync(bytes).length / 1024,
   };
 }
@@ -83,7 +83,7 @@ function fileSize(bytes) {
 function resolveModuleSize(pkgName) {
   try {
     const entry = fileURLToPath(import.meta.resolve(pkgName));
-    return fileSize(fs.statSync(entry).size ? fs.readFileSync(entry) : Buffer.alloc(0));
+    return fileSize(fs.readFileSync(entry));
   } catch {
     try {
       const pkgJsonPath = fileURLToPath(
@@ -138,7 +138,7 @@ async function runAdapter(adapter, dataset) {
 
 function makeMoonSearchAdapter(bundleSize) {
   return {
-    name: "MoonSearch (BM25F WASM ESM)",
+    name: "MoonSearch (BM25F JS ESM)",
     size: bundleSize,
     build(docs) {
       ms.ms_reset();
@@ -290,7 +290,7 @@ function makeOramaAdapter() {
 
 function printTable(rows) {
   console.log(
-    "| Engine | Build (ms) | P50 (us) | P99 (us) | NDCG@10 | MRR@10 | Recall@10 | Bundle raw (KB) | Bundle gzip (KB) |",
+    "| Engine | Build (ms) | P50 (us) | P99 (us) | NDCG@10 | MRR@10 | Recall@10 | Bundle raw (KiB) | Bundle gzip (KiB) |",
   );
   console.log("|---|---:|---:|---:|---:|---:|---:|---:|---:|");
   for (const r of rows) {
@@ -327,11 +327,10 @@ async function main() {
         `MoonSearch self-test failed: ndcg=${moon.ndcg10} mrr=${moon.mrr10} recall=${moon.recall10}`,
       );
     }
-    console.log("| Engine | Build (ms) | P50 (us) | P99 (us) | NDCG@10 | MRR@10 | Recall@10 | Bundle raw (KB) | Bundle gzip (KB) |");
-    console.log("|---|---:|---:|---:|---:|---:|---:|---:|---:|");
-    console.log(
-      `| ${moon.name} | ${moon.buildMs.toFixed(2)} | ${moon.p50Us.toFixed(1)} | ${moon.p99Us.toFixed(1)} | ${moon.ndcg10.toFixed(4)} | ${moon.mrr10.toFixed(4)} | ${moon.recall10.toFixed(4)} | ${moon.rawKB.toFixed(2)} | ${moon.gzipKB.toFixed(2)} |`,
-    );
+    if (moon.rawKB !== bundle.length / 1024 || !Number.isFinite(moon.gzipKB) || moon.gzipKB <= 0) {
+      throw new Error("Expected raw and gzip bundle sizes in KiB");
+    }
+    printTable(rows);
     console.log("compare.mjs self-test passed");
     return;
   }
