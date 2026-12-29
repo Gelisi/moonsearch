@@ -24,6 +24,14 @@ pub(all) struct DeltaApplyReport {
   missing_deleted : Int32
 }
 
+#derive(Eq, @debug.Debug)
+pub(all) struct MarkdownUpdate {
+  added : Int32
+  updated : Int32
+  unchanged : Int32
+  removed : Int32
+}
+
 pub struct SearchEngine {
   index : @inverted.InvertedIndex
   chunker_config : @chunker.ChunkerConfig
@@ -82,6 +90,9 @@ pub fn SearchEngine::to_delta_snapshot_base64(Self, Array[@inverted.Document], d
 pub fn SearchEngine::to_delta_snapshot_bytes(Self, Array[@inverted.Document], deleted_ids? : Array[String], include_vectors? : Bool, base_checksum? : UInt32?) -> Array[Byte]
 pub fn SearchEngine::to_snapshot_base64(Self, quantize_vectors? : Bool) -> String
 pub fn SearchEngine::to_snapshot_bytes(Self, quantize_vectors? : Bool) -> Array[Byte]
+pub fn SearchEngine::update_markdown(Self, String, String, tags? : Array[String]) -> MarkdownUpdate
+pub fn SearchEngine::update_markdown_delta_base64(Self, String, String, tags? : Array[String], include_vectors? : Bool) -> (MarkdownUpdate, String)
+pub fn SearchEngine::update_markdown_delta_bytes(Self, String, String, tags? : Array[String], include_vectors? : Bool) -> (MarkdownUpdate, Array[Byte])
 pub fn SearchEngine::vector_count(Self) -> Int32
 pub fn SearchEngine::vocab_size(Self) -> Int32
 

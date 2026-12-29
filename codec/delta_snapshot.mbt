@@ -150,20 +150,20 @@ pub fn encode_delta_snapshot(
   // Version
   buf.push(delta_snapshot_version.to_byte())
 
-  // Only embed vectors for documents included in this delta frame.
-  let doc_ids : Map[String, Bool] = Map([])
-  for doc in documents {
-    doc_ids.set(doc.id, true)
-  }
+  // Look up just the changed IDs, in frame order. A one-document patch
+  // should not copy or scan the live vector table.
   let vec_entries : Array[(String, Array[Double])] = []
-  match vectors {
-    Some(vidx) =>
-      for pair in vidx.live_entries() {
-        if doc_ids.contains(pair.0) && !pair.1.is_empty() {
-          vec_entries.push(pair)
-        }
+  if vectors is Some(vidx) {
+    let seen : Map[String, Bool] = Map([])
+    for doc in documents {
+      if seen.contains(doc.id) {
+        continue
       }
-    None => ()
+      seen.set(doc.id, true)
+      if vidx.get_vector(doc.id) is Some(v) && !v.is_empty() {
+        vec_entries.push((doc.id, v))
+      }
+    }
   }
   // Flags: bit 0 = has_vectors, bit 3 = delta_frame, bit 4 = has_base_checksum
   let has_vecs = !vec_entries.is_empty()

@@ -161,6 +161,80 @@ pub fn SearchEngine::merge(
 }
 
 ///|
+/// Per-chunk counts for replacing a Markdown source. Positions are identified
+/// by parent ID and chunk index, so a moved section can count as updated.
+#derive(Eq, Debug)
+pub(all) struct MarkdownUpdate {
+  added : Int32
+  updated : Int32
+  unchanged : Int32
+  removed : Int32
+}
+
+///|
+priv struct MarkdownChanges {
+  chunks : Array[@chunker.Chunk]
+  report : MarkdownUpdate
+  written : Array[@inverted.Document]
+  deleted : Array[String]
+}
+
+///|
+/// One diff drives both live indexes and the optional delta frame.
+fn SearchEngine::replace_markdown(
+  self : SearchEngine,
+  doc_id : String,
+  markdown : String,
+  tags : Array[String],
+) -> MarkdownChanges {
+  let chunks = @chunker.chunk_markdown(
+    doc_id,
+    markdown,
+    config=self.chunker_config,
+  )
+  let deleted = self.index.markdown_chunk_ids(doc_id, start=chunks.length())
+  let written : Array[@inverted.Document] = []
+  let mut added = 0
+  for c in chunks {
+    let cid = "\{doc_id}#\{c.chunk_index}"
+    let title = if c.headings.is_empty() {
+      doc_id
+    } else {
+      c.headings[c.headings.length() - 1]
+    }
+    let meta = Map([
+      ("parent_doc", doc_id),
+      ("chunk_index", c.chunk_index.to_string()),
+    ])
+    let doc = @inverted.Document::new(cid, title, c.text, tags~, metadata=meta)
+    match self.get_document(cid) {
+      None => added += 1
+      Some(old) =>
+        if old == doc && self.vector_index.get_vector(cid) is Some(_) {
+          continue
+        }
+    }
+    self.index.upsert(doc)
+    self.vector_index.upsert(
+      cid,
+      self.embedder.embed_document(title, c.text, tags~),
+    )
+    written.push(doc)
+  }
+  // Preserve the same operation order as apply_delta_snapshot_bytes.
+  for id in deleted {
+    ignore(self.remove(id))
+  }
+  let report : MarkdownUpdate = {
+    added,
+    updated: written.length() - added,
+    unchanged: chunks.length() - written.length(),
+    removed: deleted.length(),
+  }
+  { chunks, report, written, deleted, }
+}
+
+///|
 /// Replace a Markdown source in both indexes. Reuse unchanged chunks and
 /// remove obsolete ones, including all chunks when the source becomes empty.
 /// Generated document IDs of the form "doc_id#N" are reserved for this source.
@@ -170,32 +244,57 @@ pub fn SearchEngine::add_markdown(
   markdown : String,
   tags~ : Array[String] = [],
 ) -> Array[@chunker.Chunk] {
-  let chunks = @chunker.chunk_markdown(
+  self.replace_markdown(doc_id, markdown, tags).chunks
+}
+
+///|
+/// Replace a Markdown source, reporting new, changed, reused and removed chunks.
+pub fn SearchEngine::update_markdown(
+  self : SearchEngine,
+  doc_id : String,
+  markdown : String,
+  tags~ : Array[String] = [],
+) -> MarkdownUpdate {
+  self.replace_markdown(doc_id, markdown, tags).report
+}
+
+///|
+/// Update both indexes and emit only changed chunks and deleted IDs as an
+/// MSCH v3 frame. First export or restore a shared full snapshot, then use
+/// only delta writes until the next checkpoint. Even a no-op emits a frame
+/// and advances the chain. Omit vectors to re-embed on a matching replica.
+pub fn SearchEngine::update_markdown_delta_bytes(
+  self : SearchEngine,
+  doc_id : String,
+  markdown : String,
+  tags~ : Array[String] = [],
+  include_vectors~ : Bool = true,
+) -> (MarkdownUpdate, Array[Byte]) {
+  let changes = self.replace_markdown(doc_id, markdown, tags)
+  let frame = self.to_delta_snapshot_bytes(
+    changes.written,
+    deleted_ids=changes.deleted,
+    include_vectors~,
+  )
+  (changes.report, frame)
+}
+
+///|
+/// Base64 transport for update_markdown_delta_bytes, with identical semantics.
+pub fn SearchEngine::update_markdown_delta_base64(
+  self : SearchEngine,
+  doc_id : String,
+  markdown : String,
+  tags~ : Array[String] = [],
+  include_vectors~ : Bool = true,
+) -> (MarkdownUpdate, String) {
+  let (report, frame) = self.update_markdown_delta_bytes(
     doc_id,
     markdown,
-    config=self.chunker_config,
+    tags~,
+    include_vectors~,
   )
-  for id in self.index.markdown_chunk_ids(doc_id, start=chunks.length()) {
-    ignore(self.remove(id))
-  }
-  for c in chunks {
-    let cid = "\{doc_id}#\{c.chunk_index}"
-    let title = if c.headings.is_empty() {
-      doc_id
-    } else {
-      c.headings[c.headings.length() - 1]
-    }
-    let meta : Map[String, String] = Map([])
-    meta.set("parent_doc", doc_id)
-    meta.set("chunk_index", c.chunk_index.to_string())
-    let doc = @inverted.Document::new(cid, title, c.text, tags~, metadata=meta)
-    if self.get_document(cid) == Some(doc) &&
-      self.vector_index.get_vector(cid) is Some(_) {
-      continue
-    }
-    self.add_document(cid, title, c.text, tags~, metadata=meta)
-  }
-  chunks
+  (report, @codec.encode_base64(frame))
 }
 
 ///|
@@ -1292,17 +1391,31 @@ pub fn SearchEngine::apply_delta_snapshot_bytes(
     Ok(d) => d
     Err(e) => return Err(e)
   }
-  match delta.base_checksum {
-    Some(expected) =>
-      match self.base_snapshot_crc {
-        Some(actual) =>
-          if expected != actual {
-            return Err(@codec.ChecksumMismatch(expected~, actual~))
-          }
-        None => ()
-      }
-    None => ()
+  if check_delta_base(self.base_snapshot_crc, delta) is Err(e) {
+    return Err(e)
   }
+  Ok(self.apply_verified_delta(delta, @codec.frame_checksum(bytes)))
+}
+
+///|
+fn check_delta_base(
+  base : UInt32?,
+  delta : @codec.DeltaSnapshot,
+) -> Result[Unit, @codec.CodecError] {
+  if delta.base_checksum is Some(expected) &&
+    base is Some(actual) &&
+    expected != actual {
+    return Err(@codec.ChecksumMismatch(expected~, actual~))
+  }
+  Ok(())
+}
+
+///|
+fn SearchEngine::apply_verified_delta(
+  self : SearchEngine,
+  delta : @codec.DeltaSnapshot,
+  checksum : UInt32?,
+) -> DeltaApplyReport {
   let vec_map : Map[String, Array[Double]] = Map([])
   for pair in delta.vectors {
     vec_map.set(pair.0, pair.1)
@@ -1337,8 +1450,8 @@ pub fn SearchEngine::apply_delta_snapshot_bytes(
       missing_deleted += 1
     }
   }
-  self.base_snapshot_crc = @codec.frame_checksum(bytes)
-  Ok({ added: delta.documents.length(), deleted, missing_deleted, })
+  self.base_snapshot_crc = checksum
+  { added: delta.documents.length(), deleted, missing_deleted, }
 }
 
 ///|
@@ -1354,24 +1467,34 @@ pub fn SearchEngine::apply_delta_snapshot_base64(
 }
 
 ///|
-/// Apply a chain of `"MSCH"` v3 delta frames sequentially to this engine,
-/// aggregating added/deleted/missing counts across all frames.
+/// Decode and verify the entire chain before mutating either index. On a
+/// decode or checksum error the documents, vectors and base remain unchanged.
+/// Memory use includes the decoded contents of all supplied frames.
 pub fn SearchEngine::apply_delta_snapshots_bytes(
   self : SearchEngine,
   frames : Array[Array[Byte]],
 ) -> Result[DeltaApplyReport, @codec.CodecError] {
+  let verified : Array[(@codec.DeltaSnapshot, UInt32?)] = []
+  let mut base = self.base_snapshot_crc
+  for bytes in frames {
+    let delta = match @codec.decode_delta_snapshot(bytes) {
+      Ok(d) => d
+      Err(e) => return Err(e)
+    }
+    if check_delta_base(base, delta) is Err(e) {
+      return Err(e)
+    }
+    base = @codec.frame_checksum(bytes)
+    verified.push((delta, base))
+  }
   let mut added = 0
   let mut deleted = 0
   let mut missing_deleted = 0
-  for bytes in frames {
-    match self.apply_delta_snapshot_bytes(bytes) {
-      Ok(report) => {
-        added += report.added
-        deleted += report.deleted
-        missing_deleted += report.missing_deleted
-      }
-      Err(e) => return Err(e)
-    }
+  for entry in verified {
+    let report = self.apply_verified_delta(entry.0, entry.1)
+    added += report.added
+    deleted += report.deleted
+    missing_deleted += report.missing_deleted
   }
   Ok({ added, deleted, missing_deleted, })
 }
