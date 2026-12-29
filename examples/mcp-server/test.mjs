@@ -89,6 +89,25 @@ function parseToolText(response) {
   return JSON.parse(response.result.content[0].text);
 }
 
+async function syncDirectory(dir, tags = ["mcp-test"]) {
+  return parseToolText(
+    await request("tools/call", {
+      name: "index_directory",
+      arguments: { path: dir, tags, reset: false },
+    }),
+  );
+}
+
+async function searchIds(query) {
+  const result = parseToolText(
+    await request("tools/call", {
+      name: "search_hybrid_dsl",
+      arguments: { query },
+    }),
+  );
+  return result.hits.map((hit) => hit.doc_id).sort();
+}
+
 try {
   const init = await request("initialize", {
     protocolVersion: "2024-11-05",
@@ -115,6 +134,8 @@ try {
     }),
   );
   assert.equal(idx.indexed_files, 2);
+  assert.equal(idx.added_files, 2);
+  assert.equal(idx.id_prefix, "");
   assert.ok(idx.chunks >= 2);
   assert.equal(idx.stats.doc_count, idx.chunks);
 
@@ -140,6 +161,98 @@ try {
   );
   assert.ok(rag.citations.length >= 1);
   assert.ok(rag.prompt_text.includes("[1]"));
+
+  const repeated = await syncDirectory(tmpDir);
+  assert.equal(repeated.unchanged_files, 2);
+  assert.equal(repeated.indexed_files, 0);
+  assert.equal(repeated.chunks, 0);
+  assert.deepEqual(repeated.stats, idx.stats);
+
+  const article = path.join(tmpDir, "snapshots.md");
+  const fixedTime = new Date("2020-01-01T00:00:00Z");
+  fs.writeFileSync(article, "# Alpha\nFreshwater\n\n## Beta\nObsolete\n");
+  fs.utimesSync(article, fixedTime, fixedTime);
+  const edited = await syncDirectory(tmpDir);
+  assert.equal(edited.updated_files, 1);
+  assert.equal(edited.unchanged_files, 1);
+  assert.equal(edited.chunks, 2);
+  assert.deepEqual(await searchIds("obsolete"), ["snapshots.md#1"]);
+  assert.deepEqual(await searchIds("CRC32"), []);
+
+  // A different file with identical size and modification time must be reindexed.
+  fs.writeFileSync(article, "# Alpha\nFreshwater\n\n## Beta\nSeawater\n");
+  fs.utimesSync(article, fixedTime, fixedTime);
+  assert.equal((await syncDirectory(tmpDir)).updated_files, 1);
+  assert.deepEqual(await searchIds("obsolete"), []);
+  assert.deepEqual(await searchIds("seawater"), ["snapshots.md#1"]);
+
+  fs.writeFileSync(article, "# Alpha\nFreshwater\n");
+  const shortened = await syncDirectory(tmpDir);
+  assert.equal(shortened.chunks, 1);
+  assert.equal(shortened.stats.doc_count, idx.stats.doc_count);
+  assert.equal(shortened.stats.vector_count, idx.stats.vector_count);
+  assert.deepEqual(await searchIds("seawater"), []);
+
+  const retagged = await syncDirectory(tmpDir, ["revised"]);
+  assert.equal(retagged.updated_files, 2);
+  assert.deepEqual(await searchIds("tag:revised AND freshwater"), [
+    "snapshots.md#0",
+  ]);
+
+  // A hidden subdirectory can be indexed separately without being walked
+  // as part of the first root. Both contain a snapshots.md.
+  const other = path.join(tmpDir, ".other");
+  fs.mkdirSync(other);
+  fs.writeFileSync(path.join(other, "snapshots.md"), "# Ocean\nSaltwater\n");
+  const second = await syncDirectory(other);
+  assert.equal(second.added_files, 1);
+  assert.ok(second.id_prefix);
+  const otherId = second.id_prefix + "snapshots.md#0";
+  assert.deepEqual(await searchIds("freshwater"), ["snapshots.md#0"]);
+  assert.deepEqual(await searchIds("saltwater"), [otherId]);
+
+  fs.unlinkSync(article);
+  fs.truncateSync(path.join(tmpDir, "hybrid.md"));
+  const pruned = await syncDirectory(tmpDir, ["revised"]);
+  assert.equal(pruned.removed_files, 2);
+  assert.equal(pruned.stats.doc_count, 1);
+  assert.equal(pruned.stats.vector_count, 1);
+  assert.deepEqual(await searchIds("freshwater"), []);
+  assert.deepEqual(await searchIds("saltwater"), [otherId]);
+  assert.equal((await syncDirectory(other)).unchanged_files, 1);
+
+  // Whitespace-only files count towards the traversal limit without adding
+  // hundreds of chunks to the in-memory engine.
+  fs.unlinkSync(path.join(other, "snapshots.md"));
+  for (let i = 0; i <= 500; i++) {
+    fs.writeFileSync(path.join(other, `${i}.txt`), " ");
+  }
+  const partial = await syncDirectory(other);
+  assert.equal(partial.truncated_at_limit, true);
+  assert.equal(partial.scan_complete, false);
+  assert.equal(partial.removed_files, 0);
+  assert.deepEqual(await searchIds("saltwater"), [otherId]);
+  fs.unlinkSync(path.join(other, "99.txt"));
+  const complete = await syncDirectory(other);
+  assert.equal(complete.truncated_at_limit, false);
+  assert.equal(complete.scan_complete, true);
+  assert.deepEqual(await searchIds("saltwater"), []);
+
+  fs.writeFileSync(article, "# Return\nFreshwater\n");
+  assert.equal((await syncDirectory(tmpDir)).added_files, 1);
+  fs.writeFileSync(path.join(other, "0.txt"), "Saltwater");
+  assert.equal((await syncDirectory(other)).updated_files, 1);
+  assert.equal((await searchIds("saltwater")).length, 1);
+  const reset = parseToolText(
+    await request("tools/call", {
+      name: "index_directory",
+      arguments: { path: tmpDir },
+    }),
+  );
+  assert.equal(reset.added_files, 1);
+  assert.equal(reset.id_prefix, "");
+  assert.deepEqual(await searchIds("freshwater"), ["snapshots.md#0"]);
+  assert.deepEqual(await searchIds("saltwater"), []);
 
   const bad = await request("tools/call", {
     name: "search_hybrid_dsl",

@@ -10,6 +10,7 @@
  * Uses the prebuilt MoonSearch ES module bundle through the npm package entry.
  */
 
+import { createHash } from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 import readline from "node:readline";
@@ -44,6 +45,8 @@ const SKIP_DIRS = new Set([
 
 const MAX_FILE_BYTES = 1024 * 1024;
 const MAX_FILES = 500;
+// Each canonical root owns its document IDs and the fingerprints of its files.
+const roots = new Map();
 
 const TOOLS = [
   {
@@ -65,7 +68,7 @@ const TOOLS = [
         reset: {
           type: "boolean",
           description:
-            "Reset the in-memory engine before indexing (default true).",
+            "Reset all roots before indexing (default true). Set false to sync this directory, including deletions after a complete scan, and keep other roots.",
         },
       },
       required: ["path"],
@@ -122,18 +125,19 @@ function jsonSafeParse(text, fallback = null) {
 }
 
 function walkFiles(rootDir) {
-  const out = [];
+  const scan = { files: [], truncated: false, errors: 0 };
   const visit = (dir) => {
-    if (out.length >= MAX_FILES) return;
     let entries;
     try {
       entries = fs.readdirSync(dir, { withFileTypes: true });
-    } catch {
+    } catch (err) {
+      if (dir === rootDir) throw err;
+      scan.errors++;
       return;
     }
     entries.sort((a, b) => a.name.localeCompare(b.name));
     for (const entry of entries) {
-      if (out.length >= MAX_FILES) break;
+      if (scan.truncated) break;
       if (entry.name.startsWith(".") && entry.isDirectory()) continue;
       if (SKIP_DIRS.has(entry.name) && entry.isDirectory()) continue;
       const full = path.join(dir, entry.name);
@@ -146,64 +150,105 @@ function walkFiles(rootDir) {
           const stat = fs.statSync(full);
           if (stat.size === 0 || stat.size > MAX_FILE_BYTES) continue;
         } catch {
+          scan.errors++;
           continue;
         }
-        out.push(full);
+        // A scan with exactly MAX_FILES eligible files is still complete.
+        if (scan.files.length === MAX_FILES) {
+          scan.truncated = true;
+          break;
+        }
+        scan.files.push(full);
       }
     }
   };
   visit(rootDir);
-  return out;
+  return scan;
 }
 
 function handleIndexDirectory(args) {
   const dirPath = String(args.path || "").trim();
   if (!dirPath) throw new Error("path is required");
-  const resolved = path.resolve(dirPath);
-  let stat;
+  let resolved;
   try {
-    stat = fs.statSync(resolved);
+    resolved = fs.realpathSync(dirPath);
   } catch (err) {
     throw new Error(`cannot access path: ${err.message}`);
   }
-  if (!stat.isDirectory()) {
+  if (!fs.statSync(resolved).isDirectory()) {
     throw new Error(`not a directory: ${resolved}`);
   }
   const reset = args.reset !== false;
   const tags = Array.isArray(args.tags)
     ? args.tags.map(String).filter(Boolean)
     : [];
+  const scan = walkFiles(resolved);
   if (reset) {
     ms.ms_reset();
+    roots.clear();
   }
-  const files = walkFiles(resolved);
+  if (!roots.has(resolved)) {
+    // Hidden directories are excluded by walkFiles, so no relative ID from
+    // the first root can overlap this namespace.
+    const prefix = roots.size === 0 ? "" : `.moonsearch/${roots.size + 1}/`;
+    roots.set(resolved, { prefix, files: new Map() });
+  }
+  const { prefix, files } = roots.get(resolved);
+  const missing = new Set(files.keys());
   const tagCsv = tags.join(",");
   let chunks = 0;
-  let indexedFiles = 0;
-  for (const file of files) {
+  let added = 0;
+  let updated = 0;
+  let unchanged = 0;
+  let removed = 0;
+  for (const file of scan.files) {
     let content;
     try {
-      content = fs.readFileSync(file, "utf8");
+      content = fs.readFileSync(file);
     } catch {
+      scan.errors++;
       continue;
     }
     const rel = path.relative(resolved, file).split(path.sep).join("/");
-    const result = jsonSafeParse(
-      ms.ms_add_markdown(rel, content, tagCsv),
-      null,
+    missing.delete(rel);
+    const previous = files.get(rel);
+    const digest = createHash("sha256").update(content).digest("hex");
+    if (previous?.digest === digest && previous.tagCsv === tagCsv) {
+      unchanged++;
+      continue;
+    }
+    chunks += ms.ms_index_markdown(
+      prefix + rel,
+      content.toString("utf8"),
+      tagCsv,
     );
-    if (result && typeof result.chunks === "number") {
-      chunks += result.chunks;
-      indexedFiles += 1;
+    files.set(rel, { digest, tagCsv });
+    if (previous) updated++;
+    else added++;
+  }
+  // Absence is evidence of deletion only after a complete traversal.
+  const complete = !scan.truncated && scan.errors === 0;
+  if (complete) {
+    for (const rel of missing) {
+      ms.ms_remove_markdown(prefix + rel);
+      files.delete(rel);
+      removed++;
     }
   }
   const stats = jsonSafeParse(ms.ms_stats_json(), {});
   return JSON.stringify(
     {
       root: resolved,
-      indexed_files: indexedFiles,
+      id_prefix: prefix,
+      indexed_files: added + updated,
+      added_files: added,
+      updated_files: updated,
+      unchanged_files: unchanged,
+      removed_files: removed,
       chunks,
-      truncated_at_limit: files.length >= MAX_FILES,
+      scan_complete: complete,
+      truncated_at_limit: scan.truncated,
+      read_errors: scan.errors,
       stats,
     },
     null,
