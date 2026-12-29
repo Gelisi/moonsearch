@@ -1,4 +1,4 @@
-// Generated using `moon info`, DON'T EDIT IT
+// Generated file, DON'T EDIT IT
 package "Gelisi/moonsearch/web"
 
 // Values
@@ -26,11 +26,15 @@ pub fn ms_import_corpus_json(String) -> String
 
 pub fn ms_import_snapshot_b64(String) -> String
 
+pub fn ms_index_markdown(String, String, String) -> Int32
+
 pub fn ms_init_api_docs() -> String
 
 pub fn ms_init_demo() -> String
 
 pub fn ms_remove_document(String) -> String
+
+pub fn ms_remove_markdown(String) -> String
 
 pub fn ms_reset() -> String
 

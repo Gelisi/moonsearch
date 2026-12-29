@@ -82,6 +82,8 @@ pub struct InvertedIndex {
   mut live_docs : Int32
   mut total_title_len : Int32
   mut total_body_len : Int32
+  // Derived from live documents, including imports, shard merges and snapshot restores.
+  priv markdown_chunks : Map[String, Map[Int32, String]]
   priv mut state_version : Int32
   priv mut block_cache_version : Int32
   priv block_cache : Map[String, Array[Double]]
@@ -104,6 +106,7 @@ pub fn InvertedIndex::new(
     live_docs: 0,
     total_title_len: 0,
     total_body_len: 0,
+    markdown_chunks: Map([]),
     state_version: 0,
     block_cache_version: -1,
     block_cache: Map([]),
@@ -135,12 +138,52 @@ pub fn InvertedIndex::get_document(
 }
 
 ///|
+/// Only canonical IDs with matching metadata belong to a Markdown source.
+/// A structured document named "guide#7" alone is not a chunk.
+fn Document::markdown_key(self : Document) -> (String, Int32)? {
+  guard self.metadata.get("parent_doc") is Some(parent) else { return None }
+  guard self.metadata.get("chunk_index") is Some(raw) else { return None }
+  let index : Int32 = @string.from_str(raw) catch { _ => return None }
+  if index < 0 || raw != index.to_string() || self.id != "\{parent}#\{raw}" {
+    return None
+  }
+  Some((parent, index))
+}
+
+///|
+/// Snapshot the live chunk IDs for one Markdown parent, optionally starting
+/// at a given chunk index. The result can be traversed while deleting chunks.
+pub fn InvertedIndex::markdown_chunk_ids(
+  self : InvertedIndex,
+  parent : String,
+  start~ : Int32 = 0,
+) -> Array[String] {
+  let ids : Array[String] = []
+  if self.markdown_chunks.get(parent) is Some(chunks) {
+    for index, id in chunks {
+      if index >= start {
+        ids.push(id)
+      }
+    }
+  }
+  ids
+}
+
+///|
 /// Soft-delete a document by ID. Returns `true` if a live document was removed.
 pub fn InvertedIndex::remove(self : InvertedIndex, doc_id : String) -> Bool {
   match self.id_to_slot.get(doc_id) {
     Some(slot) =>
       match self.docs[slot] {
-        Some(_) => {
+        Some(doc) => {
+          if doc.markdown_key() is Some((parent, index)) {
+            if self.markdown_chunks.get(parent) is Some(chunks) {
+              chunks.remove(index)
+              if chunks.is_empty() {
+                self.markdown_chunks.remove(parent)
+              }
+            }
+          }
           self.docs[slot] = None
           self.id_to_slot.remove(doc_id)
           self.live_docs -= 1
@@ -164,6 +207,12 @@ pub fn InvertedIndex::upsert(self : InvertedIndex, doc : Document) -> Unit {
   let slot = self.docs.length()
   self.docs.push(Some(doc))
   self.id_to_slot.set(doc.id, slot)
+  if doc.markdown_key() is Some((parent, index)) {
+    match self.markdown_chunks.get(parent) {
+      Some(chunks) => chunks.set(index, doc.id)
+      None => self.markdown_chunks.set(parent, Map([(index, doc.id)]))
+    }
+  }
 
   let title_tokens = self.tokenizer.tokenize(doc.title)
   let body_tokens = self.tokenizer.tokenize(doc.body)
@@ -265,6 +314,7 @@ pub fn InvertedIndex::compact(self : InvertedIndex) -> Unit {
   }
   self.docs.clear()
   self.id_to_slot.clear()
+  self.markdown_chunks.clear()
   self.title_lengths.clear()
   self.body_lengths.clear()
   self.postings.clear()

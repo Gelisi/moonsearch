@@ -654,12 +654,16 @@
       </details>
 
       <details>
-        <summary>+ Index Custom Markdown (Heading-Aware RAG Chunker)</summary>
+        <summary>Index or update Markdown</summary>
+        <p style="margin:8px 0 4px;font-size:0.8rem;color:var(--muted);">
+          Reuse a document ID to replace it. Unchanged sections stay indexed and deleted sections disappear from search.
+          Remove clears all chunks for this ID from the current in-memory index.
+        </p>
         <div class="form-grid">
-          <input id="md-id" class="field" value="custom-notes" placeholder="Document ID" />
-          <input id="md-tags" class="field" value="custom,rag,moonbit" placeholder="Comma-separated tags" />
+          <input id="md-id" class="field" value="custom-notes" placeholder="Document ID" aria-label="Markdown document ID" />
+          <input id="md-tags" class="field" value="custom,rag,moonbit" placeholder="Comma-separated tags" aria-label="Markdown tags" />
         </div>
-        <textarea id="md-text" rows="5"># Custom Knowledge Base
+        <textarea id="md-text" aria-label="Markdown content" rows="5"># Custom Knowledge Base
 
 ## Edge Deployment
 MoonSearch compiles directly to compact WebAssembly and JavaScript without any external database server.
@@ -667,8 +671,9 @@ MoonSearch compiles directly to compact WebAssembly and JavaScript without any e
 ## 中文知识库分块
 支持自动识别多级标题并按句子边界进行滑动重叠切分。</textarea>
         <div class="action-row">
-          <button id="btn-add-md" class="btn">Chunk &amp; Index Markdown</button>
-          <span id="md-status" class="status-note"></span>
+          <button id="btn-add-md" class="btn">Index or update</button>
+          <button id="btn-remove-md" class="btn secondary">Remove by ID</button>
+          <span id="md-status" role="status" class="status-note"></span>
         </div>
       </details>
 
@@ -1191,17 +1196,35 @@ VP-Tree HNSW IVF SQ8 || VP-Tree HNSW IVF SQ8 | 浏览器 离线 向量 检索 �
       }
     };
 
-    document.getElementById("btn-add-md").onclick = () => {
-      const id = document.getElementById("md-id").value.trim() || "note";
-      const tags = document.getElementById("md-tags").value;
+    function updateMarkdown(remove) {
+      const id = document.getElementById("md-id").value.trim();
+      const status = document.getElementById("md-status");
       const md = document.getElementById("md-text").value;
-      const res = JSON.parse(ms.ms_add_markdown(id, md, tags));
-      document.getElementById("md-status").textContent = `Indexed ${res.chunks} Markdown chunks!`;
-      renderTelemetry(res.stats);
+      if (!id || (!remove && !md.trim())) {
+        status.textContent = !id ? "Enter a document ID." : "Enter Markdown or choose Remove by ID.";
+        return;
+      }
+      let stats;
+      if (remove) {
+        const { removed } = JSON.parse(ms.ms_remove_markdown(id));
+        status.textContent = removed ? `Removed ${removed} chunk(s) from ${id}.` : `No chunks found for ${id}.`;
+        if (!removed) return;
+        stats = JSON.parse(ms.ms_stats_json());
+      } else {
+        const tags = document.getElementById("md-tags").value;
+        const result = JSON.parse(ms.ms_add_markdown(id, md, tags));
+        stats = result.stats;
+        status.textContent = `${id} now has ${result.chunks} indexed chunk(s).`;
+      }
+      document.getElementById("rag-box").value = "";
+      document.getElementById("rag-status").textContent = "";
+      renderTelemetry(stats);
       renderFacets();
       runSearch();
       refreshLabIfActive();
-    };
+    }
+    document.getElementById("btn-add-md").onclick = () => updateMarkdown(false);
+    document.getElementById("btn-remove-md").onclick = () => updateMarkdown(true);
 
     const snapBox = document.getElementById("snap-box");
     const snapStatus = document.getElementById("snap-status");

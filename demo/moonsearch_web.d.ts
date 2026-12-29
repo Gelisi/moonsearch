@@ -102,9 +102,15 @@ export function ms_search_json(query: MoonBit.String,
 
 export function ms_remove_document(id: MoonBit.String): MoonBit.String;
 
+export function ms_remove_markdown(doc_id: MoonBit.String): MoonBit.String;
+
 export function ms_add_markdown(doc_id: MoonBit.String,
                                 markdown: MoonBit.String,
                                 tags_csv: MoonBit.String): MoonBit.String;
+
+export function ms_index_markdown(doc_id: MoonBit.String,
+                                  markdown: MoonBit.String,
+                                  tags_csv: MoonBit.String): MoonBit.Int;
 
 export function ms_add_document(id: MoonBit.String,
                                 title: MoonBit.String,

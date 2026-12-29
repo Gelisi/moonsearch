@@ -161,8 +161,9 @@ pub fn SearchEngine::merge(
 }
 
 ///|
-/// Automatically split a Markdown document into heading-aware RAG chunks and index every chunk
-/// into both the inverted index and the embedded vector index.
+/// Replace a Markdown source in both indexes. Reuse unchanged chunks and
+/// remove obsolete ones, including all chunks when the source becomes empty.
+/// Generated document IDs of the form "doc_id#N" are reserved for this source.
 pub fn SearchEngine::add_markdown(
   self : SearchEngine,
   doc_id : String,
@@ -174,6 +175,9 @@ pub fn SearchEngine::add_markdown(
     markdown,
     config=self.chunker_config,
   )
+  for id in self.index.markdown_chunk_ids(doc_id, start=chunks.length()) {
+    ignore(self.remove(id))
+  }
   for c in chunks {
     let cid = "\{doc_id}#\{c.chunk_index}"
     let title = if c.headings.is_empty() {
@@ -184,13 +188,28 @@ pub fn SearchEngine::add_markdown(
     let meta : Map[String, String] = Map([])
     meta.set("parent_doc", doc_id)
     meta.set("chunk_index", c.chunk_index.to_string())
-    self.index.upsert(
-      @inverted.Document::new(cid, title, c.text, tags~, metadata=meta),
-    )
-    let vec = self.embedder.embed_document(title, c.text, tags~)
-    self.vector_index.upsert(cid, vec)
+    let doc = @inverted.Document::new(cid, title, c.text, tags~, metadata=meta)
+    if self.get_document(cid) == Some(doc) &&
+      self.vector_index.get_vector(cid) is Some(_) {
+      continue
+    }
+    self.add_document(cid, title, c.text, tags~, metadata=meta)
   }
   chunks
+}
+
+///|
+/// Remove every live chunk of a Markdown source from both indexes.
+/// Return the number removed. Missing parents are a no-op.
+pub fn SearchEngine::remove_markdown(
+  self : SearchEngine,
+  doc_id : String,
+) -> Int32 {
+  let ids = self.index.markdown_chunk_ids(doc_id)
+  for id in ids {
+    ignore(self.remove(id))
+  }
+  ids.length()
 }
 
 ///|

@@ -1,4 +1,4 @@
-// Generated using `moon info`, DON'T EDIT IT
+// Generated file, DON'T EDIT IT
 package "Gelisi/moonsearch/inverted"
 
 import {
@@ -56,6 +56,7 @@ pub fn InvertedIndex::fuzzy_slot_scores(Self, String, field? : String?, max_edit
 pub fn InvertedIndex::get_document(Self, String) -> Document?
 pub fn InvertedIndex::hits_from_slot_scores(Self, Map[Int32, (Double, Array[String])], limit? : Int32) -> Array[SearchHit]
 pub fn InvertedIndex::live_documents(Self) -> Array[Document]
+pub fn InvertedIndex::markdown_chunk_ids(Self, String, start? : Int32) -> Array[String]
 pub fn InvertedIndex::merge(Self, Self, overwrite? : Bool) -> Int32
 pub fn InvertedIndex::new(tokenizer? : @tokenizer.Tokenizer, bm25? : Bm25Config) -> Self
 pub fn InvertedIndex::phrase_slot_scores(Self, String, field? : String?, slop? : Int32) -> Map[Int32, (Double, Array[String])]

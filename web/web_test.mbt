@@ -380,3 +380,19 @@ test "web bridge supports external Transformers.js vectors, HNSW/PQ8 search, and
   assert_true(empty_pq.contains("\"hits\":[]"))
   assert_true(empty_pq.contains("\"compression_ratio\":1.0"))
 }
+
+///|
+test "Markdown JS bindings share parent IDs, support replacement and preserve stats" {
+  ignore(@web.ms_reset())
+  assert_eq(@web.ms_index_markdown("guide", "# A\nAlpha\n# B\nObsolete", ""), 2)
+  let res = @web.ms_add_markdown("guide", "# A\nAlpha", "new")
+  assert_true(res.contains("\"chunks\":1"))
+  assert_true(res.contains("\"doc_count\":1"))
+  assert_true(res.contains("\"vector_count\":1"))
+  let hits = @web.ms_search_json("obsolete", "hybrid_dsl", 4, "", "", 100)
+  assert_true(hits.contains("\"hits\":[]"))
+  assert_eq(@web.ms_remove_markdown("guide"), "{\"removed\":1}")
+  assert_eq(@web.ms_remove_markdown("guide"), "{\"removed\":0}")
+  assert_true(@web.ms_stats_json().contains("\"doc_count\":0"))
+  assert_true(@web.ms_stats_json().contains("\"vector_count\":0"))
+}

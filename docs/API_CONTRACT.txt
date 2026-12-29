@@ -25,6 +25,7 @@ pub fn SearchEngine::new(tokenizer_config? : @tokenizer.TokenizerConfig, bm25_co
 pub fn SearchEngine::register_synonym_group(Self, Array[String]) -> Unit
 pub fn SearchEngine::register_synonym_rule(Self, String, Array[String]) -> Unit
 pub fn SearchEngine::remove(Self, String) -> Bool
+pub fn SearchEngine::remove_markdown(Self, String) -> Int32
 pub fn SearchEngine::rerank_with_decay(Self, Array[@hybrid.HybridHit], String, @hybrid.DecayConfig) -> Array[@hybrid.HybridHit]
 pub fn SearchEngine::retrieve_rag_context(Self, String, limit? : Int32, strategy? : @hybrid.FusionStrategy, filter? : @hybrid.Filter?, decay? : (String, @hybrid.DecayConfig)?, mmr_lambda? : Double?, synonyms? : @tokenizer.SynonymMap?, synonym_weight? : Double, query_vector? : Array[Double]?, context_config? : @hybrid.RagContextConfig, model? : @inverted.ScoringModel) -> @hybrid.RagContext
 pub fn SearchEngine::retrieve_rag_context_dsl(Self, String, limit? : Int32, strategy? : @hybrid.FusionStrategy, filter? : @hybrid.Filter?, decay? : (String, @hybrid.DecayConfig)?, mmr_lambda? : Double?, query_vector? : Array[Double]?, options? : @query.ParseOptions, model? : @inverted.ScoringModel, strict_dsl? : Bool, context_config? : @hybrid.RagContextConfig) -> Result[@hybrid.RagContext, @query.ParseError]
@@ -119,6 +120,7 @@ pub fn InvertedIndex::fuzzy_slot_scores(Self, String, field? : String?, max_edit
 pub fn InvertedIndex::get_document(Self, String) -> Document?
 pub fn InvertedIndex::hits_from_slot_scores(Self, Map[Int32, (Double, Array[String])], limit? : Int32) -> Array[SearchHit]
 pub fn InvertedIndex::live_documents(Self) -> Array[Document]
+pub fn InvertedIndex::markdown_chunk_ids(Self, String, start? : Int32) -> Array[String]
 pub fn InvertedIndex::merge(Self, Self, overwrite? : Bool) -> Int32
 pub fn InvertedIndex::new(tokenizer? : @tokenizer.Tokenizer, bm25? : Bm25Config) -> Self
 pub fn InvertedIndex::phrase_slot_scores(Self, String, field? : String?, slop? : Int32) -> Map[Int32, (Double, Array[String])]
@@ -378,9 +380,11 @@ pub fn ms_export_snapshot_sq8_b64() -> String
 pub fn ms_facets_json(String, String) -> String
 pub fn ms_import_corpus_json(String) -> String
 pub fn ms_import_snapshot_b64(String) -> String
+pub fn ms_index_markdown(String, String, String) -> Int32
 pub fn ms_init_api_docs() -> String
 pub fn ms_init_demo() -> String
 pub fn ms_remove_document(String) -> String
+pub fn ms_remove_markdown(String) -> String
 pub fn ms_reset() -> String
 pub fn ms_retrieve_rag_context_json(String, Int32, String, String, Int32, Bool, Int32) -> String
 pub fn ms_retrieve_rag_multi_query_json(String, Int32, String, String, Int32, Bool, Int32) -> String

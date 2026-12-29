@@ -357,20 +357,35 @@ pub fn ms_add_document(
 }
 
 ///|
-/// Split a Markdown document into heading-aware RAG chunks, index all chunks,
-/// and return `{"chunks": N, "stats": {...}}`.
+/// Index or replace one Markdown source without serializing the entire corpus.
+/// For directory imports, call ms_stats_json once after all updates.
+#export_name("ms_index_markdown")
+pub fn ms_index_markdown(
+  doc_id : String,
+  markdown : String,
+  tags_csv : String,
+) -> Int32 {
+  state.engine.add_markdown(doc_id, markdown, tags=split_csv(tags_csv)).length()
+}
+
+///|
+/// Replace a Markdown source and return the new chunk count and full stats.
 #export_name("ms_add_markdown")
 pub fn ms_add_markdown(
   doc_id : String,
   markdown : String,
   tags_csv : String,
 ) -> String {
-  let chunks = state.engine.add_markdown(
-    doc_id,
-    markdown,
-    tags=split_csv(tags_csv),
-  )
-  "{\"chunks\":\{chunks.length()},\"stats\":\{ms_stats_json()}}"
+  let count = ms_index_markdown(doc_id, markdown, tags_csv)
+  "{\"chunks\":\{count},\"stats\":\{ms_stats_json()}}"
+}
+
+///|
+/// Remove all chunks of one Markdown source and return the number removed.
+#export_name("ms_remove_markdown")
+pub fn ms_remove_markdown(doc_id : String) -> String {
+  let count = state.engine.remove_markdown(doc_id)
+  "{\"removed\":\{count}}"
 }
 
 ///|
