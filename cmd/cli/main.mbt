@@ -1,14 +1,22 @@
 ///|
 fn usage() -> Unit {
   let text =
-    #|MoonSearch CLI (v1.0.0)
+    #|MoonSearch CLI (v1.1.0)
     #|
     #|Usage:
     #|  moon run cmd/cli --target wasm -- index <dir> <snapshot.b64> [--sq8] [--tags=a,b]
+    #|  moon run cmd/cli --target wasm -- patch <base.b64> <parent_id> <file> <delta.b64> [--tags=a,b] [--from=prior.b64 ...]
+    #|  moon run cmd/cli --target wasm -- apply <base.b64> <out.b64> <delta.b64> [more.b64 ...]
     #|  moon run cmd/cli --target wasm -- search <snapshot.b64> <query> [limit]
     #|  moon run cmd/cli --target wasm -- rag <snapshot.b64> <query> [max_chars]
     #|  moon run cmd/cli --target wasm -- multi-rag <snapshot.b64> <max_chars> <query1> [query2 ...]
     #|  moon run cmd/cli --target wasm -- info <snapshot.b64>
+    #|
+    #|Search uses strict hybrid DSL. Both lexical and vector hits must match.
+    #|For patch, use the relative file path as parent_id (e.g. docs/guide.md).
+    #|An empty file deletes the source. Existing tags are kept unless --tags= is supplied.
+    #|Repeat --from in order to append to a delta chain. Apply writes a new full snapshot.
+    #|Both patch and apply require a new output path.
   println(text)
 }
 
@@ -48,6 +56,116 @@ async fn index_dir(
 }
 
 ///|
+async fn read_input(path : String, kind : String) -> String {
+  @fs.read_text(path) catch {
+    err => {
+      println("error: failed to read \{kind} '\{path}': \{err}")
+      @env.exit(1)
+    }
+  }
+}
+
+///|
+async fn load_snapshot(path : String) -> @moonsearch.SearchEngine {
+  let b64 = read_input(path, "snapshot")
+  match @moonsearch.SearchEngine::from_snapshot_base64(b64) {
+    Ok(engine) => engine
+    Err(_) => {
+      println("error: invalid or corrupted MSCH snapshot '\{path}'")
+      @env.exit(1)
+    }
+  }
+}
+
+///|
+/// Never truncate a source file, base snapshot or earlier delta, even via
+/// a symlink or a second name for the same file.
+async fn write_new(path : String, b64 : String) -> Unit {
+  @fs.write_text(path, b64, create_mode=CreateNew) catch {
+    err => {
+      println("error: cannot create '\{path}', use a new output path: \{err}")
+      @env.exit(1)
+    }
+  }
+}
+
+///|
+async fn replay(engine : @moonsearch.SearchEngine, path : String) -> Unit {
+  match engine.apply_delta_snapshot_base64(read_input(path, "delta")) {
+    Ok(_) => ()
+    Err(ChecksumMismatch(..)) => {
+      println(
+        "error: delta checksum mismatch '\{path}', check the base snapshot and frame order",
+      )
+      @env.exit(1)
+    }
+    Err(_) => {
+      println("error: invalid or corrupted MSCH delta '\{path}'")
+      @env.exit(1)
+    }
+  }
+}
+
+///|
+async fn patch_markdown(args : Array[String]) -> Unit {
+  if args.length() < 5 || args[2].trim().is_empty() {
+    usage()
+    @env.exit(1)
+  }
+  let engine = load_snapshot(args[1])
+  let parent = args[2]
+  let mut replace_tags = false
+  for i = 5; i < args.length(); i = i + 1 {
+    let opt = args[i]
+    if opt.has_prefix("--from=") && opt.length() > 7 {
+      replay(engine, opt[7:].to_owned())
+    } else if opt.has_prefix("--tags=") {
+      replace_tags = true
+    } else {
+      println("error: invalid patch option '\{opt}'")
+      @env.exit(1)
+    }
+  }
+  let (_, tags) = @cli_lib.parse_index_options(args[:], 5)
+  if !replace_tags {
+    for id in engine.index.markdown_chunk_ids(parent) {
+      if engine.get_document(id) is Some(doc) {
+        tags.append(doc.tags)
+        break
+      }
+    }
+  }
+  let markdown = read_input(args[3], "Markdown file")
+  let (changes, delta) = engine.update_markdown_delta_base64(
+    parent,
+    markdown,
+    tags~,
+  )
+  write_new(args[4], delta)
+  println(
+    "added=\{changes.added} updated=\{changes.updated} unchanged=\{changes.unchanged} removed=\{changes.removed} delta_chars=\{delta.length()}",
+  )
+}
+
+///|
+async fn apply_deltas(args : Array[String]) -> Unit {
+  if args.length() < 4 {
+    usage()
+    @env.exit(1)
+  }
+  let engine = load_snapshot(args[1])
+  for i = 3; i < args.length(); i = i + 1 {
+    replay(engine, args[i])
+  }
+  // Publish the new snapshot only after the entire chain has been verified.
+  let b64 = engine.to_snapshot_base64()
+  write_new(args[2], b64)
+  println(
+    "frames=\{args.length() - 3} docs=\{engine.doc_count()} vectors=\{engine.vector_count()} snapshot_chars=\{b64.length()}",
+  )
+}
+
+///|
 async fn main {
   let raw_args = @env.args()
   let args : Array[String] = []
@@ -59,6 +177,14 @@ async fn main {
     return
   }
   let cmd = args[0]
+  if cmd == "patch" {
+    patch_markdown(args)
+    return
+  }
+  if cmd == "apply" {
+    apply_deltas(args)
+    return
+  }
   if cmd == "index" {
     if args.length() < 3 {
       usage()
@@ -87,20 +213,7 @@ async fn main {
       usage()
       return
     }
-    let snapshot_path = args[1]
-    let b64 = @fs.read_text(snapshot_path) catch {
-      err => {
-        println("error: failed to read snapshot: \{err}")
-        @env.exit(1)
-      }
-    }
-    let engine = match @moonsearch.SearchEngine::from_snapshot_base64(b64) {
-      Ok(e) => e
-      Err(_) => {
-        println("error: invalid or corrupted MSCH snapshot")
-        @env.exit(1)
-      }
-    }
+    let engine = load_snapshot(args[1])
     if cmd == "info" {
       println(
         "docs=\{engine.doc_count()} vectors=\{engine.vector_count()} vocab=\{engine.vocab_size()}",
@@ -118,7 +231,8 @@ async fn main {
       } else {
         10
       }
-      match engine.search_hybrid_dsl(query, limit~, highlight=true) {
+      match
+        engine.search_hybrid_dsl(query, limit~, highlight=true, strict_dsl=true) {
         Ok(hits) =>
           for h in hits {
             let title = match engine.get_document(h.doc_id) {
@@ -156,20 +270,7 @@ async fn main {
       usage()
       return
     }
-    let snapshot_path = args[1]
-    let b64 = @fs.read_text(snapshot_path) catch {
-      err => {
-        println("error: failed to read snapshot: \{err}")
-        @env.exit(1)
-      }
-    }
-    let engine = match @moonsearch.SearchEngine::from_snapshot_base64(b64) {
-      Ok(e) => e
-      Err(_) => {
-        println("error: invalid or corrupted MSCH snapshot")
-        @env.exit(1)
-      }
-    }
+    let engine = load_snapshot(args[1])
     let max_chars = @cli_lib.parse_int_or(args[2], 1600)
     let queries : Array[String] = []
     for i = 3; i < args.length(); i = i + 1 {

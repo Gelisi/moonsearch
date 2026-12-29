@@ -40,14 +40,59 @@ echo "$RAG_OUT" | grep -q 'citations='
 MULTI_OUT="$(moon run cmd/cli --target wasm -- multi-rag "$SNAP" 500 "delta snapshot" "delta 增量")"
 echo "$MULTI_OUT" | grep -q '\[1\]'
 
-set +e
-BAD_OUT="$(moon run cmd/cli --target wasm -- search "$TMP_DIR/does-not-exist.b64" "x" 2>&1)"
-BAD_CODE=$?
-set -e
-if [ "$BAD_CODE" -eq 0 ]; then
-  echo "expected CLI search on missing snapshot to fail non-zero" >&2
-  exit 1
-fi
-echo "$BAD_OUT" | grep -q 'error:'
+run_cli() {
+  moon run cmd/cli --target wasm -- "$@"
+}
+
+expect_cli_error() {
+  local output
+  if output="$(run_cli "$@" 2>&1)"; then
+    echo "expected CLI $1 to fail" >&2
+    exit 1
+  fi
+  grep -Fq 'error:' <<<"$output"
+}
+
+expect_cli_error search "$TMP_DIR/does-not-exist.b64" "x"
+
+# Append to an SQ8 snapshot, keeping the tags and the first chunk intact.
+PARENT="docs/a.md"
+SOURCE="$TMP_DIR/kb/$PARENT"
+FIRST="$TMP_DIR/first.b64"
+SECOND="$TMP_DIR/second.b64"
+THIRD="$TMP_DIR/third.b64"
+MERGED="$TMP_DIR/merged.b64"
+cp "$SNAP" "$TMP_DIR/original.b64"
+printf '\n## Obsolete\nQuasar observations.\n' >> "$SOURCE"
+PATCH_OUT="$(run_cli patch "$SNAP" "$PARENT" "$SOURCE" "$FIRST")"
+grep -Fq 'added=1 updated=0 unchanged=1 removed=0' <<<"$PATCH_OUT"
+run_cli apply "$SNAP" "$TMP_DIR/long.b64" "$FIRST" | grep -Fq 'frames=1 docs=3 vectors=3'
+run_cli search "$TMP_DIR/long.b64" "tag:ci AND quasar" | grep -Fq "$PARENT#1"
+
+# Build a true chain against the preceding frame checksum, then replay it.
+printf '# Current\nNebula observations.\n' > "$SOURCE"
+PATCH_OUT="$(run_cli patch "$SNAP" "$PARENT" "$SOURCE" "$SECOND" --from="$FIRST" --tags=latest)"
+grep -Fq 'added=0 updated=1 unchanged=0 removed=1' <<<"$PATCH_OUT"
+run_cli apply "$SNAP" "$MERGED" "$FIRST" "$SECOND" | grep -Fq 'frames=2 docs=2 vectors=2'
+run_cli search "$MERGED" "tag:latest AND nebula" | grep -Fq "$PARENT#0"
+test -z "$(run_cli search "$MERGED" quasar)"
+
+# An empty update removes the parent without touching unrelated files.
+: > "$SOURCE"
+run_cli patch "$SNAP" "$PARENT" "$SOURCE" "$THIRD" --from="$FIRST" --from="$SECOND" | grep -Fq 'removed=1'
+run_cli apply "$SNAP" "$TMP_DIR/deleted.b64" "$FIRST" "$SECOND" "$THIRD" | grep -Fq 'frames=3 docs=1 vectors=1'
+run_cli search "$TMP_DIR/deleted.b64" "BM25F" | grep -Fq 'docs/b.txt#0'
+
+# Mismatched, repeated and malformed frames never leave a partial result.
+BAD="$TMP_DIR/failed.b64"
+expect_cli_error apply "$SNAP" "$BAD" "$SECOND"
+expect_cli_error apply "$SNAP" "$BAD" "$FIRST" "$FIRST"
+expect_cli_error apply "$SNAP" "$BAD" "$FIRST" "$SOURCE"
+expect_cli_error patch "$SNAP" "$PARENT" "$TMP_DIR/missing.md" "$BAD"
+expect_cli_error patch "$SNAP" "$PARENT" "$SOURCE" "$BAD" --from="$SECOND"
+test ! -e "$BAD"
+expect_cli_error apply "$SNAP" "$SNAP" "$FIRST"
+expect_cli_error patch "$SNAP" "$PARENT" "$SOURCE" "$SNAP"
+cmp "$SNAP" "$TMP_DIR/original.b64"
 
 echo "CLI smoke tests passed"
