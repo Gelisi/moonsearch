@@ -1,8 +1,15 @@
 # Changelog
 
+## Unreleased
+
+- Markdown updates reuse unchanged sections and remove obsolete chunks from both indexes. Use `remove_markdown` to remove a whole source.
+- The JS bridge adds `ms_index_markdown` for batch writes and `ms_remove_markdown` for deletion. The playground supports updating and deleting sources.
+- MCP directory sync with `reset: false` detects edits, tag changes and deletions while keeping different roots separate. Incomplete scans preserve unseen files.
+- CI checks the compiler version, formatting and runnable English and Chinese README examples. The comparison benchmark now validates bundle byte counts.
+
 ## v1.0.0 — 2026-12-22
 
-First stable API release. All core retrieval, persistence, tooling, benchmark, and API-freeze work is complete locally; publication to mooncakes.io / npm / GitHub Releases requires the maintainer's registry credentials.
+First stable GitHub API release. The corresponding mooncakes.io package is `Gelisi/moonsearch@0.9.0`.
 
 ### Retrieval Kernel
 - **BM25 Block-Max WAND Top-K pruning** (`inverted/wand.mbt`): 64-posting block upper bounds, single-term block skipping, two-term WAND, multi-term Block-Max WAND, galloping seek, `search_with_stats`, `search_exhaustive` oracle, and automatic fallback for small/large limits.
