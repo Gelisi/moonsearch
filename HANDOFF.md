@@ -1,7 +1,7 @@
 # MoonSearch (`Gelisi/moonsearch`) 交接手册与后续开发计划（Handoff Manual）
 
-> 更新日期：2026-12-22（Asia/Shanghai）
-> 当前版本：**`v1.0.0`**（四阶段代码交付完成：WAND 剪枝、IVF-PQ8/MIPQ、MSCH v3 Delta、Transformers.js 示例、基准套件、CLI/MCP、API 契约审校；仅剩需要凭据的发布动作）
+> 以下为 2026-12-22 的 v1.0.0 历史交接记录。当前版本见 [v1.2.0 发布说明](docs/RELEASE_NOTES_v1.2.0.md) 和[验收清单](docs/ACCEPTANCE_CHECKLIST.md)。
+> 当时版本：**`v1.0.0`**（四阶段代码交付完成：WAND 剪枝、IVF-PQ8/MIPQ、MSCH v3 Delta、Transformers.js 示例、基准套件、CLI/MCP、API 契约审校；仅剩需要凭据的发布动作）
 > 仓库地址：https://github.com/Gelisi/moonsearch
 > 在线 Playground：https://gelisi.github.io/moonsearch/
 > 包发布页：https://mooncakes.io/docs/Gelisi/moonsearch

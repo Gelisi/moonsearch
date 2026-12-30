@@ -15,7 +15,7 @@ moon run benchmarks --target wasm
 moon run benchmarks --target js
 ```
 
-The benchmark logic lives in the library package [`benchmarks/lib/`](lib/) so its dataset integrity, percentile calculation, retrieval quality floors, BEIR parsers, and gzip size helper are covered by `moon test` (7 tests).
+The benchmark logic lives in the library package [`benchmarks/lib/`](lib/) so its dataset integrity, percentile calculation, retrieval quality floors, BEIR parsers, and gzip size helper are covered by `moon test` (8 tests).
 
 ## BEIR-format Dataset Runner
 
@@ -32,21 +32,23 @@ The fixture run indexes 4 docs / 3 judged queries and measures Hybrid RRF `NDCG@
 
 ## Measured Results (local WASM target)
 
+Recorded on 2026-12-30 with `moonc v1.0.0-rc3+59b6157b9`.
+
 ```text
 Dataset: 12 docs | 10 graded queries | K=10 | vector_dim=64 | deterministic dataset & hash embedder
-Index build: 39.99 ms | docs=12 vectors=12 vocab=804
+Index build: 11.67 ms | docs=12 vectors=12 vocab=804
 Snapshot sizes: MSCH v3 lossless=21410 B (20.91 KB, gzip=12352 B) | SQ8=17058 B (16.66 KB, gzip=9992 B)
 ```
 
 | Configuration | NDCG@10 | MRR@10 | MAP@10 | P@10 | R@10 | P50 (μs)* | P99 (μs)* |
 |---|---:|---:|---:|---:|---:|---:|---:|
-| BM25F | 0.9739 | 1.0000 | 0.9125 | 0.1600 | 0.9500 | 193.9 | 251.3 |
-| BM25+ | 0.9744 | 1.0000 | 0.9143 | 0.1600 | 0.9500 | 155.7 | 214.1 |
-| Hybrid RRF | **0.9842** | 1.0000 | **0.9283** | 0.1700 | **1.0000** | 436.7 | 504.8 |
-| Hybrid RRF + Synonyms | 0.9829 | 1.0000 | 0.9233 | 0.1700 | **1.0000** | 668.2 | 895.7 |
-| Hybrid RRF + Syn + MMR(0.6) | 0.9687 | 1.0000 | 0.8600 | 0.1700 | **1.0000** | 822.7 | 1703.2 |
+| BM25F | 0.9739 | 1.0000 | 0.9125 | 0.1600 | 0.9500 | 47.4 | 72.1 |
+| BM25+ | 0.9744 | 1.0000 | 0.9143 | 0.1600 | 0.9500 | 42.2 | 55.8 |
+| Hybrid RRF | 0.9842 | 1.0000 | 0.9283 | 0.1700 | 1.0000 | 121.6 | 132.7 |
+| Hybrid RRF + Synonyms | 0.9829 | 1.0000 | 0.9233 | 0.1700 | 1.0000 | 145.2 | 182.5 |
+| Hybrid RRF + Syn + MMR(0.6) | 0.9687 | 1.0000 | 0.8600 | 0.1700 | 1.0000 | 163.0 | 206.3 |
 
-\* Latency from a local WASM run in this session; re-run on your machine for up-to-date numbers. Quality metrics are deterministic.
+\* Latency depends on the machine and current load. Quality metrics are deterministic.
 
 ## Notes & Next Steps
 

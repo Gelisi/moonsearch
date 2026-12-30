@@ -109,7 +109,7 @@ console.log(multiHits.hits, multiRag.citations, evalReport.delta);
 
 ---
 
-### Updating a Markdown source (mooncakes.io 0.10.0)
+### Updating a Markdown source (since 0.10.0)
 
 Reserve `parent#N` IDs for generated chunks. Resubmitting a source replaces its current sections. Passing empty or heading-only Markdown clears the source. The engine tracks ownership through imports, merges, compaction and snapshot restores. Changed sections are re-embedded while unchanged ones retain their vectors.
 
@@ -234,7 +234,7 @@ let multi_ctx = engine.retrieve_rag_context_multi_query(
 )
 ```
 
-### 2D. Cite several sources on GitHub main
+### 2D. Cite several sources with 0.11.0
 
 [Compare both prompts in the playground](https://gelisi.github.io/moonsearch/#source-diversity). A single long source can fill every citation slot. To give other matching documents room, enable `diverse_sources` on any of the three RAG methods.
 
@@ -390,7 +390,7 @@ moon run cmd/cli --target wasm -- rag docs.b64 "增量 Delta 帧与 CRC32" 1200
 # 4. Multi-query RRF + MMR RAG context
 moon run cmd/cli --target wasm -- multi-rag docs.b64 1200 "delta snapshot CRC32" "增量 Delta 帧"
 
-# GitHub main also supports per-source rounds
+# Prefer one fitting passage per source each round
 moon run cmd/cli --target wasm -- rag --diverse docs.b64 "snapshot" 1200
 moon run cmd/cli --target wasm -- multi-rag --diverse docs.b64 1200 "snapshot" "快照"
 ```

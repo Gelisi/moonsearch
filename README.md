@@ -17,9 +17,9 @@ cd moonsearch
 moon run cmd/main --target wasm
 ```
 
-**[Compare citation sources](https://gelisi.github.io/moonsearch/#source-diversity) · GitHub main**. The example searches the API handbook for `tokenizer`. With a 900-character budget, the default prompt cites three sections from one source. **Prefer multiple sources** keeps three citations and covers three sources. Toggle it to compare the prompts. Run `node benchmarks/source-diversity.mjs` for a [controlled test](benchmarks/source-diversity.mjs). This option is newer than the Mooncakes package below.
+**[Compare citation sources](https://gelisi.github.io/moonsearch/#source-diversity) · [v1.2.0 / Mooncakes 0.11.0](docs/RELEASE_NOTES_v1.2.0.md)**. Search the API handbook for `tokenizer` with a 900-character budget. The default prompt cites three sections of one document. **Prefer multiple sources** keeps three citations and covers three documents. Run `node benchmarks/source-diversity.mjs` for a controlled test.
 
-**[v1.1.0 · Mooncakes 0.10.0](docs/RELEASE_NOTES_v1.1.0.md)** Edit one section of a document and send the changed chunks to a replica. In our [100-section test](benchmarks/markdown-delta.mjs), one edit and one deletion required 1,196 bytes with a shared checkpoint. A fresh full snapshot took 120,088 bytes. Try **Undo edit** and **Replay patch** in the [playground](https://gelisi.github.io/moonsearch/) under **Index or update Markdown**, or sync local directories with the [MCP server](examples/mcp-server/).
+**[Incremental Markdown updates](docs/RELEASE_NOTES_v1.1.0.md)** Edit one section of a document and send the changed chunks to a replica. In our [100-section test](benchmarks/markdown-delta.mjs), one edit and one deletion required 1,196 bytes with a shared checkpoint. A fresh full snapshot took 120,088 bytes. Try **Undo edit** and **Replay patch** in the [playground](https://gelisi.github.io/moonsearch/) under **Index or update Markdown**, or sync local directories with the [MCP server](examples/mcp-server/).
 
 [Install and run a complete example](#quick-start) · [Reproduce the checks](docs/ACCEPTANCE_CHECKLIST.md) · [Browse the packages](#packages)
 
@@ -42,7 +42,7 @@ Try MoonSearch running **100% client-side in your browser** (zero backend server
   # Open http://localhost:8080
   ```
 
-Playground features on `main`
+### Playground features
 - Toggle between the **Bilingual Demo Corpus** and **MoonSearch's own 9-subpackage API & Architecture Handbook** (indexed live via Markdown heading-aware chunking)
 - Switch across **Hybrid RRF / Hybrid DSL (Strict) / Hybrid + Synonyms / Hybrid Linear / Hybrid Z-Score / BM25F / BM25+ / BM25F + Synonyms / Query DSL (Range Queries) / Vector HNSW / Fuzzy / Phrase**
 - Tune **MMR λ diversity** and **Exponential Recency Decay (`year`)** weights in real time alongside live **Language / Tier / Tag Facets**
@@ -108,7 +108,7 @@ Playground features on `main`
 ### 1. In an existing MoonBit project, install from `mooncakes.io`
 
 ```bash
-moon add Gelisi/moonsearch@0.10.0
+moon add Gelisi/moonsearch@0.11.0
 ```
 
 ### 2. Run from a clone of this repository
@@ -125,7 +125,7 @@ moon run cmd/bench --target wasm
 
 ### 3. Run in a separate project
 
-This example works with `0.10.0` on mooncakes.io. Save these blocks as `moon.pkg` and `main.mbt` in your executable package, then run `moon run . --target wasm` there. Expect `guide#0` followed by `added=1 reused=2 replayed=1`. For patch replay and CLI examples, see the [cookbook](docs/COOKBOOK.md).
+This example works with `0.11.0` on mooncakes.io. Save these blocks as `moon.pkg` and `main.mbt` in your executable package, then run `moon run . --target wasm` there. Expect `guide#0`, `sources=2` and `added=1 reused=2 replayed=1`. For patch replay and CLI examples, see the [cookbook](docs/COOKBOOK.md).
 
 ```moonbit
 import {
@@ -154,15 +154,22 @@ fn main {
     "guide", md + "\n## Patches\nIncremental sync.", tags=["rag"],
   )
   let replay = restored.apply_delta_snapshot_base64(delta).unwrap()
+  restored.add_document("notes", "BM25F notes", "BM25F retrieval.")
+  let ctx = restored.retrieve_rag_context("BM25F", limit=2, diverse_sources=true)
+  let sources : Map[String, Bool] = Map([])
+  for citation in ctx.citations {
+    sources.set(citation.parent_doc, true)
+  }
+  println("sources=\{sources.length()}")
   println("added=\{edit.added} reused=\{edit.unchanged} replayed=\{replay.added}")
 }
 ```
 
 ---
 
-## Reproducible Evaluation & Benchmarks (`v0.5.0`)
+## Reproducible Evaluation & Benchmarks
 
-Measured directly from `moon run cmd/bench --target wasm` (MoonBit `v1.0.0-rc2`, while CI installs the latest `1.0.0-rc3+` toolchain):
+Measured on December 30, 2026 with `moonc v1.0.0-rc3+59b6157b9` using `moon run cmd/bench --target wasm`. These figures describe the bundled fixtures. Timings vary with machine load.
 
 ### Vector Index Recall, Pruning, Quantization & Selective Pre-Filtering (20 probes)
 
@@ -186,14 +193,14 @@ Measured directly from `moon run cmd/bench --target wasm` (MoonBit `v1.0.0-rc2`,
 | Vector HNSW only | `0.795` | — | — | Zero-API bilingual `HashEmbedder` |
 | Hybrid RRF (`k = 60`) | `0.835` | — | — | Dual-channel rank consensus |
 | Lexical BM25F + Synonyms | `0.948` | — | — | EN↔ZH `SynonymMap` bridges vocabulary gaps |
-| **Hybrid RRF + Synonyms** | **`0.985`** | **`1.000` / `0.979`** | `0.577` | **+17.5 pts** NDCG@5 over BM25F alone |
-| **Hybrid RRF + Syn + MMR (`λ = 0.6`)** | `0.891` | — | **`0.624`** | **+8.1% diversity** by demoting near-duplicate chunks |
+| **Hybrid RRF + Synonyms** | **`0.985`** | **`1.000` / `0.979`** | `0.570` | **+17.5 pts** NDCG@5 over BM25F alone |
+| **Hybrid RRF + Syn + MMR (`λ = 0.6`)** | `0.894` | — | **`0.620`** | **+8.8% diversity** by demoting near-duplicate chunks |
 
 ### CjkDict Segmentation, PrefixTrie Pruning, Decay & Binary Persistence (`MSCH v3` / `MIVF` / `MPQ8`)
 
 - **`CjkDict` Bidirectional Word Segmentation**: cuts Chinese technical token stream from `64` (1+2-gram) down to **`9` clean domain words** (**`-85.9%` token noise**).
-- **Arena `PrefixTrie` Autocomplete**: avg **`5.4` Trie nodes visited** across 5 EN/ZH prefixes on a `268`-term lexicon (**`98.0%` pruned** vs linear vocabulary scan).
-- **Block-Max WAND Top-K Pruning** (`10,000`-doc synthetic corpus, `K = 10`, 10 mixed queries): exact Top-K match (`max_score_err = 0`) with **median ≈ `15.5×` / P99 ≈ `3.6×`** latency reduction vs the exhaustive baseline (`cmd/bench` §10, local JS run; P99 varies with machine load).
+- **Arena `PrefixTrie` Autocomplete**: avg **`5.4` Trie nodes visited** across 5 EN/ZH prefixes on a `269`-term lexicon (**`98.0%` pruned** vs linear vocabulary scan).
+- **Block-Max WAND Top-K Pruning** (`10,000`-doc synthetic corpus, `K = 10`, 10 mixed queries): exact Top-K match (`max_score_err = 0`) with **8.92× median and 3.83× P99** speedups over exhaustive search in one local WASM run.
 - **ISO-8601 Recency Decay & Strict Hybrid DSL**: 365-day exponential decay promotes the `2026-12-01` doc (`doc_3`) ahead of older equal-vector docs; `strict_dsl=true` excludes 100% of negated/out-of-range vectors (`3/4` returned, `top1=doc_3`).
 - **Binary `"MSCH"` v3 Snapshot** (`40 docs × 128D`, `vocab = 309`): **`3.42x`** posting compression (LEB128 Varint + Delta, fully decoded & verified); SQ8 mode shrinks total snapshot from `56,900` B → **`23,108` B** (**`2.46x` smaller**, `-59.4%`). Incremental MSCH v3 delta frames encode only upserted documents + soft-delete IDs + optional vectors + CRC32, bound to the preceding snapshot/frame via `frame_checksum`, while remaining backward-compatible with v1/v2 full snapshots.
 - **Binary `"MIVF"` Zero-Reclustering Snapshot** (`500 × 16D`, `12` cells): SQ8 mode shrinks standalone IVF-Flat snapshot from `69,965` B → **`14,221` B** (**`4.92x` smaller**) with instant CRC32-verified restore.
@@ -202,7 +209,7 @@ Measured directly from `moon run cmd/bench --target wasm` (MoonBit `v1.0.0-rc2`,
 - **Reproducible Retrieval Benchmark (`benchmarks/`)**: deterministic 12-doc / 10-query Chinese technical docs suite plus a BEIR-format `corpus.jsonl`/`queries.jsonl`/`qrels.tsv` loader + runner (fixtures included) with raw + gzip snapshot sizes, and a cross-engine `benchmarks/compare.mjs` runner for MiniSearch / Orama / FlexSearch / Lunr on the exported `dataset.json`; see [benchmarks/README.md](benchmarks/README.md) and run `moon run benchmarks --target wasm`. Covered by 8 automated tests.
 - **Hot-Path Micro-Optimizations (`v0.7.0`)**: PQ8 ADC candidate loop branches on the distance metric once per query (shared `pq_adc_sum` helper, no per-candidate metric match or duplicate table lookups); RRF rank bookkeeping avoids duplicate map probes; `HashEmbedder` hashes `T:`/`G:` features directly without temporary strings/padded arrays; tokenizer builds CJK bigrams via `String::from_array` and preallocates `terms()` output — verified by 5 new parity tests (`vector/pq_adc_test.mbt`, `hybrid/fusion_opt_test.mbt`, `vector/embedder_opt_test.mbt`, `tokenizer/terms_opt_test.mbt`).
 - **Public API Contract Audit**: [docs/API_CONTRACT.txt](docs/API_CONTRACT.txt) snapshots all **390** public API lines across the 9 core packages; `moon run cmd/api-audit --target wasm` verifies removals/breakages and runs in CI (covered by 3 unit tests).
-- **Test Verification**: **`355/355` tests passing** across `wasm`, `wasm-gc`, and `js` with `moon check --deny-warn`.
+- **Test Verification**: **`355/355` tests passing** across `wasm`, `wasm-gc`, and `js` with `moon check --deny-warn`. Both debug and release modes passed. Run `bash scripts/coverage.sh` to generate the HTML report in `_build/coverage/html/`. The WASM suite covered 7,087 of 7,806 library instrumentation points (90.79%, including web and excluding CLI and benchmark packages).
 
 ---
 

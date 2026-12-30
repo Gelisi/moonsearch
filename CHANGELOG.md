@@ -1,6 +1,11 @@
 # Changelog
 
-## Unreleased
+## [v1.2.0](docs/RELEASE_NOTES_v1.2.0.md) — 2026-12-30
+
+Mooncakes version `0.11.0`.
+
+- Fail CLI calls with malformed DSL or missing required arguments. Valid empty searches still succeed.
+- Test debug and release builds on Linux, macOS and Windows. Report coverage, verify the embedded core notice, and run both README examples against the packaged zip.
 
 - Add optional source diversity to single, DSL and multi-query RAG. Use `diverse_sources=true`, the CLI flag `--diverse`, or **Prefer multiple sources** in the [playground](https://gelisi.github.io/moonsearch/#source-diversity). The MCP example accepts the same boolean setting.
 - Keep prompt text within Unicode character budgets even when a citation header is too long. Preserve full titles and IDs in structured citations.

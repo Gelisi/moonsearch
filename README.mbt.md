@@ -20,9 +20,9 @@ Pure MoonBit, zero-dependency embedded hybrid search & RAG retrieval engine targ
 - **`Gelisi/moonsearch/codec`** — LEB128 varint + Delta posting encode & verified decode (`decode_compressed_postings`), versioned `"MSCH"` v3 full snapshots (backward-compatible v1/v2 decode), **incremental MSCH v3 delta frames** (`encode_delta_snapshot` / `decode_delta_snapshot`, `frame_checksum`), `"MIVF"` zero-reclustering IVF-Flat snapshots, **`"MPQ8"` zero-retraining PQ8 snapshots**, & **`"MIPQ"` IVF-PQ8 residual snapshots** with IEEE 802.3 CRC32 verification, RFC 4648 Base64, and RFC 8259 JSON export/import.
 - **`Gelisi/moonsearch/web`** — `foreign_library` exporting 33 JS ESM bindings (including `ms_search_decay_json`, strict `hybrid_dsl`, multi-query search/RAG/evaluation (`ms_search_multi_query_json`, `ms_retrieve_rag_multi_query_json`, `ms_evaluate_batch_json`), external Transformers.js vector ingestion and HNSW/PQ8 search (`ms_add_document_with_vector`, `ms_search_vector_json`, `ms_search_hybrid_vector_json`, `ms_search_vector_pq8_json`), self-indexed API docs switcher, and live CJK tokenizer inspector) powering the zero-backend offline browser playground (`demo/index.html`).
 
-## Multi-source RAG on GitHub main
+## Multi-source RAG in 0.11.0
 
-Pass `diverse_sources=true` to `retrieve_rag_context`, `retrieve_rag_context_dsl`, or `retrieve_rag_context_multi_query` to take one fitting passage per source each round. The default remains off. [Try the API handbook example](https://gelisi.github.io/moonsearch/#source-diversity).
+Run `moon add Gelisi/moonsearch@0.11.0` inside a MoonBit module. Pass `diverse_sources=true` to `retrieve_rag_context`, `retrieve_rag_context_dsl`, or `retrieve_rag_context_multi_query` to take one fitting passage per source each round. The default remains off. [Try the API handbook example](https://gelisi.github.io/moonsearch/#source-diversity).
 
 ## Incremental Markdown updates in 0.10.0
 

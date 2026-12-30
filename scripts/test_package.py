@@ -62,7 +62,7 @@ def main():
                 (app / filename).write_text(code)
             for target in ["wasm", "wasm-gc", "js"]:
                 output = run(app, "run", ".", "--target", target)
-                if output != "guide#0\nadded=1 reused=2 replayed=1":
+                if output != "guide#0\nsources=2\nadded=1 reused=2 replayed=1":
                     raise SystemExit(f"Unexpected {name} output on {target}: {output!r}")
             print(f"{DEPENDENCY} passed {name} on wasm, wasm-gc and js")
 

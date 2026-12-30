@@ -1,7 +1,7 @@
 ///|
 fn usage() -> Unit {
   let text =
-    #|MoonSearch CLI (v1.1.0)
+    #|MoonSearch CLI (v1.2.0)
     #|
     #|Usage:
     #|  moon run cmd/cli --target wasm -- index <dir> <snapshot.b64> [--sq8] [--tags=a,b]

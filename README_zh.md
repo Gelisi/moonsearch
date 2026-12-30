@@ -17,9 +17,9 @@ cd moonsearch
 moon run cmd/main --target wasm
 ```
 
-**[一键对比多来源引用](https://gelisi.github.io/moonsearch/#source-diversity) · GitHub 主分支**。在内置 API 手册中检索 `tokenizer`，字符上限设为 900。默认模式引用同一份文档的 3 节，勾选 **Prefer multiple sources** 后，3 条引用分别来自 3 份文档。切换复选框即可对照两份上下文。在仓库根目录运行 `node benchmarks/source-diversity.mjs` 可复现[独立对照样例](benchmarks/source-diversity.mjs)。下方已发布的 Mooncakes 版本尚未包含这个开关。
+**[一键对比多来源引用](https://gelisi.github.io/moonsearch/#source-diversity) · [v1.2.0 / Mooncakes 0.11.0](docs/RELEASE_NOTES_v1.2.0.md)**。在内置 API 手册里搜索 `tokenizer`，预算为 900 字符。默认模式引用同一篇文档的 3 节，勾选 **Prefer multiple sources** 后，3 条引用来自 3 篇文档。在仓库根目录运行 `node benchmarks/source-diversity.mjs` 可复现独立对照样例。
 
-**[v1.1.0 · Mooncakes 0.10.0](docs/RELEASE_NOTES_v1.1.0.md)** 在两端已有同一份基础快照的前提下，修改一节、删除一节，只需传输变更内容。[100 节样本](benchmarks/markdown-delta.mjs)实测两份补丁共 1,196 字节，更新后的全量快照为 120,088 字节。打开[在线演示](https://gelisi.github.io/moonsearch/)的 **Index or update Markdown**，编辑后可撤销、重放并对比大小。多目录知识库同步见 [MCP 示例](examples/mcp-server/)。
+**[Markdown 增量同步](docs/RELEASE_NOTES_v1.1.0.md)** 在两端已有同一份基础快照的前提下，修改一节、删除一节，只需传输变更内容。[100 节样本](benchmarks/markdown-delta.mjs)实测两份补丁共 1,196 字节，更新后的全量快照为 120,088 字节。打开[在线演示](https://gelisi.github.io/moonsearch/)的 **Index or update Markdown**，编辑后可撤销、重放并对比大小。多目录知识库同步见 [MCP 示例](examples/mcp-server/)。
 
 [安装与完整示例](#快速上手) · [复现验收步骤](docs/ACCEPTANCE_CHECKLIST.md) · [核心子包](#核心子包一览)
 
@@ -65,7 +65,7 @@ moon run cmd/main --target wasm
 ### 1. 在已有的 MoonBit 项目中安装依赖（`mooncakes.io`）
 
 ```bash
-moon add Gelisi/moonsearch@0.10.0
+moon add Gelisi/moonsearch@0.11.0
 ```
 
 ### 2. 在克隆的仓库中校验、测试与评测
@@ -82,7 +82,7 @@ moon run cmd/bench --target wasm
 
 ### 3. 在独立项目中运行
 
-下例可用 mooncakes.io 已发布的 `0.10.0` 运行。将下面两个代码块分别保存到可执行包的 `moon.pkg` 和 `main.mbt`，在该目录运行 `moon run . --target wasm`。预期输出为 `guide#0` 和 `added=1 reused=2 replayed=1`。Markdown 补丁与命令行用法见[实践手册](docs/COOKBOOK.md)。
+下例可用 mooncakes.io 已发布的 `0.11.0` 运行。将下面两个代码块分别保存到可执行包的 `moon.pkg` 和 `main.mbt`，在该目录运行 `moon run . --target wasm`。预期输出为 `guide#0`、`sources=2` 和 `added=1 reused=2 replayed=1`。Markdown 补丁与命令行用法见[实践手册](docs/COOKBOOK.md)。
 
 ```moonbit
 import {
@@ -111,15 +111,22 @@ fn main {
     "guide", md + "\n## Patches\nIncremental sync.", tags=["rag"],
   )
   let replay = restored.apply_delta_snapshot_base64(delta).unwrap()
+  restored.add_document("notes", "BM25F notes", "BM25F retrieval.")
+  let ctx = restored.retrieve_rag_context("BM25F", limit=2, diverse_sources=true)
+  let sources : Map[String, Bool] = Map([])
+  for citation in ctx.citations {
+    sources.set(citation.parent_doc, true)
+  }
+  println("sources=\{sources.length()}")
   println("added=\{edit.added} reused=\{edit.unchanged} replayed=\{replay.added}")
 }
 ```
 
 ---
 
-## 可复现基准评测结果（`v0.5.0`）
+## 可复现基准评测结果
 
-以下数据均由 `moon run cmd/bench --target wasm` 在 `moonc v1.0.0-rc2` 下实测产出（CI 使用最新 `1.0.0-rc3+` 工具链）：
+2026 年 12 月 30 日使用 `moonc v1.0.0-rc3+59b6157b9` 运行 `moon run cmd/bench --target wasm`。数据仅反映内置样本，耗时会随机器负载变化。
 
 - **向量索引、量化压缩与 5% 高选择性预过滤（20 次查询）**：
   - **VP-Tree（`N=500, D=16`, L2 / Cosine, `K=10`）**：精确 `Recall@10 = 1.000`，三角不等式剪枝率 **72.1%（L2） / 83.4%（Cosine）**
@@ -131,11 +138,11 @@ fn main {
   - **5% 选择性过滤对比（`K=5`）**：朴素后过滤（top-20）`Recall@5 = 0.000` → **原生预过滤 HNSW / VP-Tree / IVF-Flat 全部达到 `Recall@5 = 1.000`**
 - **双语与跨语种 RAG 排序（NDCG@5 / MRR@5 / MAP@5 / 多样性）**：
   - 纯 BM25F / BM25+ `0.811` → 纯 HNSW `0.795` → Hybrid RRF `0.835` → **Hybrid RRF + 中英同义词 `NDCG@5 = 0.985`、`MRR@5 = 1.000`、`MAP@5 = 0.979`**（相对纯 BM25F 提升 **+17.5 个百分点**）
-  - 开启 MMR（`λ = 0.6`）后，结果对间多样性从 `0.577` 提升至 **`0.624`**（**+8.1%**）
+  - 开启 MMR（`λ = 0.6`）后，结果对间多样性从 `0.570` 提升至 **`0.620`**（**+8.8%**），该样本的 NDCG@5 从 `0.985` 降至 `0.894`。
 - **分词降噪、Trie 剪枝与时效衰减**：
   - **`CjkDict` 双向最大匹配**：中文技术句词元数由 1+2-gram 的 `64` 降至 **`9`**（**降低 85.9% 跨词噪声**）
-  - **`PrefixTrie` 前缀剪枝**：在 268 词表上跨 5 个中英前缀平均仅访问 **`5.4` 个节点**（剪枝 **98.0%**）
-  - **Block-Max WAND Top-K 剪枝**（10,000 文档合成语料，`K = 10`，10 条混合查询）：Top-K 结果与穷举基线完全一致（`max_score_err = 0`），本机 JS 实测中位数 **≈ 15.5×**、P99 **≈ 3.6×** 延迟降低（见 `cmd/bench` §10；P99 随机器负载波动）
+  - **`PrefixTrie` 前缀剪枝**：在 269 词表上跨 5 个中英前缀平均仅访问 **`5.4` 个节点**（剪枝 **98.0%**）
+  - **Block-Max WAND Top-K 剪枝**（10,000 文档合成语料，`K = 10`，10 条混合查询）：Top-K 结果与穷举基线完全一致（`max_score_err = 0`），本次 WASM 实测中位数加速 **8.92 倍**，P99 加速 **3.83 倍**（见 `cmd/bench` 第 10 项）
   - **ISO-8601 时效衰减与严格混合 DSL**：365 天半衰期指数衰减将 `2026-12-01` 文档（`doc_3`）提升至 `#1`；`strict_dsl=true` 精确过滤所有不满足区间或被排除的向量文档（返回 `3/4`，`top1=doc_3`）
 - **二进制持久化（`MSCH v3` & `MIVF` & `MPQ8` & `MIPQ`）**：
   - **`MSCH v3`**（40 篇 × 128D）：倒排压缩 **`3.42x`**；SQ8 模式下总快照从 `56,900` B 降至 **`23,108` B**（缩小 **`2.46x`**）；增量 Delta 帧仅编码新增文档 + 软删 ID 集合 + 可选向量 + CRC32，并通过 `frame_checksum` 绑定前序快照/帧（同时向后兼容 v1/v2 解码）
@@ -145,7 +152,7 @@ fn main {
   - **`MIVF` 零重聚类 IVF-Flat 快照**（500 × 16D, 12 质心）：SQ8 模式下从 `69,965` B 降至 **`14,221` B**（缩小 **`4.92x`**）
   - **`MPQ8` 零重训练 PQ8 快照**（500 × 32D, `M=8`）：含码本、文档 ID、压缩码与 CRC32 仅 **`16,117` B**（相对原始 `f64` 缩小 **`7.94x`**）
 - **公共 API 契约审校**：`docs/API_CONTRACT.txt` 固化 9 个核心子包共 **390 行**公共 API，`moon run cmd/api-audit --target wasm` 自动检测删除/破坏性变更并接入 CI（3 个单元测试覆盖）。
-- **测试覆盖**：**`355/355` 项测试**在 `wasm` / `wasm-gc` / `js` 三端全部通过，`moon check --deny-warn` 零警告。
+- **测试覆盖**：**`355/355` 项测试**在 `wasm` / `wasm-gc` / `js` 三端全部通过，`moon check --deny-warn` 零警告。 调试版和发布版均通过。WASM 测试覆盖库代码 7,806 个插桩点中的 7,087 个（90.79%，含 web，排除命令行和基准目录）。运行 `bash scripts/coverage.sh` 可在 `_build/coverage/html/` 查看报告。
 
 ---
 

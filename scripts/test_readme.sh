@@ -14,7 +14,7 @@ for readme in README.md README_zh.md; do
   ' "$readme"
   moon check "$example" --deny-warn
   output="$(moon run "$example" --target wasm)"
-  if [[ "$output" != $'guide#0\nadded=1 reused=2 replayed=1' ]]; then
+  if [[ "$output" != $'guide#0\nsources=2\nadded=1 reused=2 replayed=1' ]]; then
     printf 'Unexpected output from %s\n%s\n' "$readme" "$output" >&2
     exit 1
   fi

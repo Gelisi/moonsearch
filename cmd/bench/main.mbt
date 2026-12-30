@@ -37,7 +37,7 @@ fn make_clustered_vectors(
 ///|
 fn main {
   println("=================================================================")
-  println("  MoonSearch v0.5.0 Reproducible Evaluation & Benchmark Suite")
+  println("  MoonSearch Reproducible Evaluation & Benchmark Suite")
   println("=================================================================")
 
   // 1. Vector ANN Recall@10 & Pruning Benchmark (500 x 16D clustered corpus)
