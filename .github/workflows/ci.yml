@@ -6,7 +6,36 @@ on:
   pull_request:
     branches: [ main ]
 
+permissions:
+  contents: read
+
 jobs:
+  test-targets:
+    name: Unit and integration tests (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+      - uses: moonbit-community/setup-moonbit@04293a8a813bfd4b6c2fce22701b52ae1050d100
+      - name: Verify compiler and type check
+        run: |
+          bash scripts/check_toolchain.sh
+          moon check --deny-warn
+      - name: Test WASM, WASM-GC and JS in debug and release modes
+        run: |
+          for target in wasm wasm-gc js; do
+            echo "Testing $target (debug)"
+            moon test --target "$target"
+            echo "Testing $target (release)"
+            moon test --target "$target" --release
+          done
+
   build-and-test:
     runs-on: ubuntu-latest
     steps:
@@ -35,14 +64,21 @@ jobs:
       - name: Run English and Chinese README examples
         run: bash scripts/test_readme.sh
 
-      - name: Run unit & integration tests (WASM target)
-        run: moon test --target wasm
+      - name: Verify bundled licenses and upstream notices
+        run: python3 scripts/check_notices.py
 
-      - name: Run unit & integration tests (WASM-GC target)
-        run: moon test --target wasm-gc
+      - name: Run both README consumers against the packaged archive
+        run: python3 scripts/test_package.py
 
-      - name: Run unit & integration tests (JS target)
-        run: moon test --target js
+      - name: Report instrumented WASM coverage
+        run: bash scripts/coverage.sh
+
+      - name: Upload HTML and per-file coverage
+        uses: actions/upload-artifact@v4
+        with:
+          name: moonsearch-wasm-coverage
+          path: _build/coverage/
+          if-no-files-found: error
 
       - name: Run CLI showcase & benchmark suite (JS target)
         run: |
@@ -78,4 +114,6 @@ jobs:
         run: node examples/mcp-server/test.mjs
 
       - name: Build release Web ESM foreign-library bundle
-        run: moon build --target js --release web
+        run: |
+          bash scripts/build_demo.sh
+          git diff --exit-code -- demo/
