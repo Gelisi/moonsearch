@@ -137,3 +137,122 @@ test "build_rag_context handles empty inputs and CJK character counts accurately
   assert_eq(ctx.total_chars, 10)
   assert_eq(ctx.prompt_text, "纯零依赖混合检索引擎")
 }
+
+///|
+test "build_rag_context keeps a Unicode body and provenance when headers exhaust the budget" {
+  let id = "指南/🌙#42"
+  let title = "多语言检索使用说明"
+  let body = "🌍搜索🚀MoonBit"
+  let docs : Map[String, @inverted.Document] = Map([])
+  let metadata : Map[String, String] = Map([])
+  metadata.set("parent_doc", "指南")
+  metadata.set("chunk_index", "42")
+  docs.set(id, @inverted.Document::new(id, title, body, metadata~))
+  let header = "[1] \{title} (\{id})\n"
+  let header_len = header.to_array().length()
+  for
+    (budget, expected) in [
+      (1, "🌍"),
+      (3, "🌍搜索"),
+      (4, "🌍..."),
+      (5, "[1] 🌍"),
+      (7, "[1] 🌍搜索"),
+      (8, "[1] 🌍..."),
+      (header_len, "[1] \{body}"),
+      (header_len + 1, "\{header}🌍"),
+      (header_len + 4, "\{header}🌍..."),
+      (header_len + body.to_array().length(), "\{header}\{body}"),
+    ] {
+    let ctx = @hybrid.build_rag_context(
+      [make_hit(id, 0.91)],
+      docs,
+      config=@hybrid.RagContextConfig::new(max_chars=budget),
+    )
+    assert_eq(ctx.prompt_text, expected)
+    assert_eq(ctx.total_chars, expected.to_array().length())
+    assert_true(ctx.total_chars <= budget)
+    assert_eq(ctx.citations.length(), 1)
+    let cite = ctx.citations[0]
+    assert_eq(cite.char_len, ctx.total_chars)
+    assert_eq(cite.index, 1)
+    assert_eq(cite.doc_id, id)
+    assert_eq(cite.parent_doc, "指南")
+    assert_eq(cite.chunk_index, 42)
+    assert_eq(cite.title, title)
+    assert_eq(cite.score, 0.91)
+    assert_eq(ctx.skipped_budget, 0)
+  }
+}
+
+///|
+test "build_rag_context skips empty bodies and counts Unicode separators only between included blocks" {
+  let docs : Map[String, @inverted.Document] = Map([])
+  docs.set("empty", @inverted.Document::new("empty", "标题", ""))
+  docs.set("a", @inverted.Document::new("a", "A", "🌙好"))
+  docs.set("b", @inverted.Document::new("b", "B", "Hi"))
+  let hits = [make_hit("empty", 1.0), make_hit("a", 0.9), make_hit("b", 0.8)]
+  for
+    (budget, expected, count) in [
+      (0, "", 0),
+      (1, "🌙", 1),
+      (5, "🌙好", 1),
+      (6, "🌙好🚀|Hi", 2),
+    ] {
+    let ctx = @hybrid.build_rag_context(
+      hits,
+      docs,
+      config=@hybrid.RagContextConfig::new(
+        max_chars=budget,
+        include_citations=false,
+        separator="🚀|",
+      ),
+    )
+    assert_eq(ctx.prompt_text, expected)
+    assert_eq(ctx.total_chars, expected.to_array().length())
+    assert_eq(ctx.citations.length(), count)
+    if count > 0 {
+      assert_eq(ctx.citations[0].doc_id, "a")
+      assert_eq(ctx.skipped_budget, 2 - count)
+    }
+  }
+}
+
+///|
+test "build_rag_context renumbers compact citations after parent grouping and uses remaining space" {
+  let docs : Map[String, @inverted.Document] = Map([])
+  let meta : Map[String, String] = Map([])
+  meta.set("parent_doc", "guide")
+  meta.set("chunk_index", "2")
+  docs.set(
+    "late",
+    @inverted.Document::new(
+      "late",
+      "A title longer than the entire window",
+      "🌙",
+      metadata=meta,
+    ),
+  )
+  docs.set("guide", @inverted.Document::new("guide", "A", "首"))
+  let hits = [make_hit("late", 1.0), make_hit("guide", 0.9)]
+  let expected = "[1] A (guide)\n首🚀[2] 🌙"
+  let budget = expected.to_array().length()
+  let ctx = @hybrid.build_rag_context(
+    hits,
+    docs,
+    config=@hybrid.RagContextConfig::new(max_chars=budget, separator="🚀"),
+  )
+  assert_eq(ctx.prompt_text, expected)
+  assert_eq(ctx.total_chars, budget)
+  assert_eq(ctx.citations.length(), 2)
+  assert_eq(ctx.citations[0].doc_id, "guide")
+  assert_eq(ctx.citations[0].char_len, budget - 6)
+  assert_eq(ctx.citations[1].doc_id, "late")
+  assert_eq(ctx.citations[1].char_len, 5)
+  let tight = @hybrid.build_rag_context(
+    hits,
+    docs,
+    config=@hybrid.RagContextConfig::new(max_chars=budget - 1, separator="🚀"),
+  )
+  assert_eq(tight.prompt_text, "[1] 🌙")
+  assert_eq(tight.skipped_budget, 1)
+}

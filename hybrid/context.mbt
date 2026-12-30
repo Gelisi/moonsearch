@@ -68,7 +68,15 @@ pub(all) struct RagContext {
 }
 
 ///|
+priv enum CitationFormat {
+  Full
+  Compact
+  Plain
+}
+
+///|
 priv struct SelectedChunk {
+  citation_format : CitationFormat
   doc_id : String
   parent_doc : String
   chunk_index : Int32
@@ -100,46 +108,29 @@ fn parse_chunk_index(raw : String?) -> Int32 {
 }
 
 ///|
-fn char_count(s : String) -> Int32 {
-  s.to_array().length()
-}
-
-///|
 fn truncate_chars(s : String, max_len : Int32) -> String {
-  if max_len <= 0 {
-    return ""
-  }
-  let chars = s.to_array()
-  if chars.length() <= max_len {
-    return s
-  }
-  if max_len <= 3 {
-    let sb = StringBuilder()
-    for i = 0; i < max_len; i = i + 1 {
-      sb.write_char(chars[i])
-    }
-    return sb.to_string()
-  }
   let sb = StringBuilder()
-  for i = 0; i < max_len - 3; i = i + 1 {
-    sb.write_char(chars[i])
+  let keep = if max_len > 3 { max_len - 3 } else { max_len }
+  for c in s.iter().take(keep) {
+    sb.write_char(c)
   }
-  sb.write_string("...")
+  if max_len > 3 {
+    sb.write_string("...")
+  }
   sb.to_string()
 }
 
 ///|
-fn format_chunk_block(
-  citation_index : Int32,
+fn CitationFormat::header(
+  self : CitationFormat,
+  index : Int32,
   title : String,
   doc_id : String,
-  body : String,
-  include_citations : Bool,
 ) -> String {
-  if include_citations {
-    "[\{citation_index}] \{title} (\{doc_id})\n\{body}"
-  } else {
-    body
+  match self {
+    Full => "[\{index}] \{title} (\{doc_id})\n"
+    Compact => "[\{index}] "
+    Plain => ""
   }
 }
 
@@ -147,13 +138,15 @@ fn format_chunk_block(
 /// Assemble ranked `HybridHit` candidates into a budget-constrained LLM RAG context.
 ///
 /// Behavior:
-/// 1. Filters hits below `config.min_score` and deduplicates by `doc_id`.
+/// 1. Skips empty bodies, filters hits below `config.min_score` and deduplicates by `doc_id`.
 /// 2. Greedily selects highest-relevance chunks that fit within `config.max_chunks`
 ///    and `config.max_chars` (truncating the top chunk cleanly if it alone exceeds `max_chars`).
 /// 3. When `config.group_by_parent` is enabled, groups selected chunks by their
 ///    `parent_doc` metadata (ordered by each parent's best hit score) and restores
 ///    natural `chunk_index` reading order within each document.
-/// 4. Formats numbered citations (`[1] Title (doc_id)`) and returns exact character telemetry.
+/// 4. Counts Unicode code points including separators and citation headers. If the
+///    first header leaves no room for text, uses just the number or omits the
+///    header. Structured citations always retain the full title and document ID.
 pub fn build_rag_context(
   hits : Array[HybridHit],
   docs : Map[String, @inverted.Document],
@@ -169,7 +162,7 @@ pub fn build_rag_context(
     }
   }
 
-  let sep_len = char_count(config.separator)
+  let sep_len = config.separator.char_length()
   let seen : Map[String, Bool] = Map([])
   let selected : Array[SelectedChunk] = []
   let mut used_chars = 0
@@ -191,54 +184,62 @@ pub fn build_rag_context(
     }
     seen.set(h.doc_id, true)
 
+    if doc.body.is_empty() {
+      continue
+    }
     if selected.length() >= config.max_chunks {
       skipped_budget += 1
       continue
     }
 
-    let parent_doc = doc.metadata.get("parent_doc").unwrap_or(doc.id)
-    let chunk_index = parse_chunk_index(doc.metadata.get("chunk_index"))
+    let first = selected.is_empty()
+    let extra_sep = if first { 0 } else { sep_len }
+    let available = config.max_chars - used_chars - extra_sep
     let next_idx = selected.length() + 1
-    let header_len = if config.include_citations {
-      char_count("[\{next_idx}] \{doc.title} (\{doc.id})\n")
+    let mut citation_format : CitationFormat = if config.include_citations {
+      Full
     } else {
-      0
+      Plain
     }
-    let extra_sep = if selected.is_empty() { 0 } else { sep_len }
-    let full_block_len = header_len + char_count(doc.body)
-
-    if used_chars + extra_sep + full_block_len <= config.max_chars {
-      selected.push({
-        doc_id: doc.id,
-        parent_doc,
-        chunk_index,
-        title: doc.title,
-        body: doc.body,
-        score: h.score,
-        original_rank: i,
-      })
-      used_chars += extra_sep + full_block_len
-    } else if selected.is_empty() {
-      // Never return an empty context if the top chunk alone exceeds max_chars
-      let avail_body = config.max_chars - header_len
-      let clipped_body = if avail_body > 0 {
-        truncate_chars(doc.body, avail_body)
-      } else {
-        ""
+    let mut header_len = citation_format
+      .header(next_idx, doc.title, doc.id)
+      .char_length()
+    // Only the first hit may be shortened. Reserve at least one body character.
+    if first && header_len >= available {
+      citation_format = Compact
+      header_len = citation_format
+        .header(next_idx, doc.title, doc.id)
+        .char_length()
+      if header_len >= available {
+        citation_format = Plain
+        header_len = 0
       }
-      selected.push({
-        doc_id: doc.id,
-        parent_doc,
-        chunk_index,
-        title: doc.title,
-        body: clipped_body,
-        score: h.score,
-        original_rank: i,
-      })
-      used_chars = header_len + char_count(clipped_body)
+    }
+    if header_len >= available {
+      skipped_budget += 1
+      continue
+    }
+    let body_budget = available - header_len
+    let body_len = doc.body.char_length()
+    let body = if body_len <= body_budget {
+      doc.body
+    } else if first {
+      truncate_chars(doc.body, body_budget)
     } else {
       skipped_budget += 1
+      continue
     }
+    selected.push({
+      citation_format,
+      doc_id: doc.id,
+      parent_doc: doc.metadata.get("parent_doc").unwrap_or(doc.id),
+      chunk_index: parse_chunk_index(doc.metadata.get("chunk_index")),
+      title: doc.title,
+      body,
+      score: h.score,
+      original_rank: i,
+    })
+    used_chars += extra_sep + header_len + body_len.min(body_budget)
   }
 
   if selected.is_empty() {
@@ -298,17 +299,12 @@ pub fn build_rag_context(
   for idx = 0; idx < selected.length(); idx = idx + 1 {
     let item = selected[idx]
     let cite_no = idx + 1
-    let block = format_chunk_block(
-      cite_no,
-      item.title,
-      item.doc_id,
-      item.body,
-      config.include_citations,
-    )
+    let header = item.citation_format.header(cite_no, item.title, item.doc_id)
     if idx > 0 {
       sb.write_string(config.separator)
     }
-    sb.write_string(block)
+    sb.write_string(header)
+    sb.write_string(item.body)
     citations.push({
       index: cite_no,
       doc_id: item.doc_id,
@@ -316,7 +312,7 @@ pub fn build_rag_context(
       chunk_index: item.chunk_index,
       title: item.title,
       score: item.score,
-      char_len: char_count(block),
+      char_len: header.char_length() + item.body.char_length(),
     })
   }
 
@@ -324,7 +320,7 @@ pub fn build_rag_context(
   {
     prompt_text,
     citations,
-    total_chars: char_count(prompt_text),
+    total_chars: prompt_text.char_length(),
     skipped_budget,
     skipped_score,
   }
