@@ -68,6 +68,9 @@ jobs:
       - name: Verify Markdown patch size and replay on the shipped JS bundle
         run: node benchmarks/markdown-delta.mjs
 
+      - name: Check single and multi-query source coverage on the shipped JS bundle
+        run: node benchmarks/source-diversity.mjs
+
       - name: Run CLI smoke tests
         run: bash scripts/test_cli.sh
 

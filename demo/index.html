@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>MoonSearch v1.1.0 — Pure MoonBit Offline Hybrid Search &amp; RAG Playground</title>
+  <title>MoonSearch — Pure MoonBit Offline Hybrid Search &amp; RAG Playground</title>
   <style>
     :root {
       --bg: #0b1020;
@@ -424,6 +424,13 @@
       color: var(--ok);
     }
     .status-note.err { color: var(--err); }
+    .source-summary {
+      margin-top: 8px;
+      font: 0.8rem/1.6 var(--mono);
+      color: var(--muted);
+      overflow-wrap: anywhere;
+    }
+    .source-summary:empty { display: none; }
    .tabs {
      display: flex;
      flex-wrap: wrap;
@@ -536,7 +543,7 @@
     <div class="brand">
       <h1>
         MoonSearch
-        <span class="pill ver">v1.1.0</span>
+        <span class="pill ver">main</span>
         <span class="pill">Pure MoonBit · Zero Backend</span>
       </h1>
       <p>Embedded EN/ZH Hybrid Search &amp; RAG Engine (CjkDict · BM25F/BM25+ · Block-Max WAND · Strict Hybrid DSL · Recency Decay · Filtered HNSW/VP-Tree/IVF/SQ8/PQ8/IVF-PQ8 · MSCH v3 / MIVF / MPQ8 / MIPQ)</p>
@@ -639,21 +646,23 @@
         <div id="tok-compare" style="margin-top:10px;display:grid;grid-template-columns:1fr 1fr;gap:10px;"></div>
       </details>
 
-      <details>
-        <summary>LLM RAG Context Window Builder (Budgeted, Parent-Ordered &amp; Cited)</summary>
+      <details id="source-diversity">
+        <summary>LLM RAG Context Window Builder</summary>
         <p style="margin:8px 0 6px;font-size:0.8rem;color:var(--muted);">
-          One-shot <code>retrieve_rag_context()</code> combining Hybrid RRF + MMR + Bilingual Synonyms into a character-budgeted LLM prompt block.
+          Build a cited prompt with hybrid retrieval. Choose multiple sources to take one passage per document each round and compare coverage.
         </p>
         <div class="slider-row" style="max-width:340px;">
           <span>Max Character Budget</span>
           <strong id="rag-budget-val">900 chars</strong>
         </div>
         <input id="rag-budget" type="range" min="250" max="2400" step="50" value="900" style="max-width:340px;" />
+        <div class="action-row"><label class="check-label"><input id="rag-diverse" type="checkbox" /> Prefer multiple sources</label></div>
         <div class="action-row">
           <button id="btn-build-rag" class="btn">Build RAG Prompt Context</button>
           <button id="btn-copy-rag" class="btn secondary">Copy Context</button>
-          <span id="rag-status" class="status-note"></span>
+          <span id="rag-status" class="status-note" role="status"></span>
         </div>
+        <div id="rag-sources" class="source-summary"></div>
         <textarea id="rag-box" rows="7" placeholder="Click 'Build RAG Prompt Context' to assemble cited chunks for your current query..."></textarea>
       </details>
 
@@ -730,18 +739,20 @@ MoonSearch compiles directly to compact WebAssembly and JavaScript without any e
         <div class="card" style="margin-top:18px;">
           <h3 class="section-title" style="color:var(--text);font-size:0.98rem;letter-spacing:0;text-transform:none;">Multi-Query RAG Context Builder</h3>
           <p style="margin:0 0 8px;font-size:0.82rem;color:var(--muted);">
-            Assembles a parent-ordered, character-budgeted, cited LLM prompt from all query rewrites fused via N-way RRF + optional MMR.
+            Build a cited prompt from all rewrites. Choose multiple sources to take one passage per document each round and compare coverage.
           </p>
           <div class="slider-row" style="max-width:340px;">
             <span>Max Character Budget</span>
             <strong id="lab-rag-budget-val">900 chars</strong>
           </div>
           <input id="lab-rag-budget" type="range" min="250" max="2400" step="50" value="900" style="max-width:340px;" />
+          <div class="action-row"><label class="check-label"><input id="lab-rag-diverse" type="checkbox" /> Prefer multiple sources</label></div>
           <div class="action-row">
             <button id="btn-lab-rag" class="btn">Build Multi-Query RAG Context</button>
             <button id="btn-lab-copy-rag" class="btn secondary">Copy Context</button>
-            <span id="lab-rag-status" class="status-note"></span>
+            <span id="lab-rag-status" class="status-note" role="status"></span>
           </div>
+          <div id="lab-rag-sources" class="source-summary"></div>
           <textarea id="lab-rag-box" rows="7" placeholder="Click 'Build Multi-Query RAG Context' to assemble cited chunks across all rewrites..."></textarea>
         </div>
 
@@ -771,7 +782,7 @@ VP-Tree HNSW IVF SQ8 || VP-Tree HNSW IVF SQ8 | 浏览器 离线 向量 检索 �
   </main>
 
   <footer style="max-width:1180px;margin:24px auto 32px;padding:14px 20px;border-top:1px solid var(--border);font-size:0.78rem;color:var(--muted);display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px;">
-    <span>Gelisi/moonsearch v1.1.0 &copy; 2026 Gelisi &middot; Licensed under <a href="./LICENSE" style="color:var(--accent);">Apache-2.0</a> &middot; <a href="https://github.com/Gelisi/moonsearch" target="_blank" rel="noopener" style="color:var(--accent);">GitHub</a></span>
+    <span>Gelisi/moonsearch &copy; 2026 Gelisi &middot; Licensed under <a href="./LICENSE" style="color:var(--accent);">Apache-2.0</a> &middot; <a href="https://github.com/Gelisi/moonsearch" target="_blank" rel="noopener" style="color:var(--accent);">GitHub</a></span>
     <span>Browser bundle embeds <a href="https://github.com/moonbitlang/core" target="_blank" rel="noopener" style="color:var(--accent);">moonbitlang/core</a> (Copyright International Digital Economy Academy, Apache-2.0) &middot; See <a href="./NOTICE" style="color:var(--accent);">NOTICE</a></span>
   </footer>
 
@@ -1181,23 +1192,33 @@ VP-Tree HNSW IVF SQ8 || VP-Tree HNSW IVF SQ8 | 浏览器 离线 向量 检索 �
     }
     elTokInput.addEventListener("input", renderTokenizerCompare);
 
-    document.getElementById("btn-build-rag").onclick = () => {
-      const budget = Number(elRagBudget.value);
-      const useSyn = activeMode.includes("synonyms");
-      const raw = ms.ms_retrieve_rag_context_json(
-        elQ.value,
-        6,
-        langFilter === "all" ? "" : langFilter,
-        tierFilter === "all" ? "" : tierFilter,
-        Number(elMmr.value),
-        useSyn,
-        budget
-      );
-      const ctx = JSON.parse(raw);
-      document.getElementById("rag-box").value = ctx.prompt_text;
-      document.getElementById("rag-status").textContent =
-        `Assembled ${ctx.citations.length} cited chunks (${ctx.total_chars}/${budget} chars, skipped_budget=${ctx.skipped_budget})`;
-    };
+    function buildContext(id, query, synonyms, budget, grouped, diverse) {
+      const compare = document.getElementById(id + "-diverse").checked;
+      const args = [query, 6, currentLangFilter(), currentTierFilter(), Number(elMmr.value), synonyms, budget];
+      const baseline = JSON.parse(grouped(...args));
+      const ctx = compare ? JSON.parse(diverse(...args)) : baseline;
+      const sourceCounts = new Map();
+      for (const {parent_doc} of ctx.citations) {
+        sourceCounts.set(parent_doc, (sourceCounts.get(parent_doc) || 0) + 1);
+      }
+      const coverage = compare
+        ? "Sources: " + new Set(baseline.citations.map(c => c.parent_doc)).size + " grouped → " + sourceCounts.size + " diverse"
+        : "Sources: " + sourceCounts.size;
+      document.getElementById(id + "-box").value = ctx.prompt_text;
+      document.getElementById(id + "-status").textContent =
+        coverage + " · " + ctx.citations.length + " cited chunks · " + ctx.total_chars + "/" + budget + " chars · " + ctx.skipped_budget + " skipped by budget";
+      document.getElementById(id + "-sources").textContent = Array.from(
+        sourceCounts, ([name, count]) => name + " × " + count
+      ).join("  ·  ");
+    }
+
+    function runRag() {
+      buildContext("rag", elQ.value, activeMode.includes("synonyms"), Number(elRagBudget.value),
+        ms.ms_retrieve_rag_context_json, ms.ms_retrieve_rag_context_diverse_json);
+    }
+    document.getElementById("btn-build-rag").onclick = runRag;
+    document.getElementById("rag-diverse").onchange = runRag;
+    elRagBudget.onchange = runRag;
 
     document.getElementById("btn-copy-rag").onclick = async () => {
       const txt = document.getElementById("rag-box").value;
@@ -1222,6 +1243,7 @@ VP-Tree HNSW IVF SQ8 || VP-Tree HNSW IVF SQ8 | 浏览器 离线 向量 检索 �
       mdStatus.textContent = "";
       document.getElementById("rag-box").value = "";
       document.getElementById("rag-status").textContent = "";
+      document.getElementById("rag-sources").textContent = "";
     }
 
     function refreshEdit(undone, message) {
@@ -1230,6 +1252,7 @@ VP-Tree HNSW IVF SQ8 || VP-Tree HNSW IVF SQ8 | 浏览器 离线 向量 检索 �
       mdStatus.textContent = message;
       document.getElementById("rag-box").value = "";
       document.getElementById("rag-status").textContent = "";
+      document.getElementById("rag-sources").textContent = "";
       renderTelemetry(JSON.parse(ms.ms_stats_json()));
       renderFacets();
       runSearch();
@@ -1447,20 +1470,11 @@ VP-Tree HNSW IVF SQ8 || VP-Tree HNSW IVF SQ8 | 浏览器 离线 向量 检索 �
     }
 
     function runLabRag() {
-      const budget = Number(elLabRagBudget.value);
-      const raw = ms.ms_retrieve_rag_multi_query_json(
-        elLabQueries.value,
-        6,
-        currentLangFilter(),
-        currentTierFilter(),
-        Number(elMmr.value),
-        currentUseSynonyms(),
-        budget
-      );
-      const ctx = JSON.parse(raw);
-      elLabRagBox.value = ctx.prompt_text;
-      elLabRagStatus.textContent = `Assembled ${ctx.citations.length} cited chunks (${ctx.total_chars}/${budget} chars, skipped_budget=${ctx.skipped_budget})`;
+      buildContext("lab-rag", elLabQueries.value, currentUseSynonyms(), Number(elLabRagBudget.value),
+        ms.ms_retrieve_rag_multi_query_json, ms.ms_retrieve_rag_multi_query_diverse_json);
     }
+    document.getElementById("lab-rag-diverse").onchange = runLabRag;
+    elLabRagBudget.onchange = runLabRag;
 
     function formatMetric(v) {
       return Number(v).toFixed(4);
@@ -1565,7 +1579,10 @@ VP-Tree HNSW IVF SQ8 || VP-Tree HNSW IVF SQ8 | 浏览器 离线 向量 检索 �
       }
     });
     elLabSynonyms.addEventListener("change", () => {
-      if (isLabActive()) runLabSearch();
+      if (isLabActive()) {
+        runLabSearch();
+        runLabRag();
+      }
     });
     elLabRagBudget.addEventListener("input", () => {
       elLabRagBudgetVal.textContent = `${elLabRagBudget.value} chars`;
@@ -1584,7 +1601,13 @@ VP-Tree HNSW IVF SQ8 || VP-Tree HNSW IVF SQ8 | 浏览器 离线 向量 检索 �
     document.getElementById("btn-run-eval").onclick = runLabEval;
 
     // Boot engine
-    const initStats = JSON.parse(ms.ms_init_demo());
+    const sourceExample = location.hash === "#source-diversity";
+    const initStats = JSON.parse(sourceExample ? ms.ms_init_api_docs() : ms.ms_init_demo());
+    if (sourceExample) {
+      elQ.value = "tokenizer";
+      document.getElementById("rag-diverse").checked = true;
+      document.getElementById("source-diversity").open = true;
+    }
     renderTelemetry(initStats);
     renderModes();
     renderFacets();
@@ -1593,6 +1616,10 @@ VP-Tree HNSW IVF SQ8 || VP-Tree HNSW IVF SQ8 | 浏览器 离线 向量 检索 �
     runLabSearch();
     runLabRag();
     runLabEval();
+    if (sourceExample) {
+      runRag();
+      document.getElementById("source-diversity").scrollIntoView();
+    }
   </script>
 </body>
 </html>
