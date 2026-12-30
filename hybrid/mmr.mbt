@@ -66,7 +66,12 @@ pub fn rerank_mmr(
   selected_indices.push(0)
   chosen[0] = true
 
+  // Each round only adds one vector. Keep the previous maximum so that
+  // each candidate/selection pair is compared once, even in larger RAG pools.
+  let max_similarity : Array[Double] = Array::make(n, 0.0)
   while selected_indices.length() < target {
+    let last = selected_indices[selected_indices.length() - 1]
+    let newest = vectors.get(hits[last].doc_id)
     let mut best_idx = -1
     let mut best_mmr = -1.0e300
 
@@ -74,23 +79,17 @@ pub fn rerank_mmr(
       if chosen[i] {
         continue
       }
-      let mut max_sim = 0.0
-      match vectors.get(hits[i].doc_id) {
-        Some(vi) =>
-          for sel in selected_indices {
-            match vectors.get(hits[sel].doc_id) {
-              Some(vs) => {
-                let sim = @vector.cosine_similarity(vi, vs)
-                if sim > max_sim {
-                  max_sim = sim
-                }
-              }
-              None => ()
-            }
+      match (newest, vectors.get(hits[i].doc_id)) {
+        (Some(vs), Some(vi)) => {
+          let sim = @vector.cosine_similarity(vi, vs)
+          if sim > max_similarity[i] {
+            max_similarity[i] = sim
           }
-        None => ()
+        }
+        _ => ()
       }
-      let mmr = clamped_lambda * norm_rel[i] - (1.0 - clamped_lambda) * max_sim
+      let mmr = clamped_lambda * norm_rel[i] -
+        (1.0 - clamped_lambda) * max_similarity[i]
       if mmr > best_mmr {
         best_mmr = mmr
         best_idx = i

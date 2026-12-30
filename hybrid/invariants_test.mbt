@@ -257,3 +257,24 @@ test "invariant: build_rag_context never exceeds max_chars across tight and spac
     assert_true(ctx.citations.length() >= 1)
   }
 }
+
+///|
+test "MMR keeps the maximum similarity to all previous choices, including across missing vectors" {
+  let hits = [
+    make_hit("seed", 1.0),
+    make_hit("twin", 0.98),
+    make_hit("east", 0.93),
+    make_hit("unknown", 0.90),
+    make_hit("north", 0.75),
+  ]
+  let vecs = Map([
+    ("seed", [1.0, 0.0, 0.0]),
+    ("twin", [1.0, 0.0, 0.0]),
+    ("east", [0.0, 1.0, 0.0]),
+    ("north", [0.0, 0.0, 1.0]),
+  ])
+  let ranked = @hybrid.rerank_mmr(hits, vecs, lambda=0.5, limit=5)
+  assert_eq(ranked.map(h => h.doc_id), [
+    "seed", "east", "unknown", "north", "twin",
+  ])
+}
