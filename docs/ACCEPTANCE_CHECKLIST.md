@@ -25,7 +25,7 @@ moon run cmd/main --target wasm
 | 4 | 目标、安装、用法与可复现示例 | [中文 README](../README_zh.md) · [English README](../README.md) · [使用手册](COOKBOOK.md)。CI 直接提取并运行两份 README 的示例，断言输出。 |
 | 5 | 持续集成覆盖检查、构建和测试 | [工作流](../.github/workflows/ci.yml) · [CI 记录](https://github.com/Gelisi/moonsearch/actions/workflows/ci.yml)。覆盖格式、零警告检查、API 审计、三端测试、示例、基准和 JS 发布构建。 |
 | 6 | 可运行示例 | [命令行示例](../cmd/main/main.mbt) · [在线演示](https://gelisi.github.io/moonsearch/) · [MCP 本地知识库](../examples/mcp-server/) |
-| 7 | 核心测试 | 本次本地验证 `wasm`、`wasm-gc`、`js` 各通过 344 项测试。覆盖分词、分块、BM25F/WAND、DSL、向量搜索、融合、RAG、快照恢复与增量更新。另有 CLI 和 MCP 进程级测试。 |
+| 7 | 核心测试 | 本次本地验证 `wasm`、`wasm-gc`、`js` 各通过 355 项测试。覆盖分词、分块、BM25F/WAND、DSL、向量搜索、融合、RAG、快照恢复与增量更新。另有 CLI 和 MCP 进程级测试。 |
 | 8 | 发布到 mooncakes.io | [Gelisi/moonsearch@0.10.0](https://mooncakes.io/docs/Gelisi/moonsearch) 可独立安装。对应 GitHub v1.1.0，包含 Markdown 整篇替换、删除、差异统计与增量补丁。 |
 | 9 | OSI 认可的许可证与上游声明 | [Apache-2.0](https://opensource.org/license/apache-2-0) · [LICENSE](../LICENSE) · [NOTICE](../NOTICE)。[构建脚本](../scripts/build_demo.sh) 在浏览器包中保留上游声明，并同步两份许可文件。 |
 
@@ -44,6 +44,7 @@ bash scripts/test_cli.sh
 node examples/mcp-server/test.mjs
 node benchmarks/compare.mjs --self-test
 node benchmarks/markdown-delta.mjs
+node benchmarks/source-diversity.mjs
 cmp LICENSE demo/LICENSE
 cmp NOTICE demo/NOTICE
 moon run cmd/api-audit --target wasm
@@ -69,6 +70,12 @@ python3 -m http.server 8080 --directory demo
 ```
 
 真实语义向量示例：`python3 -m http.server 8080` 后打开 `http://localhost:8080/examples/transformers-js-rag/`。
+
+## 验证多来源引用
+
+[直接打开多来源演示](https://gelisi.github.io/moonsearch/#source-diversity)。默认载入 API 手册，检索 `tokenizer`，预算为 900 字符。勾选 **Prefer multiple sources** 时应看到 `1 grouped → 3 diverse`，3 条引用分别来自 `pkg-tokenizer`、`pkg-inverted` 和 `zh-api-handbook`。取消勾选后，3 条引用都来自 `pkg-tokenizer`。
+
+本轮功能在 GitHub 主分支上，已发布的 `0.10.0` 不含这个开关。也可以在仓库根目录运行 `node benchmarks/source-diversity.mjs`，用三份独立文档和 300 字符预算复现单查询、多查询对比。脚本另会加入无关文档，检查额外候选不会仅凭向量排名进入引用。
 
 ## 验证删除的章节不会继续出现在搜索结果中
 

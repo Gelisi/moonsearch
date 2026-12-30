@@ -234,6 +234,24 @@ let multi_ctx = engine.retrieve_rag_context_multi_query(
 )
 ```
 
+### 2D. Cite several sources on GitHub main
+
+[Compare both prompts in the playground](https://gelisi.github.io/moonsearch/#source-diversity). A single long source can fill every citation slot. To give other matching documents room, enable `diverse_sources` on any of the three RAG methods.
+
+```moonbit
+let ctx = engine.retrieve_rag_context("tokenizer", limit=3, diverse_sources=true)
+for citation in ctx.citations {
+  println(citation.parent_doc)
+}
+```
+
+- Each round takes one fitting passage per `parent_doc` in first-hit order. Standalone documents use their own ID. The prompt retains round order even if `group_by_parent` is set. One source can still fill the window if nothing else fits.
+- The engine considers up to `min(4 × limit, limit + 24)` ranked hits. Vector-only candidates remain eligible inside the first `limit`. Extra candidates need a lexical match in at least one query. Use `strict_dsl=true` with the DSL method for hard constraints. The low-level `@hybrid.build_rag_context` only uses the hits you supply.
+- `min_score`, `max_chunks`, `limit` and `max_chars` still apply. Headers and separators count toward the Unicode code point budget. If the first header would leave no room for text, the prompt uses just the number or omits the header. Read `citations` for full provenance.
+- JS callers can substitute `ms_retrieve_rag_context_diverse_json` or `ms_retrieve_rag_multi_query_diverse_json` with the same arguments as their grouped counterparts. For MCP use [the boolean option](../examples/mcp-server/README.md).
+
+Run `node benchmarks/source-diversity.mjs` to check both single and multi-query coverage with MMR off. More sources can help when comparing documents. Coverage alone does not measure relevance.
+
 ---
 
 ## Recipe 3: Edge Structured & Quantized Vector Retrieval
@@ -371,6 +389,10 @@ moon run cmd/cli --target wasm -- rag docs.b64 "增量 Delta 帧与 CRC32" 1200
 
 # 4. Multi-query RRF + MMR RAG context
 moon run cmd/cli --target wasm -- multi-rag docs.b64 1200 "delta snapshot CRC32" "增量 Delta 帧"
+
+# GitHub main also supports per-source rounds
+moon run cmd/cli --target wasm -- rag --diverse docs.b64 "snapshot" 1200
+moon run cmd/cli --target wasm -- multi-rag --diverse docs.b64 1200 "snapshot" "快照"
 ```
 
 For agent integrations, [`examples/mcp-server/`](../examples/mcp-server/) provides a zero-dependency MCP stdio Server exposing `index_directory`, `search_hybrid_dsl`, and `retrieve_rag_context_multi_query` to Claude Desktop / Cursor / Antigravity, while the root `package.json` exposes the prebuilt ES module as the `@gelisi/moonsearch` npm package entry.

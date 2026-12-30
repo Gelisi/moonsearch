@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+- Add optional source diversity to single, DSL and multi-query RAG. Use `diverse_sources=true`, the CLI flag `--diverse`, or **Prefer multiple sources** in the [playground](https://gelisi.github.io/moonsearch/#source-diversity). The MCP example accepts the same boolean setting.
+- Keep prompt text within Unicode character budgets even when a citation header is too long. Preserve full titles and IDs in structured citations.
+- Cache maximum cosine similarities during MMR selection. Each candidate is compared only with the most recent selection each round.
+- Check source coverage for both single and multi-query JS retrieval in CI.
+
 ## [v1.1.0](docs/RELEASE_NOTES_v1.1.0.md) — 2026-12-29
 
 Mooncakes version `0.10.0`.
