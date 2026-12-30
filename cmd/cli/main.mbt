@@ -190,7 +190,7 @@ async fn main {
   if cmd == "index" {
     if args.length() < 3 {
       usage()
-      return
+      @env.exit(1)
     }
     let dir = args[1]
     let snapshot_path = args[2]
@@ -225,7 +225,7 @@ async fn main {
   if cmd == "search" || cmd == "rag" || cmd == "info" {
     if args.length() < 2 {
       usage()
-      return
+      @env.exit(1)
     }
     let engine = load_snapshot(args[1])
     if cmd == "info" {
@@ -236,7 +236,7 @@ async fn main {
     }
     if args.length() < 3 {
       usage()
-      return
+      @env.exit(1)
     }
     let query = args[2]
     if cmd == "search" {
@@ -258,7 +258,10 @@ async fn main {
               .replace(old="</mark>", new="")
             println("\{h.doc_id}\t\{h.score}\t\{title}\t\{snippet}")
           }
-        Err(e) => println("DSL error at \{e.position}: \{e.message}")
+        Err(e) => {
+          println("DSL error at \{e.position}: \{e.message}")
+          @env.exit(1)
+        }
       }
     } else {
       let max_chars = if args.length() >= 4 {
@@ -283,7 +286,7 @@ async fn main {
   if cmd == "multi-rag" {
     if args.length() < 4 {
       usage()
-      return
+      @env.exit(1)
     }
     let engine = load_snapshot(args[1])
     let max_chars = @cli_lib.parse_int_or(args[2], 1600)

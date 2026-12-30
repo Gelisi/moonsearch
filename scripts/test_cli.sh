@@ -55,6 +55,22 @@ expect_cli_error() {
 
 expect_cli_error search "$TMP_DIR/does-not-exist.b64" "x"
 
+# A malformed query is a failure. A valid query with no hits is a success.
+if message="$(run_cli search "$SNAP" '(atlas' 2>&1)"; then
+  echo 'invalid DSL unexpectedly succeeded' >&2
+  exit 1
+fi
+grep -Fq 'DSL error at 6:' <<<"$message"
+no_hits="$(run_cli search "$SNAP" nonexistentword)"
+test -z "$no_hits"
+for command in index search info rag multi-rag; do
+  if run_cli "$command" >/dev/null 2>&1; then
+    echo "missing arguments to $command unexpectedly succeeded" >&2
+    exit 1
+  fi
+done
+run_cli --help | grep -Fq 'Usage:'
+
 # One long source would normally take the first several citation slots.
 # Both RAG commands should instead include both sources by citation two.
 mkdir "$TMP_DIR/sources"
