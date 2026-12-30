@@ -31,6 +31,14 @@ export function ms_evaluate_batch_json(suite_spec: MoonBit.String,
                                        tier_filter: MoonBit.String,
                                        use_synonyms: MoonBit.Bool): MoonBit.String;
 
+export function ms_retrieve_rag_multi_query_diverse_json(queries_csv: MoonBit.String,
+                                                         limit: MoonBit.Int,
+                                                         lang_filter: MoonBit.String,
+                                                         tier_filter: MoonBit.String,
+                                                         mmr_lambda_x100: MoonBit.Int,
+                                                         use_synonyms: MoonBit.Bool,
+                                                         max_chars: MoonBit.Int): MoonBit.String;
+
 export function ms_retrieve_rag_multi_query_json(queries_csv: MoonBit.String,
                                                  limit: MoonBit.Int,
                                                  lang_filter: MoonBit.String,
@@ -57,6 +65,14 @@ export function ms_tokenize_json(text: MoonBit.String,
 export function ms_init_api_docs(): MoonBit.String;
 
 export function ms_import_snapshot_b64(b64: MoonBit.String): MoonBit.String;
+
+export function ms_retrieve_rag_context_diverse_json(query: MoonBit.String,
+                                                     limit: MoonBit.Int,
+                                                     lang_filter: MoonBit.String,
+                                                     tier_filter: MoonBit.String,
+                                                     mmr_lambda_x100: MoonBit.Int,
+                                                     use_synonyms: MoonBit.Bool,
+                                                     max_chars: MoonBit.Int): MoonBit.String;
 
 export function ms_retrieve_rag_context_json(query: MoonBit.String,
                                              limit: MoonBit.Int,

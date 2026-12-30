@@ -938,6 +938,41 @@ pub fn ms_retrieve_rag_context_json(
   use_synonyms : Bool,
   max_chars : Int32,
 ) -> String {
+  retrieve_rag_context_json(
+    query, limit, lang_filter, tier_filter, mmr_lambda_x100, use_synonyms, max_chars,
+    false,
+  )
+}
+
+///|
+/// Take one fitting chunk per source per round in the cited RAG prompt.
+#export_name("ms_retrieve_rag_context_diverse_json")
+pub fn ms_retrieve_rag_context_diverse_json(
+  query : String,
+  limit : Int32,
+  lang_filter : String,
+  tier_filter : String,
+  mmr_lambda_x100 : Int32,
+  use_synonyms : Bool,
+  max_chars : Int32,
+) -> String {
+  retrieve_rag_context_json(
+    query, limit, lang_filter, tier_filter, mmr_lambda_x100, use_synonyms, max_chars,
+    true,
+  )
+}
+
+///|
+fn retrieve_rag_context_json(
+  query : String,
+  limit : Int32,
+  lang_filter : String,
+  tier_filter : String,
+  mmr_lambda_x100 : Int32,
+  use_synonyms : Bool,
+  max_chars : Int32,
+  diverse_sources : Bool,
+) -> String {
   let eff_limit = if limit <= 0 { 6 } else { limit }
   let eff_chars = if max_chars <= 0 { 1600 } else { max_chars }
   let filter = build_filter(lang_filter, tier_filter)
@@ -954,6 +989,7 @@ pub fn ms_retrieve_rag_context_json(
   let ctx = state.engine.retrieve_rag_context(
     query,
     limit=eff_limit,
+    diverse_sources~,
     filter~,
     mmr_lambda=mmr,
     synonyms=syns,
@@ -1290,6 +1326,41 @@ pub fn ms_retrieve_rag_multi_query_json(
   use_synonyms : Bool,
   max_chars : Int32,
 ) -> String {
+  retrieve_rag_multi_query_json(
+    queries_csv, limit, lang_filter, tier_filter, mmr_lambda_x100, use_synonyms,
+    max_chars, false,
+  )
+}
+
+///|
+/// Take one fitting chunk per source per round in the cited RAG prompt.
+#export_name("ms_retrieve_rag_multi_query_diverse_json")
+pub fn ms_retrieve_rag_multi_query_diverse_json(
+  queries_csv : String,
+  limit : Int32,
+  lang_filter : String,
+  tier_filter : String,
+  mmr_lambda_x100 : Int32,
+  use_synonyms : Bool,
+  max_chars : Int32,
+) -> String {
+  retrieve_rag_multi_query_json(
+    queries_csv, limit, lang_filter, tier_filter, mmr_lambda_x100, use_synonyms,
+    max_chars, true,
+  )
+}
+
+///|
+fn retrieve_rag_multi_query_json(
+  queries_csv : String,
+  limit : Int32,
+  lang_filter : String,
+  tier_filter : String,
+  mmr_lambda_x100 : Int32,
+  use_synonyms : Bool,
+  max_chars : Int32,
+  diverse_sources : Bool,
+) -> String {
   let queries = split_query_list(queries_csv)
   let eff_limit = if limit <= 0 { 6 } else { limit }
   let eff_chars = if max_chars <= 0 { 1600 } else { max_chars }
@@ -1307,6 +1378,7 @@ pub fn ms_retrieve_rag_multi_query_json(
   let ctx = state.engine.retrieve_rag_context_multi_query(
     queries,
     limit=eff_limit,
+    diverse_sources~,
     filter~,
     mmr_lambda=mmr,
     synonyms=syns,

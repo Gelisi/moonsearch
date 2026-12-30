@@ -28,9 +28,9 @@ pub fn SearchEngine::register_synonym_rule(Self, String, Array[String]) -> Unit
 pub fn SearchEngine::remove(Self, String) -> Bool
 pub fn SearchEngine::remove_markdown(Self, String) -> Int32
 pub fn SearchEngine::rerank_with_decay(Self, Array[@hybrid.HybridHit], String, @hybrid.DecayConfig) -> Array[@hybrid.HybridHit]
-pub fn SearchEngine::retrieve_rag_context(Self, String, limit? : Int32, strategy? : @hybrid.FusionStrategy, filter? : @hybrid.Filter?, decay? : (String, @hybrid.DecayConfig)?, mmr_lambda? : Double?, synonyms? : @tokenizer.SynonymMap?, synonym_weight? : Double, query_vector? : Array[Double]?, context_config? : @hybrid.RagContextConfig, model? : @inverted.ScoringModel) -> @hybrid.RagContext
-pub fn SearchEngine::retrieve_rag_context_dsl(Self, String, limit? : Int32, strategy? : @hybrid.FusionStrategy, filter? : @hybrid.Filter?, decay? : (String, @hybrid.DecayConfig)?, mmr_lambda? : Double?, query_vector? : Array[Double]?, options? : @query.ParseOptions, model? : @inverted.ScoringModel, strict_dsl? : Bool, context_config? : @hybrid.RagContextConfig) -> Result[@hybrid.RagContext, @query.ParseError]
-pub fn SearchEngine::retrieve_rag_context_multi_query(Self, Array[String], limit? : Int32, rrf_k? : Double, strategy? : @hybrid.FusionStrategy, filter? : @hybrid.Filter?, decay? : (String, @hybrid.DecayConfig)?, mmr_lambda? : Double?, synonyms? : @tokenizer.SynonymMap?, synonym_weight? : Double, context_config? : @hybrid.RagContextConfig, model? : @inverted.ScoringModel) -> @hybrid.RagContext
+pub fn SearchEngine::retrieve_rag_context(Self, String, limit? : Int32, strategy? : @hybrid.FusionStrategy, filter? : @hybrid.Filter?, decay? : (String, @hybrid.DecayConfig)?, mmr_lambda? : Double?, synonyms? : @tokenizer.SynonymMap?, synonym_weight? : Double, query_vector? : Array[Double]?, context_config? : @hybrid.RagContextConfig, model? : @inverted.ScoringModel, diverse_sources? : Bool) -> @hybrid.RagContext
+pub fn SearchEngine::retrieve_rag_context_dsl(Self, String, limit? : Int32, strategy? : @hybrid.FusionStrategy, filter? : @hybrid.Filter?, decay? : (String, @hybrid.DecayConfig)?, mmr_lambda? : Double?, query_vector? : Array[Double]?, options? : @query.ParseOptions, model? : @inverted.ScoringModel, strict_dsl? : Bool, context_config? : @hybrid.RagContextConfig, diverse_sources? : Bool) -> Result[@hybrid.RagContext, @query.ParseError]
+pub fn SearchEngine::retrieve_rag_context_multi_query(Self, Array[String], limit? : Int32, rrf_k? : Double, strategy? : @hybrid.FusionStrategy, filter? : @hybrid.Filter?, decay? : (String, @hybrid.DecayConfig)?, mmr_lambda? : Double?, synonyms? : @tokenizer.SynonymMap?, synonym_weight? : Double, context_config? : @hybrid.RagContextConfig, model? : @inverted.ScoringModel, diverse_sources? : Bool) -> @hybrid.RagContext
 pub fn SearchEngine::search(Self, String, limit? : Int32, model? : @inverted.ScoringModel) -> Array[@inverted.SearchHit]
 pub fn SearchEngine::search_dsl(Self, String, limit? : Int32, options? : @query.ParseOptions, model? : @inverted.ScoringModel) -> Result[Array[@inverted.SearchHit], @query.ParseError]
 pub fn SearchEngine::search_dsl_lenient(Self, String, limit? : Int32, options? : @query.ParseOptions, model? : @inverted.ScoringModel) -> Array[@inverted.SearchHit]
@@ -290,7 +290,7 @@ pub fn VpTree::search_with_stats(Self, Array[Double], k? : Int32) -> (Array[Vect
 pub fn apply_decay(Array[HybridHit], Map[String, @inverted.Document], String, DecayConfig) -> Array[HybridHit]
 pub fn average_pairwise_diversity(Array[String], Map[String, Array[Double]]) -> Double
 pub fn average_precision(Array[HybridHit], Map[String, Double], k? : Int32) -> Double
-pub fn build_rag_context(Array[HybridHit], Map[String, @inverted.Document], config? : RagContextConfig) -> RagContext
+pub fn build_rag_context(Array[HybridHit], Map[String, @inverted.Document], config? : RagContextConfig, diverse_sources? : Bool) -> RagContext
 pub fn compute_decay_factor(Double, DecayConfig) -> Double
 pub fn compute_facets(Array[@inverted.Document], Array[String]) -> Map[String, Array[FacetBucket]]
 pub fn evaluate_batch(Array[Array[HybridHit]], Array[EvalCase], k? : Int32) -> EvalReport
@@ -391,7 +391,9 @@ pub fn ms_init_demo() -> String
 pub fn ms_remove_document(String) -> String
 pub fn ms_remove_markdown(String) -> String
 pub fn ms_reset() -> String
+pub fn ms_retrieve_rag_context_diverse_json(String, Int32, String, String, Int32, Bool, Int32) -> String
 pub fn ms_retrieve_rag_context_json(String, Int32, String, String, Int32, Bool, Int32) -> String
+pub fn ms_retrieve_rag_multi_query_diverse_json(String, Int32, String, String, Int32, Bool, Int32) -> String
 pub fn ms_retrieve_rag_multi_query_json(String, Int32, String, String, Int32, Bool, Int32) -> String
 pub fn ms_search_decay_json(String, String, Int32, String, String, Int32, String, Double, Double, Int32) -> String
 pub fn ms_search_hybrid_vector_json(String, String, Int32, String, String, Int32) -> String

@@ -256,3 +256,127 @@ test "build_rag_context renumbers compact citations after parent grouping and us
   assert_eq(tight.prompt_text, "[1] 🌙")
   assert_eq(tight.skipped_budget, 1)
 }
+
+///|
+test "source rounds respect hit order, deduplication, filtering and standalone documents" {
+  let docs : Map[String, @inverted.Document] = Map([])
+  for
+    (id, source) in [
+      ("a2", "a"),
+      ("a1", "a"),
+      ("b0", "b"),
+      ("b1", "b"),
+      ("a0", "a"),
+    ] {
+    docs.set(
+      id,
+      @inverted.Document::new(
+        id,
+        id,
+        id,
+        metadata=Map([("parent_doc", source)]),
+      ),
+    )
+  }
+  docs.set("c", @inverted.Document::new("c", "c", "c"))
+  docs.set("d", @inverted.Document::new("d", "d", "d"))
+  let hits = [
+    make_hit("missing", 1.0),
+    make_hit("b1", 0.1),
+    make_hit("a2", 0.9),
+    make_hit("a2", 0.89),
+    make_hit("a1", 0.8),
+    make_hit("a0", 0.7),
+    make_hit("b0", 0.6),
+    make_hit("c", 0.5),
+    make_hit("d", 0.5),
+    make_hit("b1", 0.5),
+  ]
+  let ctx = @hybrid.build_rag_context(
+    hits,
+    docs,
+    diverse_sources=true,
+    config=@hybrid.RagContextConfig::new(min_score=0.5),
+  )
+  assert_eq(ctx.citations.map(c => c.doc_id), ["a2", "b0", "c", "d", "a1", "b1"])
+  assert_eq(ctx.skipped_score, 1)
+  assert_eq(ctx.skipped_budget, 1)
+  assert_eq(ctx.citations[5].index, 6)
+  assert_eq(ctx.citations[5].score, 0.5)
+  assert_eq(ctx.total_chars, ctx.prompt_text.char_length())
+}
+
+///|
+test "a source gets to try its next fitting chunk before another source repeats" {
+  let docs : Map[String, @inverted.Document] = Map([])
+  for
+    (id, source, body) in [
+      ("a1", "a", "甲"),
+      ("a2", "a", "乙"),
+      ("b1", "b", "超出预算"),
+      ("b2", "b", "🌙"),
+    ] {
+    docs.set(
+      id,
+      @inverted.Document::new(
+        id,
+        id,
+        body,
+        metadata=Map([("parent_doc", source)]),
+      ),
+    )
+  }
+  let hits = ["a1", "a2", "b1", "b2"].map(id => make_hit(id, 0.8))
+  let ctx = @hybrid.build_rag_context(
+    hits,
+    docs,
+    diverse_sources=true,
+    config=@hybrid.RagContextConfig::new(
+      max_chars=3,
+      include_citations=false,
+      separator="|",
+    ),
+  )
+  assert_eq(ctx.prompt_text, "甲|🌙")
+  assert_eq(ctx.citations.map(c => c.doc_id), ["a1", "b2"])
+  assert_eq(ctx.skipped_budget, 2)
+  assert_eq(ctx.total_chars, 3)
+}
+
+///|
+test "source rounds keep filling when only one source remains" {
+  let docs : Map[String, @inverted.Document] = Map([])
+  let hits : Array[@hybrid.HybridHit] = []
+  for i = 0; i < 12; i = i + 1 {
+    let id = "guide#\{i}"
+    docs.set(
+      id,
+      @inverted.Document::new(
+        id,
+        "手册",
+        "检索🌙",
+        metadata=Map([("parent_doc", "guide")]),
+      ),
+    )
+    hits.push(make_hit(id, 0.8))
+  }
+  for budget in [0, 1, 7, 99, 224, 225, 233, 500] {
+    let config = @hybrid.RagContextConfig::new(
+      max_chars=budget,
+      max_chunks=12,
+      group_by_parent=false,
+    )
+    let ctx = @hybrid.build_rag_context(
+      hits,
+      docs,
+      config~,
+      diverse_sources=true,
+    )
+    assert_eq(ctx, @hybrid.build_rag_context(hits, docs, config~))
+    assert_true(ctx.total_chars <= budget)
+    assert_eq(ctx.total_chars, ctx.prompt_text.char_length())
+    if budget == 500 {
+      assert_eq(ctx.citations.length(), 12)
+    }
+  }
+}

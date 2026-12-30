@@ -284,11 +284,16 @@ function _M0TPB8MutLocalGORPC16string10StringViewE(param0) {
 function $compare_int(a, b) {
   return (a >= b) - (a <= b);
 }
+function _M0TPB9ArrayViewGURP36Gelisi10moonsearch6hybrid9HybridHitRP36Gelisi10moonsearch8inverted8DocumentEE(param0, param1, param2) {
+  this.buf = param0;
+  this.start = param1;
+  this.end = param2;
+}
 function _M0TPB5ArrayGyE(param0, param1) {
   this.buf = param0;
   this.len = param1;
 }
-function _M0TPB5ArrayGRP36Gelisi10moonsearch8inverted7PostingE(param0, param1) {
+function _M0TPB5ArrayGRPB4IterGURP36Gelisi10moonsearch6hybrid9HybridHitRP36Gelisi10moonsearch8inverted8DocumentEEE(param0, param1) {
   this.buf = param0;
   this.len = param1;
 }
@@ -548,6 +553,14 @@ function _M0TPB5EntryGiUdRPB5ArrayGsEEE(param0, param1, param2, param3, param4, 
   this.key = param4;
   this.value = param5;
 }
+function _M0TPB5EntryGsRPB5ArrayGURP36Gelisi10moonsearch6hybrid9HybridHitRP36Gelisi10moonsearch8inverted8DocumentEEE(param0, param1, param2, param3, param4, param5) {
+  this.prev = param0;
+  this.next = param1;
+  this.psl = param2;
+  this.hash = param3;
+  this.key = param4;
+  this.value = param5;
+}
 function _M0TPB5EntryGiRP36Gelisi10moonsearch8inverted7PostingE(param0, param1, param2, param3, param4, param5) {
   this.prev = param0;
   this.next = param1;
@@ -605,6 +618,10 @@ function _M0TPB12MutArrayViewGdE(param0, param1, param2) {
   this.buf = param0;
   this.start = param1;
   this.end = param2;
+}
+function _M0TPB5ArrayGRP36Gelisi10moonsearch8inverted7PostingE(param0, param1) {
+  this.buf = param0;
+  this.len = param1;
 }
 function _M0DTPC16result6ResultGUiRPC16string10StringViewbERPB7FailureE3Err(param0) {
   this._0 = param0;
@@ -1304,14 +1321,28 @@ function _M0TPB5ArrayGRP36Gelisi10moonsearch6hybrid13SelectedChunkE(param0, para
   this.buf = param0;
   this.len = param1;
 }
-function _M0TP36Gelisi10moonsearch6hybrid13SelectedChunk(param0, param1, param2, param3, param4, param5, param6) {
-  this.doc_id = param0;
-  this.parent_doc = param1;
-  this.chunk_index = param2;
-  this.title = param3;
-  this.body = param4;
-  this.score = param5;
-  this.original_rank = param6;
+function _M0TPB9ArrayViewGUsRPB5ArrayGURP36Gelisi10moonsearch6hybrid9HybridHitRP36Gelisi10moonsearch8inverted8DocumentEEEE(param0, param1, param2) {
+  this.buf = param0;
+  this.start = param1;
+  this.end = param2;
+}
+function _M0TPB5ArrayGRPB5ArrayGURP36Gelisi10moonsearch6hybrid9HybridHitRP36Gelisi10moonsearch8inverted8DocumentEEE(param0, param1) {
+  this.buf = param0;
+  this.len = param1;
+}
+function _M0TPB5ArrayGURP36Gelisi10moonsearch6hybrid9HybridHitRP36Gelisi10moonsearch8inverted8DocumentEE(param0, param1) {
+  this.buf = param0;
+  this.len = param1;
+}
+function _M0TP36Gelisi10moonsearch6hybrid13SelectedChunk(param0, param1, param2, param3, param4, param5, param6, param7) {
+  this.citation_format = param0;
+  this.doc_id = param1;
+  this.parent_doc = param2;
+  this.chunk_index = param3;
+  this.title = param4;
+  this.body = param5;
+  this.score = param6;
+  this.original_rank = param7;
 }
 function _M0TP36Gelisi10moonsearch6hybrid11RagCitation(param0, param1, param2, param3, param4, param5, param6) {
   this.index = param0;
@@ -1675,13 +1706,13 @@ function _M0TPB5ArrayGRP36Gelisi10moonsearch6hybrid8EvalCaseE(param0, param1) {
   this.len = param1;
 }
 var _M0FP092moonbitlang_2fcore_2fbuiltin_2fStringBuilder_24as_24_40moonbitlang_2fcore_2fbuiltin_2eLogger = { method_0: _M0IPB13StringBuilderPB6Logger13write__string, method_1: _M0IP016_24default__implPB6Logger16write__substringGRPB13StringBuilderE, method_2: _M0IPB13StringBuilderPB6Logger11write__view, method_3: _M0IPB13StringBuilderPB6Logger11write__char, method_4: _M0IP016_24default__implPB6Logger28write__string__interpolationGRPB13StringBuilderE, method_5: _M0IP016_24default__implPB6Logger5writeGRPB13StringBuilderE };
-var _M0MPC16uint646UInt647mul__hiN4maskS1361 = 4294967295n;
-var _M0MPB4Iter4nextN6constrS1411GUiRP36Gelisi10moonsearch8inverted7PostingEE = 0;
-var _M0MPB4Iter4nextN6constrS1412GUiRP36Gelisi10moonsearch8inverted7PostingEE = 0;
-var _M0MPB4Iter4nextN6constrS1483GcE = 0;
-var _M0MPB4Iter4nextN6constrS1484GcE = 0;
-var _M0MPB4Iter4IterN6constrS1527GUiRP36Gelisi10moonsearch8inverted7PostingEE = 0;
-var _M0MPB4Iter4IterN6constrS1587GcE = 0;
+var _M0MPC16uint646UInt647mul__hiN4maskS1458 = 4294967295n;
+var _M0MPB4Iter4nextN6constrS1508GUiRP36Gelisi10moonsearch8inverted7PostingEE = 0;
+var _M0MPB4Iter4nextN6constrS1509GUiRP36Gelisi10moonsearch8inverted7PostingEE = 0;
+var _M0MPB4Iter4nextN6constrS1588GcE = 0;
+var _M0MPB4Iter4nextN6constrS1589GcE = 0;
+var _M0MPB4Iter4IterN6constrS1632GUiRP36Gelisi10moonsearch8inverted7PostingEE = 0;
+var _M0MPB4Iter4IterN6constrS1698GcE = 0;
 var _M0FPC16double14not__a__number = $i64_reinterpret_f64(9221120237041090561n);
 var _M0FPC16double8infinity = $i64_reinterpret_f64(9218868437227405312n);
 var _M0FPC16double13neg__infinity = $i64_reinterpret_f64(18442240474082181120n);
@@ -1696,155 +1727,156 @@ var _M0FPC28internal7strconv25max__exponent__fast__path = 22n;
 var _M0FPC28internal7strconv36max__exponent__disguised__fast__path = 37n;
 var _M0FPC28internal7strconv25max__mantissa__fast__path = 9007199254740992n;
 var _M0FPC28internal7strconv6powtab = [1, 3, 6, 9, 13, 16, 19, 23, 26, 29, 33, 36, 39, 43, 46, 49, 53, 56, 59];
-var _M0FPC28internal7strconv19left__shift__cheatsN5tupleS6298 = { _0: 0, _1: "" };
-var _M0FPC28internal7strconv19left__shift__cheatsN5tupleS6299 = { _0: 1, _1: "5" };
-var _M0FPC28internal7strconv19left__shift__cheatsN5tupleS6300 = { _0: 1, _1: "25" };
-var _M0FPC28internal7strconv19left__shift__cheatsN5tupleS6301 = { _0: 1, _1: "125" };
-var _M0FPC28internal7strconv19left__shift__cheatsN5tupleS6302 = { _0: 2, _1: "625" };
-var _M0FPC28internal7strconv19left__shift__cheatsN5tupleS6303 = { _0: 2, _1: "3125" };
-var _M0FPC28internal7strconv19left__shift__cheatsN5tupleS6304 = { _0: 2, _1: "15625" };
-var _M0FPC28internal7strconv19left__shift__cheatsN5tupleS6305 = { _0: 3, _1: "78125" };
-var _M0FPC28internal7strconv19left__shift__cheatsN5tupleS6306 = { _0: 3, _1: "390625" };
-var _M0FPC28internal7strconv19left__shift__cheatsN5tupleS6307 = { _0: 3, _1: "1953125" };
-var _M0FPC28internal7strconv19left__shift__cheatsN5tupleS6308 = { _0: 4, _1: "9765625" };
-var _M0FPC28internal7strconv19left__shift__cheatsN5tupleS6309 = { _0: 4, _1: "48828125" };
-var _M0FPC28internal7strconv19left__shift__cheatsN5tupleS6310 = { _0: 4, _1: "244140625" };
-var _M0FPC28internal7strconv19left__shift__cheatsN5tupleS6311 = { _0: 4, _1: "1220703125" };
-var _M0FPC28internal7strconv19left__shift__cheatsN5tupleS6312 = { _0: 5, _1: "6103515625" };
-var _M0FPC28internal7strconv19left__shift__cheatsN5tupleS6313 = { _0: 5, _1: "30517578125" };
-var _M0FPC28internal7strconv19left__shift__cheatsN5tupleS6314 = { _0: 5, _1: "152587890625" };
-var _M0FPC28internal7strconv19left__shift__cheatsN5tupleS6315 = { _0: 6, _1: "762939453125" };
-var _M0FPC28internal7strconv19left__shift__cheatsN5tupleS6316 = { _0: 6, _1: "3814697265625" };
-var _M0FPC28internal7strconv19left__shift__cheatsN5tupleS6317 = { _0: 6, _1: "19073486328125" };
-var _M0FPC28internal7strconv19left__shift__cheatsN5tupleS6318 = { _0: 7, _1: "95367431640625" };
-var _M0FPC28internal7strconv19left__shift__cheatsN5tupleS6319 = { _0: 7, _1: "476837158203125" };
-var _M0FPC28internal7strconv19left__shift__cheatsN5tupleS6320 = { _0: 7, _1: "2384185791015625" };
-var _M0FPC28internal7strconv19left__shift__cheatsN5tupleS6321 = { _0: 7, _1: "11920928955078125" };
-var _M0FPC28internal7strconv19left__shift__cheatsN5tupleS6322 = { _0: 8, _1: "59604644775390625" };
-var _M0FPC28internal7strconv19left__shift__cheatsN5tupleS6323 = { _0: 8, _1: "298023223876953125" };
-var _M0FPC28internal7strconv19left__shift__cheatsN5tupleS6324 = { _0: 8, _1: "1490116119384765625" };
-var _M0FPC28internal7strconv19left__shift__cheatsN5tupleS6325 = { _0: 9, _1: "7450580596923828125" };
-var _M0FPC28internal7strconv19left__shift__cheatsN5tupleS6326 = { _0: 9, _1: "37252902984619140625" };
-var _M0FPC28internal7strconv19left__shift__cheatsN5tupleS6327 = { _0: 9, _1: "186264514923095703125" };
-var _M0FPC28internal7strconv19left__shift__cheatsN5tupleS6328 = { _0: 10, _1: "931322574615478515625" };
-var _M0FPC28internal7strconv19left__shift__cheatsN5tupleS6329 = { _0: 10, _1: "4656612873077392578125" };
-var _M0FPC28internal7strconv19left__shift__cheatsN5tupleS6330 = { _0: 10, _1: "23283064365386962890625" };
-var _M0FPC28internal7strconv19left__shift__cheatsN5tupleS6331 = { _0: 10, _1: "116415321826934814453125" };
-var _M0FPC28internal7strconv19left__shift__cheatsN5tupleS6332 = { _0: 11, _1: "582076609134674072265625" };
-var _M0FPC28internal7strconv19left__shift__cheatsN5tupleS6333 = { _0: 11, _1: "2910383045673370361328125" };
-var _M0FPC28internal7strconv19left__shift__cheatsN5tupleS6334 = { _0: 11, _1: "14551915228366851806640625" };
-var _M0FPC28internal7strconv19left__shift__cheatsN5tupleS6335 = { _0: 12, _1: "72759576141834259033203125" };
-var _M0FPC28internal7strconv19left__shift__cheatsN5tupleS6336 = { _0: 12, _1: "363797880709171295166015625" };
-var _M0FPC28internal7strconv19left__shift__cheatsN5tupleS6337 = { _0: 12, _1: "1818989403545856475830078125" };
-var _M0FPC28internal7strconv19left__shift__cheatsN5tupleS6338 = { _0: 13, _1: "9094947017729282379150390625" };
-var _M0FPC28internal7strconv19left__shift__cheatsN5tupleS6339 = { _0: 13, _1: "45474735088646411895751953125" };
-var _M0FPC28internal7strconv19left__shift__cheatsN5tupleS6340 = { _0: 13, _1: "227373675443232059478759765625" };
-var _M0FPC28internal7strconv19left__shift__cheatsN5tupleS6341 = { _0: 13, _1: "1136868377216160297393798828125" };
-var _M0FPC28internal7strconv19left__shift__cheatsN5tupleS6342 = { _0: 14, _1: "5684341886080801486968994140625" };
-var _M0FPC28internal7strconv19left__shift__cheatsN5tupleS6343 = { _0: 14, _1: "28421709430404007434844970703125" };
-var _M0FPC28internal7strconv19left__shift__cheatsN5tupleS6344 = { _0: 14, _1: "142108547152020037174224853515625" };
-var _M0FPC28internal7strconv19left__shift__cheatsN5tupleS6345 = { _0: 15, _1: "710542735760100185871124267578125" };
-var _M0FPC28internal7strconv19left__shift__cheatsN5tupleS6346 = { _0: 15, _1: "3552713678800500929355621337890625" };
-var _M0FPC28internal7strconv19left__shift__cheatsN5tupleS6347 = { _0: 15, _1: "17763568394002504646778106689453125" };
-var _M0FPC28internal7strconv19left__shift__cheatsN5tupleS6348 = { _0: 16, _1: "88817841970012523233890533447265625" };
-var _M0FPC28internal7strconv19left__shift__cheatsN5tupleS6349 = { _0: 16, _1: "444089209850062616169452667236328125" };
-var _M0FPC28internal7strconv19left__shift__cheatsN5tupleS6350 = { _0: 16, _1: "2220446049250313080847263336181640625" };
-var _M0FPC28internal7strconv19left__shift__cheatsN5tupleS6351 = { _0: 16, _1: "11102230246251565404236316680908203125" };
-var _M0FPC28internal7strconv19left__shift__cheatsN5tupleS6352 = { _0: 17, _1: "55511151231257827021181583404541015625" };
-var _M0FPC28internal7strconv19left__shift__cheatsN5tupleS6353 = { _0: 17, _1: "277555756156289135105907917022705078125" };
-var _M0FPC28internal7strconv19left__shift__cheatsN5tupleS6354 = { _0: 17, _1: "1387778780781445675529539585113525390625" };
-var _M0FPC28internal7strconv19left__shift__cheatsN5tupleS6355 = { _0: 18, _1: "6938893903907228377647697925567626953125" };
-var _M0FPC28internal7strconv19left__shift__cheatsN5tupleS6356 = { _0: 18, _1: "34694469519536141888238489627838134765625" };
-var _M0FPC28internal7strconv19left__shift__cheatsN5tupleS6357 = { _0: 18, _1: "173472347597680709441192448139190673828125" };
-var _M0FPC28internal7strconv19left__shift__cheatsN5tupleS6358 = { _0: 19, _1: "867361737988403547205962240695953369140625" };
-var _M0FPC28internal7strconv19left__shift__cheats = [_M0FPC28internal7strconv19left__shift__cheatsN5tupleS6298, _M0FPC28internal7strconv19left__shift__cheatsN5tupleS6299, _M0FPC28internal7strconv19left__shift__cheatsN5tupleS6300, _M0FPC28internal7strconv19left__shift__cheatsN5tupleS6301, _M0FPC28internal7strconv19left__shift__cheatsN5tupleS6302, _M0FPC28internal7strconv19left__shift__cheatsN5tupleS6303, _M0FPC28internal7strconv19left__shift__cheatsN5tupleS6304, _M0FPC28internal7strconv19left__shift__cheatsN5tupleS6305, _M0FPC28internal7strconv19left__shift__cheatsN5tupleS6306, _M0FPC28internal7strconv19left__shift__cheatsN5tupleS6307, _M0FPC28internal7strconv19left__shift__cheatsN5tupleS6308, _M0FPC28internal7strconv19left__shift__cheatsN5tupleS6309, _M0FPC28internal7strconv19left__shift__cheatsN5tupleS6310, _M0FPC28internal7strconv19left__shift__cheatsN5tupleS6311, _M0FPC28internal7strconv19left__shift__cheatsN5tupleS6312, _M0FPC28internal7strconv19left__shift__cheatsN5tupleS6313, _M0FPC28internal7strconv19left__shift__cheatsN5tupleS6314, _M0FPC28internal7strconv19left__shift__cheatsN5tupleS6315, _M0FPC28internal7strconv19left__shift__cheatsN5tupleS6316, _M0FPC28internal7strconv19left__shift__cheatsN5tupleS6317, _M0FPC28internal7strconv19left__shift__cheatsN5tupleS6318, _M0FPC28internal7strconv19left__shift__cheatsN5tupleS6319, _M0FPC28internal7strconv19left__shift__cheatsN5tupleS6320, _M0FPC28internal7strconv19left__shift__cheatsN5tupleS6321, _M0FPC28internal7strconv19left__shift__cheatsN5tupleS6322, _M0FPC28internal7strconv19left__shift__cheatsN5tupleS6323, _M0FPC28internal7strconv19left__shift__cheatsN5tupleS6324, _M0FPC28internal7strconv19left__shift__cheatsN5tupleS6325, _M0FPC28internal7strconv19left__shift__cheatsN5tupleS6326, _M0FPC28internal7strconv19left__shift__cheatsN5tupleS6327, _M0FPC28internal7strconv19left__shift__cheatsN5tupleS6328, _M0FPC28internal7strconv19left__shift__cheatsN5tupleS6329, _M0FPC28internal7strconv19left__shift__cheatsN5tupleS6330, _M0FPC28internal7strconv19left__shift__cheatsN5tupleS6331, _M0FPC28internal7strconv19left__shift__cheatsN5tupleS6332, _M0FPC28internal7strconv19left__shift__cheatsN5tupleS6333, _M0FPC28internal7strconv19left__shift__cheatsN5tupleS6334, _M0FPC28internal7strconv19left__shift__cheatsN5tupleS6335, _M0FPC28internal7strconv19left__shift__cheatsN5tupleS6336, _M0FPC28internal7strconv19left__shift__cheatsN5tupleS6337, _M0FPC28internal7strconv19left__shift__cheatsN5tupleS6338, _M0FPC28internal7strconv19left__shift__cheatsN5tupleS6339, _M0FPC28internal7strconv19left__shift__cheatsN5tupleS6340, _M0FPC28internal7strconv19left__shift__cheatsN5tupleS6341, _M0FPC28internal7strconv19left__shift__cheatsN5tupleS6342, _M0FPC28internal7strconv19left__shift__cheatsN5tupleS6343, _M0FPC28internal7strconv19left__shift__cheatsN5tupleS6344, _M0FPC28internal7strconv19left__shift__cheatsN5tupleS6345, _M0FPC28internal7strconv19left__shift__cheatsN5tupleS6346, _M0FPC28internal7strconv19left__shift__cheatsN5tupleS6347, _M0FPC28internal7strconv19left__shift__cheatsN5tupleS6348, _M0FPC28internal7strconv19left__shift__cheatsN5tupleS6349, _M0FPC28internal7strconv19left__shift__cheatsN5tupleS6350, _M0FPC28internal7strconv19left__shift__cheatsN5tupleS6351, _M0FPC28internal7strconv19left__shift__cheatsN5tupleS6352, _M0FPC28internal7strconv19left__shift__cheatsN5tupleS6353, _M0FPC28internal7strconv19left__shift__cheatsN5tupleS6354, _M0FPC28internal7strconv19left__shift__cheatsN5tupleS6355, _M0FPC28internal7strconv19left__shift__cheatsN5tupleS6356, _M0FPC28internal7strconv19left__shift__cheatsN5tupleS6357, _M0FPC28internal7strconv19left__shift__cheatsN5tupleS6358];
+var _M0FPC28internal7strconv19left__shift__cheatsN5tupleS6569 = { _0: 0, _1: "" };
+var _M0FPC28internal7strconv19left__shift__cheatsN5tupleS6570 = { _0: 1, _1: "5" };
+var _M0FPC28internal7strconv19left__shift__cheatsN5tupleS6571 = { _0: 1, _1: "25" };
+var _M0FPC28internal7strconv19left__shift__cheatsN5tupleS6572 = { _0: 1, _1: "125" };
+var _M0FPC28internal7strconv19left__shift__cheatsN5tupleS6573 = { _0: 2, _1: "625" };
+var _M0FPC28internal7strconv19left__shift__cheatsN5tupleS6574 = { _0: 2, _1: "3125" };
+var _M0FPC28internal7strconv19left__shift__cheatsN5tupleS6575 = { _0: 2, _1: "15625" };
+var _M0FPC28internal7strconv19left__shift__cheatsN5tupleS6576 = { _0: 3, _1: "78125" };
+var _M0FPC28internal7strconv19left__shift__cheatsN5tupleS6577 = { _0: 3, _1: "390625" };
+var _M0FPC28internal7strconv19left__shift__cheatsN5tupleS6578 = { _0: 3, _1: "1953125" };
+var _M0FPC28internal7strconv19left__shift__cheatsN5tupleS6579 = { _0: 4, _1: "9765625" };
+var _M0FPC28internal7strconv19left__shift__cheatsN5tupleS6580 = { _0: 4, _1: "48828125" };
+var _M0FPC28internal7strconv19left__shift__cheatsN5tupleS6581 = { _0: 4, _1: "244140625" };
+var _M0FPC28internal7strconv19left__shift__cheatsN5tupleS6582 = { _0: 4, _1: "1220703125" };
+var _M0FPC28internal7strconv19left__shift__cheatsN5tupleS6583 = { _0: 5, _1: "6103515625" };
+var _M0FPC28internal7strconv19left__shift__cheatsN5tupleS6584 = { _0: 5, _1: "30517578125" };
+var _M0FPC28internal7strconv19left__shift__cheatsN5tupleS6585 = { _0: 5, _1: "152587890625" };
+var _M0FPC28internal7strconv19left__shift__cheatsN5tupleS6586 = { _0: 6, _1: "762939453125" };
+var _M0FPC28internal7strconv19left__shift__cheatsN5tupleS6587 = { _0: 6, _1: "3814697265625" };
+var _M0FPC28internal7strconv19left__shift__cheatsN5tupleS6588 = { _0: 6, _1: "19073486328125" };
+var _M0FPC28internal7strconv19left__shift__cheatsN5tupleS6589 = { _0: 7, _1: "95367431640625" };
+var _M0FPC28internal7strconv19left__shift__cheatsN5tupleS6590 = { _0: 7, _1: "476837158203125" };
+var _M0FPC28internal7strconv19left__shift__cheatsN5tupleS6591 = { _0: 7, _1: "2384185791015625" };
+var _M0FPC28internal7strconv19left__shift__cheatsN5tupleS6592 = { _0: 7, _1: "11920928955078125" };
+var _M0FPC28internal7strconv19left__shift__cheatsN5tupleS6593 = { _0: 8, _1: "59604644775390625" };
+var _M0FPC28internal7strconv19left__shift__cheatsN5tupleS6594 = { _0: 8, _1: "298023223876953125" };
+var _M0FPC28internal7strconv19left__shift__cheatsN5tupleS6595 = { _0: 8, _1: "1490116119384765625" };
+var _M0FPC28internal7strconv19left__shift__cheatsN5tupleS6596 = { _0: 9, _1: "7450580596923828125" };
+var _M0FPC28internal7strconv19left__shift__cheatsN5tupleS6597 = { _0: 9, _1: "37252902984619140625" };
+var _M0FPC28internal7strconv19left__shift__cheatsN5tupleS6598 = { _0: 9, _1: "186264514923095703125" };
+var _M0FPC28internal7strconv19left__shift__cheatsN5tupleS6599 = { _0: 10, _1: "931322574615478515625" };
+var _M0FPC28internal7strconv19left__shift__cheatsN5tupleS6600 = { _0: 10, _1: "4656612873077392578125" };
+var _M0FPC28internal7strconv19left__shift__cheatsN5tupleS6601 = { _0: 10, _1: "23283064365386962890625" };
+var _M0FPC28internal7strconv19left__shift__cheatsN5tupleS6602 = { _0: 10, _1: "116415321826934814453125" };
+var _M0FPC28internal7strconv19left__shift__cheatsN5tupleS6603 = { _0: 11, _1: "582076609134674072265625" };
+var _M0FPC28internal7strconv19left__shift__cheatsN5tupleS6604 = { _0: 11, _1: "2910383045673370361328125" };
+var _M0FPC28internal7strconv19left__shift__cheatsN5tupleS6605 = { _0: 11, _1: "14551915228366851806640625" };
+var _M0FPC28internal7strconv19left__shift__cheatsN5tupleS6606 = { _0: 12, _1: "72759576141834259033203125" };
+var _M0FPC28internal7strconv19left__shift__cheatsN5tupleS6607 = { _0: 12, _1: "363797880709171295166015625" };
+var _M0FPC28internal7strconv19left__shift__cheatsN5tupleS6608 = { _0: 12, _1: "1818989403545856475830078125" };
+var _M0FPC28internal7strconv19left__shift__cheatsN5tupleS6609 = { _0: 13, _1: "9094947017729282379150390625" };
+var _M0FPC28internal7strconv19left__shift__cheatsN5tupleS6610 = { _0: 13, _1: "45474735088646411895751953125" };
+var _M0FPC28internal7strconv19left__shift__cheatsN5tupleS6611 = { _0: 13, _1: "227373675443232059478759765625" };
+var _M0FPC28internal7strconv19left__shift__cheatsN5tupleS6612 = { _0: 13, _1: "1136868377216160297393798828125" };
+var _M0FPC28internal7strconv19left__shift__cheatsN5tupleS6613 = { _0: 14, _1: "5684341886080801486968994140625" };
+var _M0FPC28internal7strconv19left__shift__cheatsN5tupleS6614 = { _0: 14, _1: "28421709430404007434844970703125" };
+var _M0FPC28internal7strconv19left__shift__cheatsN5tupleS6615 = { _0: 14, _1: "142108547152020037174224853515625" };
+var _M0FPC28internal7strconv19left__shift__cheatsN5tupleS6616 = { _0: 15, _1: "710542735760100185871124267578125" };
+var _M0FPC28internal7strconv19left__shift__cheatsN5tupleS6617 = { _0: 15, _1: "3552713678800500929355621337890625" };
+var _M0FPC28internal7strconv19left__shift__cheatsN5tupleS6618 = { _0: 15, _1: "17763568394002504646778106689453125" };
+var _M0FPC28internal7strconv19left__shift__cheatsN5tupleS6619 = { _0: 16, _1: "88817841970012523233890533447265625" };
+var _M0FPC28internal7strconv19left__shift__cheatsN5tupleS6620 = { _0: 16, _1: "444089209850062616169452667236328125" };
+var _M0FPC28internal7strconv19left__shift__cheatsN5tupleS6621 = { _0: 16, _1: "2220446049250313080847263336181640625" };
+var _M0FPC28internal7strconv19left__shift__cheatsN5tupleS6622 = { _0: 16, _1: "11102230246251565404236316680908203125" };
+var _M0FPC28internal7strconv19left__shift__cheatsN5tupleS6623 = { _0: 17, _1: "55511151231257827021181583404541015625" };
+var _M0FPC28internal7strconv19left__shift__cheatsN5tupleS6624 = { _0: 17, _1: "277555756156289135105907917022705078125" };
+var _M0FPC28internal7strconv19left__shift__cheatsN5tupleS6625 = { _0: 17, _1: "1387778780781445675529539585113525390625" };
+var _M0FPC28internal7strconv19left__shift__cheatsN5tupleS6626 = { _0: 18, _1: "6938893903907228377647697925567626953125" };
+var _M0FPC28internal7strconv19left__shift__cheatsN5tupleS6627 = { _0: 18, _1: "34694469519536141888238489627838134765625" };
+var _M0FPC28internal7strconv19left__shift__cheatsN5tupleS6628 = { _0: 18, _1: "173472347597680709441192448139190673828125" };
+var _M0FPC28internal7strconv19left__shift__cheatsN5tupleS6629 = { _0: 19, _1: "867361737988403547205962240695953369140625" };
+var _M0FPC28internal7strconv19left__shift__cheats = [_M0FPC28internal7strconv19left__shift__cheatsN5tupleS6569, _M0FPC28internal7strconv19left__shift__cheatsN5tupleS6570, _M0FPC28internal7strconv19left__shift__cheatsN5tupleS6571, _M0FPC28internal7strconv19left__shift__cheatsN5tupleS6572, _M0FPC28internal7strconv19left__shift__cheatsN5tupleS6573, _M0FPC28internal7strconv19left__shift__cheatsN5tupleS6574, _M0FPC28internal7strconv19left__shift__cheatsN5tupleS6575, _M0FPC28internal7strconv19left__shift__cheatsN5tupleS6576, _M0FPC28internal7strconv19left__shift__cheatsN5tupleS6577, _M0FPC28internal7strconv19left__shift__cheatsN5tupleS6578, _M0FPC28internal7strconv19left__shift__cheatsN5tupleS6579, _M0FPC28internal7strconv19left__shift__cheatsN5tupleS6580, _M0FPC28internal7strconv19left__shift__cheatsN5tupleS6581, _M0FPC28internal7strconv19left__shift__cheatsN5tupleS6582, _M0FPC28internal7strconv19left__shift__cheatsN5tupleS6583, _M0FPC28internal7strconv19left__shift__cheatsN5tupleS6584, _M0FPC28internal7strconv19left__shift__cheatsN5tupleS6585, _M0FPC28internal7strconv19left__shift__cheatsN5tupleS6586, _M0FPC28internal7strconv19left__shift__cheatsN5tupleS6587, _M0FPC28internal7strconv19left__shift__cheatsN5tupleS6588, _M0FPC28internal7strconv19left__shift__cheatsN5tupleS6589, _M0FPC28internal7strconv19left__shift__cheatsN5tupleS6590, _M0FPC28internal7strconv19left__shift__cheatsN5tupleS6591, _M0FPC28internal7strconv19left__shift__cheatsN5tupleS6592, _M0FPC28internal7strconv19left__shift__cheatsN5tupleS6593, _M0FPC28internal7strconv19left__shift__cheatsN5tupleS6594, _M0FPC28internal7strconv19left__shift__cheatsN5tupleS6595, _M0FPC28internal7strconv19left__shift__cheatsN5tupleS6596, _M0FPC28internal7strconv19left__shift__cheatsN5tupleS6597, _M0FPC28internal7strconv19left__shift__cheatsN5tupleS6598, _M0FPC28internal7strconv19left__shift__cheatsN5tupleS6599, _M0FPC28internal7strconv19left__shift__cheatsN5tupleS6600, _M0FPC28internal7strconv19left__shift__cheatsN5tupleS6601, _M0FPC28internal7strconv19left__shift__cheatsN5tupleS6602, _M0FPC28internal7strconv19left__shift__cheatsN5tupleS6603, _M0FPC28internal7strconv19left__shift__cheatsN5tupleS6604, _M0FPC28internal7strconv19left__shift__cheatsN5tupleS6605, _M0FPC28internal7strconv19left__shift__cheatsN5tupleS6606, _M0FPC28internal7strconv19left__shift__cheatsN5tupleS6607, _M0FPC28internal7strconv19left__shift__cheatsN5tupleS6608, _M0FPC28internal7strconv19left__shift__cheatsN5tupleS6609, _M0FPC28internal7strconv19left__shift__cheatsN5tupleS6610, _M0FPC28internal7strconv19left__shift__cheatsN5tupleS6611, _M0FPC28internal7strconv19left__shift__cheatsN5tupleS6612, _M0FPC28internal7strconv19left__shift__cheatsN5tupleS6613, _M0FPC28internal7strconv19left__shift__cheatsN5tupleS6614, _M0FPC28internal7strconv19left__shift__cheatsN5tupleS6615, _M0FPC28internal7strconv19left__shift__cheatsN5tupleS6616, _M0FPC28internal7strconv19left__shift__cheatsN5tupleS6617, _M0FPC28internal7strconv19left__shift__cheatsN5tupleS6618, _M0FPC28internal7strconv19left__shift__cheatsN5tupleS6619, _M0FPC28internal7strconv19left__shift__cheatsN5tupleS6620, _M0FPC28internal7strconv19left__shift__cheatsN5tupleS6621, _M0FPC28internal7strconv19left__shift__cheatsN5tupleS6622, _M0FPC28internal7strconv19left__shift__cheatsN5tupleS6623, _M0FPC28internal7strconv19left__shift__cheatsN5tupleS6624, _M0FPC28internal7strconv19left__shift__cheatsN5tupleS6625, _M0FPC28internal7strconv19left__shift__cheatsN5tupleS6626, _M0FPC28internal7strconv19left__shift__cheatsN5tupleS6627, _M0FPC28internal7strconv19left__shift__cheatsN5tupleS6628, _M0FPC28internal7strconv19left__shift__cheatsN5tupleS6629];
 var _M0FPC28internal7strconv10int__pow10 = [1n, 10n, 100n, 1000n, 10000n, 100000n, 1000000n, 10000000n, 100000000n, 1000000000n, 10000000000n, 100000000000n, 1000000000000n, 10000000000000n, 100000000000000n, 1000000000000000n];
 var _M0FPC28internal7strconv5table = [1, 10, 100, 1000, 10000, 100000, 1000000, 10000000, 100000000, 1000000000, 10000000000, 100000000000, 1e+12, 1e+13, 1e+14, 1e+15, 1e+16, 1e+17, 1e+18, 1e+19, 1e+20, 1e+21, 1e+22, 0, 0, 0, 0, 0, 0, 0, 0, 0];
-var _M0FPC28internal7strconv12checked__mulN6constrS6556 = 0n;
-var _M0MP36Gelisi10moonsearch7chunker13ChunkerConfig7defaultN6recordS6831 = new _M0TP36Gelisi10moonsearch7chunker13ChunkerConfig(512, 64, 24, true, true);
-var _M0MP36Gelisi10moonsearch8inverted10Bm25Config7defaultN6recordS8051 = new _M0TP36Gelisi10moonsearch8inverted10Bm25Config(1.2, 0.75, 2.5, 1);
-var _M0MP36Gelisi10moonsearch6vector10HnswConfig7defaultN6recordS9128 = new _M0TP36Gelisi10moonsearch6vector10HnswConfig(12, 24, 64, 48, 0, 11400714819323198485n);
-var _M0MP36Gelisi10moonsearch6hybrid15HighlightConfig7defaultN6recordS10596 = new _M0TP36Gelisi10moonsearch6hybrid15HighlightConfig(160, "<mark>", "</mark>", "...");
-var _M0MP36Gelisi10moonsearch6hybrid14FusionStrategy12default__rrfN6constrS10692 = new _M0DTP36Gelisi10moonsearch6hybrid14FusionStrategy3Rrf(60, 1, 1);
-var _M0MP36Gelisi10moonsearch6hybrid16RagContextConfig7defaultN6recordS11186 = new _M0TP36Gelisi10moonsearch6hybrid16RagContextConfig(2400, 6, true, true, 0, "\n\n");
-var _M0MP36Gelisi10moonsearch5query12ParseOptions7defaultN6recordS11604 = new _M0TP36Gelisi10moonsearch5query12ParseOptions(1, 1);
+var _M0FPC28internal7strconv12checked__mulN6constrS6827 = 0n;
+var _M0MP36Gelisi10moonsearch7chunker13ChunkerConfig7defaultN6recordS7102 = new _M0TP36Gelisi10moonsearch7chunker13ChunkerConfig(512, 64, 24, true, true);
+var _M0MP36Gelisi10moonsearch8inverted10Bm25Config7defaultN6recordS8322 = new _M0TP36Gelisi10moonsearch8inverted10Bm25Config(1.2, 0.75, 2.5, 1);
+var _M0MP36Gelisi10moonsearch6vector10HnswConfig7defaultN6recordS9399 = new _M0TP36Gelisi10moonsearch6vector10HnswConfig(12, 24, 64, 48, 0, 11400714819323198485n);
+var _M0MP36Gelisi10moonsearch6hybrid15HighlightConfig7defaultN6recordS10864 = new _M0TP36Gelisi10moonsearch6hybrid15HighlightConfig(160, "<mark>", "</mark>", "...");
+var _M0MP36Gelisi10moonsearch6hybrid14FusionStrategy12default__rrfN6constrS10960 = new _M0DTP36Gelisi10moonsearch6hybrid14FusionStrategy3Rrf(60, 1, 1);
+var _M0MP36Gelisi10moonsearch6hybrid16RagContextConfig7defaultN6recordS11454 = new _M0TP36Gelisi10moonsearch6hybrid16RagContextConfig(2400, 6, true, true, 0, "\n\n");
+var _M0MP36Gelisi10moonsearch5query12ParseOptions7defaultN6recordS11893 = new _M0TP36Gelisi10moonsearch5query12ParseOptions(1, 1);
 var _M0FPB4seed = _M0FPB12random__seed();
-var _M0MPC16string6String4trimN6recordS2562 = new _M0TPC16string10StringView("\t\n\r ", 0, 4);
+var _M0MPC16string6String4trimN6recordS2715 = new _M0TPC16string10StringView("\t\n\r ", 0, 4);
 var _M0FP36Gelisi10moonsearch3web5state = new _M0TP36Gelisi10moonsearch3web12EngineHolder(_M0MP26Gelisi10moonsearch12SearchEngine3new(undefined, undefined, undefined, undefined, undefined, undefined), false);
-var _M0FPC28internal7strconv20parse__int64_2einnerN6recordS6562 = new _M0TPC16string10StringView("", 0, 0);
-var _M0FP36Gelisi10moonsearch7chunker15is__fence__lineN6recordS6916 = new _M0TPC16string10StringView("```", 0, 3);
-var _M0FP36Gelisi10moonsearch7chunker15is__fence__lineN6recordS6917 = new _M0TPC16string10StringView("~~~", 0, 3);
-var _M0MPC16string10StringView4findN6constrS1778 = 0;
-var _M0FP36Gelisi10moonsearch7chunker23chunk__markdown_2einnerN6recordS6931 = new _M0TPC16string10StringView("```", 0, 3);
+var _M0FPC28internal7strconv20parse__int64_2einnerN6recordS6833 = new _M0TPC16string10StringView("", 0, 0);
+var _M0FP36Gelisi10moonsearch7chunker15is__fence__lineN6recordS7187 = new _M0TPC16string10StringView("```", 0, 3);
+var _M0FP36Gelisi10moonsearch7chunker15is__fence__lineN6recordS7188 = new _M0TPC16string10StringView("~~~", 0, 3);
+var _M0MPC16string10StringView4findN6constrS1889 = 0;
+var _M0FP36Gelisi10moonsearch7chunker23chunk__markdown_2einnerN6recordS7202 = new _M0TPC16string10StringView("```", 0, 3);
 var _M0FP36Gelisi10moonsearch5codec13b64__alphabet = _M0MPC16string6String9to__array("ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/");
-var _M0MP36Gelisi10moonsearch8inverted13InvertedIndex18search__wand__implN12empty__statsS7698 = new _M0TP36Gelisi10moonsearch8inverted18SearchPruningStats(0, 0, 0, 0);
-var _M0MP36Gelisi10moonsearch8inverted13InvertedIndex27search__with__stats_2einnerN6recordS7811 = new _M0TP36Gelisi10moonsearch8inverted18SearchPruningStats(0, 0, 0, 0);
-var _M0MP36Gelisi10moonsearch8inverted13InvertedIndex27search__with__stats_2einnerN6recordS7812 = new _M0TP36Gelisi10moonsearch8inverted18SearchPruningStats(0, 0, 0, 0);
-var _M0FP36Gelisi10moonsearch5query14compare__boundN6constrS11710 = -1;
-var _M0FP36Gelisi10moonsearch5query14compare__boundN6constrS11711 = 1;
-var _M0FP36Gelisi10moonsearch5query14compare__boundN6constrS11712 = 0;
-var _M0FP36Gelisi10moonsearch5query14compare__boundN6constrS11713 = -1;
-var _M0FP36Gelisi10moonsearch5query14compare__boundN6constrS11714 = 1;
-var _M0FP36Gelisi10moonsearch5query14compare__boundN6constrS11715 = 0;
-var _M0MP36Gelisi10moonsearch5query6Parser22parse__optional__boostN6constrS11322 = new _M0DTPB6ResultGdRP36Gelisi10moonsearch5query10ParseErrorE2Ok(1);
-var _M0FP36Gelisi10moonsearch3web17run__search__jsonN6constrS12806 = new _M0DTP36Gelisi10moonsearch6hybrid14FusionStrategy6Linear(0.6, 0.4);
-var _M0FP36Gelisi10moonsearch3web17run__search__jsonN6constrS12807 = new _M0DTP36Gelisi10moonsearch6hybrid14FusionStrategy6ZScore(0.6, 0.4);
-var _M0FP36Gelisi10moonsearch3web17run__search__jsonN6constrS12808 = true;
-var _M0FP36Gelisi10moonsearch3web17run__search__jsonN6constrS12809 = true;
-var _M0FP36Gelisi10moonsearch3web17run__search__jsonN6constrS12810 = true;
-var _M0FP36Gelisi10moonsearch3web17run__search__jsonN6constrS12811 = new _M0DTP36Gelisi10moonsearch8inverted12ScoringModel8Bm25Plus(1);
-var _M0FP36Gelisi10moonsearch3web17ms__explain__jsonN6constrS12943 = new _M0DTP36Gelisi10moonsearch8inverted12ScoringModel8Bm25Plus(1);
-var _M0MP26Gelisi10moonsearch12SearchEngine30retrieve__rag__context_2einnerN6constrS12364 = false;
-var _M0MP26Gelisi10moonsearch12SearchEngine22retrieve__rag__contextN6constrS12378 = new _M0DTPC16option6OptionGdE4Some(0.7);
-var _M0MP36Gelisi10moonsearch5codec10JsonReader13parse__stringN6constrS10154 = new _M0DTP36Gelisi10moonsearch5codec10CodecError13MalformedJson("unterminated escape sequence");
-var _M0MP36Gelisi10moonsearch5codec10JsonReader13parse__stringN6constrS10155 = new _M0DTPB6ResultGsRP36Gelisi10moonsearch5codec10CodecErrorE3Err(_M0MP36Gelisi10moonsearch5codec10JsonReader13parse__stringN6constrS10154);
-var _M0MP36Gelisi10moonsearch5codec10JsonReader13parse__stringN6constrS10156 = new _M0DTP36Gelisi10moonsearch5codec10CodecError13MalformedJson("incomplete \\uXXXX escape");
-var _M0MP36Gelisi10moonsearch5codec10JsonReader13parse__stringN6constrS10157 = new _M0DTPB6ResultGsRP36Gelisi10moonsearch5codec10CodecErrorE3Err(_M0MP36Gelisi10moonsearch5codec10JsonReader13parse__stringN6constrS10156);
-var _M0MP36Gelisi10moonsearch5codec10JsonReader13parse__stringN6constrS10158 = new _M0DTP36Gelisi10moonsearch5codec10CodecError13MalformedJson("invalid hex digit in \\u escape");
-var _M0MP36Gelisi10moonsearch5codec10JsonReader13parse__stringN6constrS10159 = new _M0DTPB6ResultGsRP36Gelisi10moonsearch5codec10CodecErrorE3Err(_M0MP36Gelisi10moonsearch5codec10JsonReader13parse__stringN6constrS10158);
-var _M0MP36Gelisi10moonsearch5codec10JsonReader13parse__stringN6constrS10160 = new _M0DTP36Gelisi10moonsearch5codec10CodecError13MalformedJson("invalid Unicode scalar in \\u");
-var _M0MP36Gelisi10moonsearch5codec10JsonReader13parse__stringN6constrS10161 = new _M0DTPB6ResultGsRP36Gelisi10moonsearch5codec10CodecErrorE3Err(_M0MP36Gelisi10moonsearch5codec10JsonReader13parse__stringN6constrS10160);
-var _M0MP36Gelisi10moonsearch5codec10JsonReader13parse__stringN6constrS10162 = new _M0DTP36Gelisi10moonsearch5codec10CodecError13MalformedJson("unterminated JSON string");
-var _M0MP36Gelisi10moonsearch5codec10JsonReader13parse__stringN6constrS10163 = new _M0DTPB6ResultGsRP36Gelisi10moonsearch5codec10CodecErrorE3Err(_M0MP36Gelisi10moonsearch5codec10JsonReader13parse__stringN6constrS10162);
-var _M0MP36Gelisi10moonsearch5codec10JsonReader20parse__string__arrayN6constrS10186 = 93;
-var _M0MP36Gelisi10moonsearch5codec10JsonReader20parse__string__arrayN6constrS10187 = new _M0DTP36Gelisi10moonsearch5codec10CodecError13MalformedJson("expected ',' or ']' in string array");
-var _M0MP36Gelisi10moonsearch5codec10JsonReader20parse__string__arrayN6constrS10188 = new _M0DTPB6ResultGRPB5ArrayGsERP36Gelisi10moonsearch5codec10CodecErrorE3Err(_M0MP36Gelisi10moonsearch5codec10JsonReader20parse__string__arrayN6constrS10187);
-var _M0MP36Gelisi10moonsearch5codec10JsonReader18parse__string__mapN6constrS10204 = 125;
-var _M0MP36Gelisi10moonsearch5codec10JsonReader18parse__string__mapN6constrS10205 = new _M0DTP36Gelisi10moonsearch5codec10CodecError13MalformedJson("expected ',' or '}' in metadata object");
-var _M0MP36Gelisi10moonsearch5codec10JsonReader18parse__string__mapN6constrS10206 = new _M0DTPB6ResultGRPB3MapGssERP36Gelisi10moonsearch5codec10CodecErrorE3Err(_M0MP36Gelisi10moonsearch5codec10JsonReader18parse__string__mapN6constrS10205);
-var _M0MP36Gelisi10moonsearch5codec10JsonReader15parse__documentN6constrS10231 = 125;
-var _M0MP36Gelisi10moonsearch5codec10JsonReader15parse__documentN6constrS10232 = new _M0DTP36Gelisi10moonsearch5codec10CodecError13MalformedJson("document object missing required field 'id'");
-var _M0MP36Gelisi10moonsearch5codec10JsonReader15parse__documentN6constrS10233 = new _M0DTPB6ResultGRP36Gelisi10moonsearch8inverted8DocumentRP36Gelisi10moonsearch5codec10CodecErrorE3Err(_M0MP36Gelisi10moonsearch5codec10JsonReader15parse__documentN6constrS10232);
-var _M0MP36Gelisi10moonsearch5codec10JsonReader15parse__documentN6constrS10234 = new _M0DTP36Gelisi10moonsearch5codec10CodecError13MalformedJson("expected ',' or '}' in document object");
-var _M0MP36Gelisi10moonsearch5codec10JsonReader15parse__documentN6constrS10235 = new _M0DTPB6ResultGRP36Gelisi10moonsearch8inverted8DocumentRP36Gelisi10moonsearch5codec10CodecErrorE3Err(_M0MP36Gelisi10moonsearch5codec10JsonReader15parse__documentN6constrS10234);
-var _M0MP36Gelisi10moonsearch5codec10JsonReader15parse__documentN6constrS10236 = new _M0DTP36Gelisi10moonsearch5codec10CodecError13MalformedJson("document missing required field 'id'");
-var _M0MP36Gelisi10moonsearch5codec10JsonReader15parse__documentN6constrS10237 = new _M0DTPB6ResultGRP36Gelisi10moonsearch8inverted8DocumentRP36Gelisi10moonsearch5codec10CodecErrorE3Err(_M0MP36Gelisi10moonsearch5codec10JsonReader15parse__documentN6constrS10236);
-var _M0FP36Gelisi10moonsearch5codec23import__documents__jsonN6constrS10288 = 93;
-var _M0FP36Gelisi10moonsearch5codec23import__documents__jsonN6constrS10289 = new _M0DTP36Gelisi10moonsearch5codec10CodecError13MalformedJson("unexpected trailing characters after ']'");
-var _M0FP36Gelisi10moonsearch5codec23import__documents__jsonN6constrS10290 = new _M0DTPB6ResultGRPB5ArrayGRP36Gelisi10moonsearch8inverted8DocumentERP36Gelisi10moonsearch5codec10CodecErrorE3Err(_M0FP36Gelisi10moonsearch5codec23import__documents__jsonN6constrS10289);
-var _M0FP36Gelisi10moonsearch5codec23import__documents__jsonN6constrS10291 = new _M0DTP36Gelisi10moonsearch5codec10CodecError13MalformedJson("expected ',' or ']' in document array");
-var _M0FP36Gelisi10moonsearch5codec23import__documents__jsonN6constrS10292 = new _M0DTPB6ResultGRPB5ArrayGRP36Gelisi10moonsearch8inverted8DocumentERP36Gelisi10moonsearch5codec10CodecErrorE3Err(_M0FP36Gelisi10moonsearch5codec23import__documents__jsonN6constrS10291);
-var _M0FP36Gelisi10moonsearch5codec23import__documents__jsonN6constrS10293 = new _M0DTP36Gelisi10moonsearch5codec10CodecError13MalformedJson("unexpected trailing content after JSON array");
-var _M0FP36Gelisi10moonsearch5codec23import__documents__jsonN6constrS10294 = new _M0DTPB6ResultGRPB5ArrayGRP36Gelisi10moonsearch8inverted8DocumentERP36Gelisi10moonsearch5codec10CodecErrorE3Err(_M0FP36Gelisi10moonsearch5codec23import__documents__jsonN6constrS10293);
-var _M0MP26Gelisi10moonsearch12SearchEngine36search__multi__query__hybrid_2einnerN6constrS12411 = false;
-var _M0FP36Gelisi10moonsearch3web30ms__search__multi__query__jsonN6constrS13050 = true;
-var _M0MP26Gelisi10moonsearch12SearchEngine44retrieve__rag__context__multi__query_2einnerN6constrS12488 = false;
-var _M0MP26Gelisi10moonsearch12SearchEngine36retrieve__rag__context__multi__queryN6constrS12502 = new _M0DTPC16option6OptionGdE4Some(0.7);
-var _M0FPC28internal7strconv17parse__scientificN8exp__numS6428 = 0n;
-var _M0MPC16string10StringView4trimN6recordS2555 = new _M0TPC16string10StringView("\t\n\r ", 0, 4);
-var _M0FP36Gelisi10moonsearch3web21parse__relevance__mapN6constrS13084 = new _M0DTPB6ResultGRPB3MapGsdEsE3Err("empty relevance list");
-var _M0FP36Gelisi10moonsearch3web21parse__relevance__mapN6recordS13085 = new _M0TPC16string10StringView(":", 0, 1);
-var _M0FP36Gelisi10moonsearch3web18parse__eval__suiteN6recordS13109 = new _M0TPC16string10StringView("\n", 0, 1);
-var _M0FP36Gelisi10moonsearch3web18parse__eval__suiteN6recordS13110 = new _M0TPC16string10StringView("#", 0, 1);
-var _M0FP36Gelisi10moonsearch3web18parse__eval__suiteN6recordS13111 = new _M0TPC16string10StringView("||", 0, 2);
-var _M0FP36Gelisi10moonsearch3web18parse__eval__suiteN6recordS13112 = new _M0TPC16string10StringView("|", 0, 1);
-var _M0FP36Gelisi10moonsearch3web25ms__evaluate__batch__jsonN6constrS13175 = false;
-var _M0FP36Gelisi10moonsearch3web25ms__evaluate__batch__jsonN6constrS13176 = false;
-var _M0FP36Gelisi10moonsearch3web18parse__vector__csvN6recordS12696 = new _M0TPC16string10StringView(",", 0, 1);
-var _M0FP36Gelisi10moonsearch3web32ms__search__hybrid__vector__jsonN6constrS13238 = true;
-var _M0FP36Gelisi10moonsearch3web29ms__search__vector__pq8__jsonN6constrS13258 = 8;
-var _M0FP36Gelisi10moonsearch3web29ms__search__vector__pq8__jsonN6constrS13259 = 16;
-var _M0FP36Gelisi10moonsearch3web29ms__search__vector__pq8__jsonN6constrS13260 = 10;
+var _M0MP36Gelisi10moonsearch8inverted13InvertedIndex18search__wand__implN12empty__statsS7969 = new _M0TP36Gelisi10moonsearch8inverted18SearchPruningStats(0, 0, 0, 0);
+var _M0MP36Gelisi10moonsearch8inverted13InvertedIndex27search__with__stats_2einnerN6recordS8082 = new _M0TP36Gelisi10moonsearch8inverted18SearchPruningStats(0, 0, 0, 0);
+var _M0MP36Gelisi10moonsearch8inverted13InvertedIndex27search__with__stats_2einnerN6recordS8083 = new _M0TP36Gelisi10moonsearch8inverted18SearchPruningStats(0, 0, 0, 0);
+var _M0FP36Gelisi10moonsearch5query14compare__boundN6constrS11999 = -1;
+var _M0FP36Gelisi10moonsearch5query14compare__boundN6constrS12000 = 1;
+var _M0FP36Gelisi10moonsearch5query14compare__boundN6constrS12001 = 0;
+var _M0FP36Gelisi10moonsearch5query14compare__boundN6constrS12002 = -1;
+var _M0FP36Gelisi10moonsearch5query14compare__boundN6constrS12003 = 1;
+var _M0FP36Gelisi10moonsearch5query14compare__boundN6constrS12004 = 0;
+var _M0MP36Gelisi10moonsearch5query6Parser22parse__optional__boostN6constrS11611 = new _M0DTPB6ResultGdRP36Gelisi10moonsearch5query10ParseErrorE2Ok(1);
+var _M0FP36Gelisi10moonsearch3web17run__search__jsonN6constrS13139 = new _M0DTP36Gelisi10moonsearch6hybrid14FusionStrategy6Linear(0.6, 0.4);
+var _M0FP36Gelisi10moonsearch3web17run__search__jsonN6constrS13140 = new _M0DTP36Gelisi10moonsearch6hybrid14FusionStrategy6ZScore(0.6, 0.4);
+var _M0FP36Gelisi10moonsearch3web17run__search__jsonN6constrS13141 = true;
+var _M0FP36Gelisi10moonsearch3web17run__search__jsonN6constrS13142 = true;
+var _M0FP36Gelisi10moonsearch3web17run__search__jsonN6constrS13143 = true;
+var _M0FP36Gelisi10moonsearch3web17run__search__jsonN6constrS13144 = new _M0DTP36Gelisi10moonsearch8inverted12ScoringModel8Bm25Plus(1);
+var _M0FP36Gelisi10moonsearch3web17ms__explain__jsonN6constrS13276 = new _M0DTP36Gelisi10moonsearch8inverted12ScoringModel8Bm25Plus(1);
+var _M0MPB4Iter4takeN6constrS4834GcE = 0;
+var _M0MPB4Iter4takeN6constrS4835GcE = 0;
+var _M0MP26Gelisi10moonsearch12SearchEngine30retrieve__rag__context_2einnerN6constrS12670 = false;
+var _M0MP26Gelisi10moonsearch12SearchEngine22retrieve__rag__contextN6constrS12687 = new _M0DTPC16option6OptionGdE4Some(0.7);
+var _M0MP36Gelisi10moonsearch5codec10JsonReader13parse__stringN6constrS10425 = new _M0DTP36Gelisi10moonsearch5codec10CodecError13MalformedJson("unterminated escape sequence");
+var _M0MP36Gelisi10moonsearch5codec10JsonReader13parse__stringN6constrS10426 = new _M0DTPB6ResultGsRP36Gelisi10moonsearch5codec10CodecErrorE3Err(_M0MP36Gelisi10moonsearch5codec10JsonReader13parse__stringN6constrS10425);
+var _M0MP36Gelisi10moonsearch5codec10JsonReader13parse__stringN6constrS10427 = new _M0DTP36Gelisi10moonsearch5codec10CodecError13MalformedJson("incomplete \\uXXXX escape");
+var _M0MP36Gelisi10moonsearch5codec10JsonReader13parse__stringN6constrS10428 = new _M0DTPB6ResultGsRP36Gelisi10moonsearch5codec10CodecErrorE3Err(_M0MP36Gelisi10moonsearch5codec10JsonReader13parse__stringN6constrS10427);
+var _M0MP36Gelisi10moonsearch5codec10JsonReader13parse__stringN6constrS10429 = new _M0DTP36Gelisi10moonsearch5codec10CodecError13MalformedJson("invalid hex digit in \\u escape");
+var _M0MP36Gelisi10moonsearch5codec10JsonReader13parse__stringN6constrS10430 = new _M0DTPB6ResultGsRP36Gelisi10moonsearch5codec10CodecErrorE3Err(_M0MP36Gelisi10moonsearch5codec10JsonReader13parse__stringN6constrS10429);
+var _M0MP36Gelisi10moonsearch5codec10JsonReader13parse__stringN6constrS10431 = new _M0DTP36Gelisi10moonsearch5codec10CodecError13MalformedJson("invalid Unicode scalar in \\u");
+var _M0MP36Gelisi10moonsearch5codec10JsonReader13parse__stringN6constrS10432 = new _M0DTPB6ResultGsRP36Gelisi10moonsearch5codec10CodecErrorE3Err(_M0MP36Gelisi10moonsearch5codec10JsonReader13parse__stringN6constrS10431);
+var _M0MP36Gelisi10moonsearch5codec10JsonReader13parse__stringN6constrS10433 = new _M0DTP36Gelisi10moonsearch5codec10CodecError13MalformedJson("unterminated JSON string");
+var _M0MP36Gelisi10moonsearch5codec10JsonReader13parse__stringN6constrS10434 = new _M0DTPB6ResultGsRP36Gelisi10moonsearch5codec10CodecErrorE3Err(_M0MP36Gelisi10moonsearch5codec10JsonReader13parse__stringN6constrS10433);
+var _M0MP36Gelisi10moonsearch5codec10JsonReader20parse__string__arrayN6constrS10457 = 93;
+var _M0MP36Gelisi10moonsearch5codec10JsonReader20parse__string__arrayN6constrS10458 = new _M0DTP36Gelisi10moonsearch5codec10CodecError13MalformedJson("expected ',' or ']' in string array");
+var _M0MP36Gelisi10moonsearch5codec10JsonReader20parse__string__arrayN6constrS10459 = new _M0DTPB6ResultGRPB5ArrayGsERP36Gelisi10moonsearch5codec10CodecErrorE3Err(_M0MP36Gelisi10moonsearch5codec10JsonReader20parse__string__arrayN6constrS10458);
+var _M0MP36Gelisi10moonsearch5codec10JsonReader18parse__string__mapN6constrS10475 = 125;
+var _M0MP36Gelisi10moonsearch5codec10JsonReader18parse__string__mapN6constrS10476 = new _M0DTP36Gelisi10moonsearch5codec10CodecError13MalformedJson("expected ',' or '}' in metadata object");
+var _M0MP36Gelisi10moonsearch5codec10JsonReader18parse__string__mapN6constrS10477 = new _M0DTPB6ResultGRPB3MapGssERP36Gelisi10moonsearch5codec10CodecErrorE3Err(_M0MP36Gelisi10moonsearch5codec10JsonReader18parse__string__mapN6constrS10476);
+var _M0MP36Gelisi10moonsearch5codec10JsonReader15parse__documentN6constrS10502 = 125;
+var _M0MP36Gelisi10moonsearch5codec10JsonReader15parse__documentN6constrS10503 = new _M0DTP36Gelisi10moonsearch5codec10CodecError13MalformedJson("document object missing required field 'id'");
+var _M0MP36Gelisi10moonsearch5codec10JsonReader15parse__documentN6constrS10504 = new _M0DTPB6ResultGRP36Gelisi10moonsearch8inverted8DocumentRP36Gelisi10moonsearch5codec10CodecErrorE3Err(_M0MP36Gelisi10moonsearch5codec10JsonReader15parse__documentN6constrS10503);
+var _M0MP36Gelisi10moonsearch5codec10JsonReader15parse__documentN6constrS10505 = new _M0DTP36Gelisi10moonsearch5codec10CodecError13MalformedJson("expected ',' or '}' in document object");
+var _M0MP36Gelisi10moonsearch5codec10JsonReader15parse__documentN6constrS10506 = new _M0DTPB6ResultGRP36Gelisi10moonsearch8inverted8DocumentRP36Gelisi10moonsearch5codec10CodecErrorE3Err(_M0MP36Gelisi10moonsearch5codec10JsonReader15parse__documentN6constrS10505);
+var _M0MP36Gelisi10moonsearch5codec10JsonReader15parse__documentN6constrS10507 = new _M0DTP36Gelisi10moonsearch5codec10CodecError13MalformedJson("document missing required field 'id'");
+var _M0MP36Gelisi10moonsearch5codec10JsonReader15parse__documentN6constrS10508 = new _M0DTPB6ResultGRP36Gelisi10moonsearch8inverted8DocumentRP36Gelisi10moonsearch5codec10CodecErrorE3Err(_M0MP36Gelisi10moonsearch5codec10JsonReader15parse__documentN6constrS10507);
+var _M0FP36Gelisi10moonsearch5codec23import__documents__jsonN6constrS10559 = 93;
+var _M0FP36Gelisi10moonsearch5codec23import__documents__jsonN6constrS10560 = new _M0DTP36Gelisi10moonsearch5codec10CodecError13MalformedJson("unexpected trailing characters after ']'");
+var _M0FP36Gelisi10moonsearch5codec23import__documents__jsonN6constrS10561 = new _M0DTPB6ResultGRPB5ArrayGRP36Gelisi10moonsearch8inverted8DocumentERP36Gelisi10moonsearch5codec10CodecErrorE3Err(_M0FP36Gelisi10moonsearch5codec23import__documents__jsonN6constrS10560);
+var _M0FP36Gelisi10moonsearch5codec23import__documents__jsonN6constrS10562 = new _M0DTP36Gelisi10moonsearch5codec10CodecError13MalformedJson("expected ',' or ']' in document array");
+var _M0FP36Gelisi10moonsearch5codec23import__documents__jsonN6constrS10563 = new _M0DTPB6ResultGRPB5ArrayGRP36Gelisi10moonsearch8inverted8DocumentERP36Gelisi10moonsearch5codec10CodecErrorE3Err(_M0FP36Gelisi10moonsearch5codec23import__documents__jsonN6constrS10562);
+var _M0FP36Gelisi10moonsearch5codec23import__documents__jsonN6constrS10564 = new _M0DTP36Gelisi10moonsearch5codec10CodecError13MalformedJson("unexpected trailing content after JSON array");
+var _M0FP36Gelisi10moonsearch5codec23import__documents__jsonN6constrS10565 = new _M0DTPB6ResultGRPB5ArrayGRP36Gelisi10moonsearch8inverted8DocumentERP36Gelisi10moonsearch5codec10CodecErrorE3Err(_M0FP36Gelisi10moonsearch5codec23import__documents__jsonN6constrS10564);
+var _M0MP26Gelisi10moonsearch12SearchEngine25run__multi__query__hybridN6constrS12723 = false;
+var _M0FP36Gelisi10moonsearch3web30ms__search__multi__query__jsonN6constrS13398 = true;
+var _M0MP26Gelisi10moonsearch12SearchEngine36retrieve__rag__context__multi__queryN6constrS12832 = new _M0DTPC16option6OptionGdE4Some(0.7);
+var _M0FPC28internal7strconv17parse__scientificN8exp__numS6699 = 0n;
+var _M0MPC16string10StringView4trimN6recordS2708 = new _M0TPC16string10StringView("\t\n\r ", 0, 4);
+var _M0FP36Gelisi10moonsearch3web21parse__relevance__mapN6constrS13447 = new _M0DTPB6ResultGRPB3MapGsdEsE3Err("empty relevance list");
+var _M0FP36Gelisi10moonsearch3web21parse__relevance__mapN6recordS13448 = new _M0TPC16string10StringView(":", 0, 1);
+var _M0FP36Gelisi10moonsearch3web18parse__eval__suiteN6recordS13472 = new _M0TPC16string10StringView("\n", 0, 1);
+var _M0FP36Gelisi10moonsearch3web18parse__eval__suiteN6recordS13473 = new _M0TPC16string10StringView("#", 0, 1);
+var _M0FP36Gelisi10moonsearch3web18parse__eval__suiteN6recordS13474 = new _M0TPC16string10StringView("||", 0, 2);
+var _M0FP36Gelisi10moonsearch3web18parse__eval__suiteN6recordS13475 = new _M0TPC16string10StringView("|", 0, 1);
+var _M0FP36Gelisi10moonsearch3web25ms__evaluate__batch__jsonN6constrS13538 = false;
+var _M0FP36Gelisi10moonsearch3web25ms__evaluate__batch__jsonN6constrS13539 = false;
+var _M0FP36Gelisi10moonsearch3web18parse__vector__csvN6recordS13029 = new _M0TPC16string10StringView(",", 0, 1);
+var _M0FP36Gelisi10moonsearch3web32ms__search__hybrid__vector__jsonN6constrS13601 = true;
+var _M0FP36Gelisi10moonsearch3web29ms__search__vector__pq8__jsonN6constrS13621 = 8;
+var _M0FP36Gelisi10moonsearch3web29ms__search__vector__pq8__jsonN6constrS13622 = 16;
+var _M0FP36Gelisi10moonsearch3web29ms__search__vector__pq8__jsonN6constrS13623 = 10;
 function _M0MPC16string10StringView12unsafe__view(self, start, end) {
   return new _M0TPC16string10StringView(self.str, self.start + start | 0, self.start + end | 0);
 }
@@ -2523,6 +2555,43 @@ function _M0IPB13StringBuilderPB6Logger11write__char(self, ch) {
 function _M0IPB13StringBuilderPB6Logger13write__string(self, str) {
   self.val = `${self.val}${str}`;
 }
+function _M0MPC16string6String20char__length_2einner(self, start, end) {
+  let end$2;
+  if (end === undefined) {
+    end$2 = self.length;
+  } else {
+    const _Some = end;
+    end$2 = _Some;
+  }
+  if (start >= 0 && (start <= end$2 && end$2 <= self.length)) {
+    let _tmp = start;
+    let _tmp$2 = 0;
+    while (true) {
+      const utf16_index = _tmp;
+      const char_count = _tmp$2;
+      if (utf16_index < end$2) {
+        const c1 = self.charCodeAt(utf16_index);
+        if (c1 >= 55296 && c1 <= 56319 && (utf16_index + 1 | 0) < end$2) {
+          const c2 = self.charCodeAt(utf16_index + 1 | 0);
+          if (c2 >= 56320 && c2 <= 57343) {
+            _tmp = utf16_index + 2 | 0;
+            _tmp$2 = char_count + 1 | 0;
+            continue;
+          } else {
+            $panic("invalid surrogate pair");
+          }
+        }
+        _tmp = utf16_index + 1 | 0;
+        _tmp$2 = char_count + 1 | 0;
+        continue;
+      } else {
+        return char_count;
+      }
+    }
+  } else {
+    return $panic("invalid start or end index for String::codepoint_length");
+  }
+}
 function _M0FPB32code__point__of__surrogate__pair(leading, trailing) {
   return (((Math.imul(leading - 55296 | 0, 1024) | 0) + trailing | 0) - 56320 | 0) + 65536 | 0;
 }
@@ -2587,13 +2656,13 @@ function _M0MPC16string6String28unsafe__clamp__start__offset(self, base, end_bou
   }
 }
 function _M0MPC16uint646UInt647mul__hi(self, other) {
-  const a_lo = BigInt.asUintN(64, self & _M0MPC16uint646UInt647mul__hiN4maskS1361);
+  const a_lo = BigInt.asUintN(64, self & _M0MPC16uint646UInt647mul__hiN4maskS1458);
   const a_hi = BigInt.asUintN(64, BigInt.asUintN(64, self) >> BigInt(32 & 63));
-  const b_lo = BigInt.asUintN(64, other & _M0MPC16uint646UInt647mul__hiN4maskS1361);
+  const b_lo = BigInt.asUintN(64, other & _M0MPC16uint646UInt647mul__hiN4maskS1458);
   const b_hi = BigInt.asUintN(64, BigInt.asUintN(64, other) >> BigInt(32 & 63));
   const x = BigInt.asUintN(64, a_lo * b_lo);
   const y = BigInt.asUintN(64, BigInt.asUintN(64, a_hi * b_lo) + BigInt.asUintN(64, BigInt.asUintN(64, x) >> BigInt(32 & 63)));
-  const z = BigInt.asUintN(64, BigInt.asUintN(64, a_lo * b_hi) + BigInt.asUintN(64, y & _M0MPC16uint646UInt647mul__hiN4maskS1361));
+  const z = BigInt.asUintN(64, BigInt.asUintN(64, a_lo * b_hi) + BigInt.asUintN(64, y & _M0MPC16uint646UInt647mul__hiN4maskS1458));
   return BigInt.asUintN(64, BigInt.asUintN(64, BigInt.asUintN(64, a_hi * b_hi) + BigInt.asUintN(64, BigInt.asUintN(64, y) >> BigInt(32 & 63))) + BigInt.asUintN(64, BigInt.asUintN(64, z) >> BigInt(32 & 63)));
 }
 function _M0IP016_24default__implPB2Eq10not__equalGRPC16string10StringViewE(x, y) {
@@ -2650,13 +2719,13 @@ function _M0MPB4Iter4nextGUiRP36Gelisi10moonsearch8inverted7PostingEE(self) {
   const result = _func();
   const _bind = self.size_hint;
   if (result === undefined) {
-    self.size_hint = _M0MPB4Iter4nextN6constrS1412GUiRP36Gelisi10moonsearch8inverted7PostingEE;
+    self.size_hint = _M0MPB4Iter4nextN6constrS1509GUiRP36Gelisi10moonsearch8inverted7PostingEE;
   } else {
     if (_bind === undefined) {
     } else {
       const _Some = _bind;
       const _n = _Some;
-      self.size_hint = _n > 0 ? _n - 1 | 0 : _M0MPB4Iter4nextN6constrS1411GUiRP36Gelisi10moonsearch8inverted7PostingEE;
+      self.size_hint = _n > 0 ? _n - 1 | 0 : _M0MPB4Iter4nextN6constrS1508GUiRP36Gelisi10moonsearch8inverted7PostingEE;
     }
   }
   return result;
@@ -2666,13 +2735,13 @@ function _M0MPB4Iter4nextGcE(self) {
   const result = _func();
   const _bind = self.size_hint;
   if (result === -1) {
-    self.size_hint = _M0MPB4Iter4nextN6constrS1484GcE;
+    self.size_hint = _M0MPB4Iter4nextN6constrS1589GcE;
   } else {
     if (_bind === undefined) {
     } else {
       const _Some = _bind;
       const _n = _Some;
-      self.size_hint = _n > 0 ? _n - 1 | 0 : _M0MPB4Iter4nextN6constrS1483GcE;
+      self.size_hint = _n > 0 ? _n - 1 | 0 : _M0MPB4Iter4nextN6constrS1588GcE;
     }
   }
   return result;
@@ -2690,7 +2759,7 @@ function _M0MPB4Iter4IterGUiRP36Gelisi10moonsearch8inverted7PostingEE(f, size_hi
   } else {
     const _Some = size_hint;
     const _n = _Some;
-    size_hint$2 = _n > 0 ? _n : _M0MPB4Iter4IterN6constrS1527GUiRP36Gelisi10moonsearch8inverted7PostingEE;
+    size_hint$2 = _n > 0 ? _n : _M0MPB4Iter4IterN6constrS1632GUiRP36Gelisi10moonsearch8inverted7PostingEE;
   }
   return new _M0TPB4IterGUiRP36Gelisi10moonsearch8inverted7PostingEE(f, size_hint$2);
 }
@@ -2701,7 +2770,7 @@ function _M0MPB4Iter4IterGcE(f, size_hint) {
   } else {
     const _Some = size_hint;
     const _n = _Some;
-    size_hint$2 = _n > 0 ? _n : _M0MPB4Iter4IterN6constrS1587GcE;
+    size_hint$2 = _n > 0 ? _n : _M0MPB4Iter4IterN6constrS1698GcE;
   }
   return new _M0TPB4IterGcE(f, size_hint$2);
 }
@@ -3046,7 +3115,7 @@ function _M0MPC16string10StringView4find(self, str) {
   const pattern_len = str.end - str.start | 0;
   switch (pattern_len) {
     case 0: {
-      return _M0MPC16string10StringView4findN6constrS1778;
+      return _M0MPC16string10StringView4findN6constrS1889;
     }
     case 1: {
       return _M0MPC16string10StringView16find__code__unit(self, str.str.charCodeAt(str.start));
@@ -3591,7 +3660,7 @@ function _M0MPC16string10StringView12trim_2einner(self, chars) {
 function _M0MPC16string10StringView4trim(self, chars$46$opt) {
   let chars;
   if (chars$46$opt === undefined) {
-    chars = _M0MPC16string10StringView4trimN6recordS2555;
+    chars = _M0MPC16string10StringView4trimN6recordS2708;
   } else {
     const _Some = chars$46$opt;
     chars = _Some;
@@ -3604,12 +3673,33 @@ function _M0MPC16string6String12trim_2einner(self, chars) {
 function _M0MPC16string6String4trim(self, chars$46$opt) {
   let chars;
   if (chars$46$opt === undefined) {
-    chars = _M0MPC16string6String4trimN6recordS2562;
+    chars = _M0MPC16string6String4trimN6recordS2715;
   } else {
     const _Some = chars$46$opt;
     chars = _Some;
   }
   return _M0MPC16string6String12trim_2einner(self, chars);
+}
+function _M0MPC16string6String4iter(self) {
+  const len = self.length;
+  const index = new _M0TPB8MutLocalGiE(0);
+  return _M0MPB4Iter4IterGcE(() => {
+    if (index.val < len) {
+      const c1 = self.charCodeAt(index.val);
+      if (c1 >= 55296 && c1 <= 56319 && (index.val + 1 | 0) < len) {
+        const c2 = self.charCodeAt(index.val + 1 | 0);
+        if (c2 >= 56320 && c2 <= 57343) {
+          const c = _M0FPB32code__point__of__surrogate__pair(c1, c2);
+          index.val = index.val + 2 | 0;
+          return c;
+        }
+      }
+      index.val = index.val + 1 | 0;
+      return c1;
+    } else {
+      return -1;
+    }
+  }, undefined);
 }
 function _M0MPB4Iter3mapGcRPC16string10StringViewE(self, f) {
   return new _M0TPB4IterGRPC16string10StringViewE(() => {
@@ -3806,11 +3896,27 @@ function _M0IPC13int3IntPB4Show10to__string(self) {
 function _M0IPC14uint4UIntPB4Show10to__string(self) {
   return _M0MPC14uint4UInt18to__string_2einner(self, 10);
 }
+function _M0MPC15array9ArrayView4iterGURP36Gelisi10moonsearch6hybrid9HybridHitRP36Gelisi10moonsearch8inverted8DocumentEE(self) {
+  const i = new _M0TPB8MutLocalGiE(0);
+  const len = self.end - self.start | 0;
+  return _M0MPB4Iter4IterGUiRP36Gelisi10moonsearch8inverted7PostingEE(() => {
+    if (i.val < len) {
+      const elem = self.buf[self.start + i.val | 0];
+      i.val = i.val + 1 | 0;
+      return elem;
+    } else {
+      return undefined;
+    }
+  }, len);
+}
+function _M0MPC15array5Array4iterGURP36Gelisi10moonsearch6hybrid9HybridHitRP36Gelisi10moonsearch8inverted8DocumentEE(self) {
+  return _M0MPC15array9ArrayView4iterGURP36Gelisi10moonsearch6hybrid9HybridHitRP36Gelisi10moonsearch8inverted8DocumentEE(new _M0TPB9ArrayViewGURP36Gelisi10moonsearch6hybrid9HybridHitRP36Gelisi10moonsearch8inverted8DocumentEE(self.buf, 0, self.len));
+}
 function _M0MPC15array5Array20unsafe__make__uninitGyE(len) {
   return new _M0TPB5ArrayGyE(new Uint8Array(len), len);
 }
-function _M0MPC15array5Array20unsafe__make__uninitGRP36Gelisi10moonsearch8inverted7PostingE(len) {
-  return new _M0TPB5ArrayGRP36Gelisi10moonsearch8inverted7PostingE(new Array(len), len);
+function _M0MPC15array5Array20unsafe__make__uninitGRPB4IterGURP36Gelisi10moonsearch6hybrid9HybridHitRP36Gelisi10moonsearch8inverted8DocumentEEE(len) {
+  return new _M0TPB5ArrayGRPB4IterGURP36Gelisi10moonsearch6hybrid9HybridHitRP36Gelisi10moonsearch8inverted8DocumentEEE(new Array(len), len);
 }
 function _M0MPC15array5Array20unsafe__make__uninitGiE(len) {
   return new _M0TPB5ArrayGiE(new Array(len), len);
@@ -6184,6 +6290,52 @@ function _M0MPB3Map15set__with__hashGiUdRPB5ArrayGsEEE(self, key, value, hash) {
     }
   }
 }
+function _M0MPB3Map15set__with__hashGsRPB5ArrayGURP36Gelisi10moonsearch6hybrid9HybridHitRP36Gelisi10moonsearch8inverted8DocumentEEE(self, key, value, hash) {
+  let _tmp = 0;
+  let _tmp$2 = hash & self.capacity_mask;
+  while (true) {
+    const psl = _tmp;
+    const idx = _tmp$2;
+    const _bind = self.entries[idx];
+    if (_bind === undefined) {
+      if (self.size >= self.grow_at) {
+        _M0MPB3Map4growGssE(self);
+        _tmp = 0;
+        _tmp$2 = hash & self.capacity_mask;
+        continue;
+      }
+      const _bind$2 = self.tail;
+      const _bind$3 = undefined;
+      const entry = new _M0TPB5EntryGsRPB5ArrayGURP36Gelisi10moonsearch6hybrid9HybridHitRP36Gelisi10moonsearch8inverted8DocumentEEE(_bind$2, _bind$3, psl, hash, key, value);
+      _M0MPB3Map20add__entry__to__tailGssE(self, idx, entry);
+      return undefined;
+    } else {
+      const _Some = _bind;
+      const _curr_entry = _Some;
+      if (_curr_entry.hash === hash && _curr_entry.key === key) {
+        _curr_entry.value = value;
+        return undefined;
+      }
+      if (psl > _curr_entry.psl) {
+        if (self.size >= self.grow_at) {
+          _M0MPB3Map4growGssE(self);
+          _tmp = 0;
+          _tmp$2 = hash & self.capacity_mask;
+          continue;
+        }
+        _M0MPB3Map10push__awayGssE(self, idx, _curr_entry);
+        const _bind$2 = self.tail;
+        const _bind$3 = undefined;
+        const entry = new _M0TPB5EntryGsRPB5ArrayGURP36Gelisi10moonsearch6hybrid9HybridHitRP36Gelisi10moonsearch8inverted8DocumentEEE(_bind$2, _bind$3, psl, hash, key, value);
+        _M0MPB3Map20add__entry__to__tailGssE(self, idx, entry);
+        return undefined;
+      }
+      _tmp = psl + 1 | 0;
+      _tmp$2 = idx + 1 & self.capacity_mask;
+      continue;
+    }
+  }
+}
 function _M0MPB3Map15set__with__hashGiRP36Gelisi10moonsearch8inverted7PostingE(self, key, value, hash) {
   let _tmp = 0;
   let _tmp$2 = hash & self.capacity_mask;
@@ -6326,6 +6478,9 @@ function _M0MPB3Map3setGsRPB3MapGisEE(self, key, value) {
 }
 function _M0MPB3Map3setGiUdRPB5ArrayGsEEE(self, key, value) {
   _M0MPB3Map15set__with__hashGiUdRPB5ArrayGsEEE(self, key, value, _M0IPC13int3IntPB4Hash4hash(key));
+}
+function _M0MPB3Map3setGsRPB5ArrayGURP36Gelisi10moonsearch6hybrid9HybridHitRP36Gelisi10moonsearch8inverted8DocumentEEE(self, key, value) {
+  _M0MPB3Map15set__with__hashGsRPB5ArrayGURP36Gelisi10moonsearch6hybrid9HybridHitRP36Gelisi10moonsearch8inverted8DocumentEEE(self, key, value, _M0IPC16string6StringPB4Hash4hash(key));
 }
 function _M0MPB3Map3setGiRP36Gelisi10moonsearch8inverted7PostingE(self, key, value) {
   _M0MPB3Map15set__with__hashGiRP36Gelisi10moonsearch8inverted7PostingE(self, key, value, _M0IPC13int3IntPB4Hash4hash(key));
@@ -6775,6 +6930,32 @@ function _M0MPB3Map3MapGiUdRPB5ArrayGsEEE(arr, capacity) {
   }
   return m;
 }
+function _M0MPB3Map3MapGsRPB5ArrayGURP36Gelisi10moonsearch6hybrid9HybridHitRP36Gelisi10moonsearch8inverted8DocumentEEE(arr, capacity) {
+  const length = arr.end - arr.start | 0;
+  let capacity$2;
+  if (capacity === undefined) {
+    capacity$2 = length === 0 ? 8 : _M0FPB21capacity__for__length(length);
+  } else {
+    const _Some = capacity;
+    const _capacity = _Some;
+    capacity$2 = _capacity >= 0 ? _M0FPB21capacity__for__length(_capacity > length ? _capacity : length) : $panic("capacity must be non-negative");
+  }
+  const m = _M0FPB8new__mapGssE(capacity$2);
+  const _bind = arr.end - arr.start | 0;
+  let _tmp = 0;
+  while (true) {
+    const _ = _tmp;
+    if (_ < _bind) {
+      const e = arr.buf[arr.start + _ | 0];
+      _M0MPB3Map3setGsRPB5ArrayGURP36Gelisi10moonsearch6hybrid9HybridHitRP36Gelisi10moonsearch8inverted8DocumentEEE(m, e._0, e._1);
+      _tmp = _ + 1 | 0;
+      continue;
+    } else {
+      break;
+    }
+  }
+  return m;
+}
 function _M0MPB3Map3MapGiRP36Gelisi10moonsearch8inverted7PostingE(arr, capacity) {
   const length = arr.end - arr.start | 0;
   let capacity$2;
@@ -7204,6 +7385,31 @@ function _M0MPB3Map3getGsRPB3MapGisEE(self, key) {
 }
 function _M0MPB3Map3getGiUdRPB5ArrayGsEEE(self, key) {
   const hash = _M0IPC13int3IntPB4Hash4hash(key);
+  let _tmp = 0;
+  let _tmp$2 = hash & self.capacity_mask;
+  while (true) {
+    const i = _tmp;
+    const idx = _tmp$2;
+    const _bind = self.entries[idx];
+    if (_bind === undefined) {
+      return undefined;
+    } else {
+      const _Some = _bind;
+      const _entry = _Some;
+      if (_entry.hash === hash && _entry.key === key) {
+        return _entry.value;
+      }
+      if (i > _entry.psl) {
+        return undefined;
+      }
+      _tmp = i + 1 | 0;
+      _tmp$2 = idx + 1 & self.capacity_mask;
+      continue;
+    }
+  }
+}
+function _M0MPB3Map3getGsRPB5ArrayGURP36Gelisi10moonsearch6hybrid9HybridHitRP36Gelisi10moonsearch8inverted8DocumentEEE(self, key) {
+  const hash = _M0IPC16string6StringPB4Hash4hash(key);
   let _tmp = 0;
   let _tmp$2 = hash & self.capacity_mask;
   while (true) {
@@ -7900,6 +8106,34 @@ function _M0IPB3MapPB2Eq5equalGssE(self, that) {
     return false;
   }
 }
+function _M0MPB4Iter4takeGcE(self, n) {
+  const remaining = new _M0TPB8MutLocalGiE(n);
+  const _bind = self.size_hint;
+  let size_hint;
+  if (_bind === undefined) {
+    size_hint = n <= 0 ? _M0MPB4Iter4takeN6constrS4835GcE : undefined;
+  } else {
+    const _Some = _bind;
+    if (n <= 0) {
+      size_hint = _M0MPB4Iter4takeN6constrS4834GcE;
+    } else {
+      const _len = _Some;
+      size_hint = n < _len ? n : _len;
+    }
+  }
+  return new _M0TPB4IterGcE(() => {
+    if (remaining.val > 0) {
+      const result = _M0MPB4Iter4nextGcE(self);
+      if (result === -1) {
+      } else {
+        remaining.val = remaining.val - 1 | 0;
+      }
+      return result;
+    } else {
+      return -1;
+    }
+  }, size_hint);
+}
 function _M0MPB5Iter24nextGsiE(self) {
   return _M0MPB4Iter4nextGUiRP36Gelisi10moonsearch8inverted7PostingEE(self);
 }
@@ -8190,7 +8424,7 @@ function _M0FPB23fixed__bubble__sort__byGdE(arr, cmp) {
     }
   }
 }
-function _M0FPB24fixed__choose__pivot__byN7sort__2S4935GUiiEE(arr, cmp, swaps, a, b) {
+function _M0FPB24fixed__choose__pivot__byN7sort__2S5197GUiiEE(arr, cmp, swaps, a, b) {
   if (cmp(arr.buf[arr.start + a | 0], arr.buf[arr.start + b | 0]) > 0) {
     _M0MPC15array12MutArrayView4swapGUiiEE(arr, a, b);
     swaps.val = swaps.val + 1 | 0;
@@ -8199,12 +8433,12 @@ function _M0FPB24fixed__choose__pivot__byN7sort__2S4935GUiiEE(arr, cmp, swaps, a
     return;
   }
 }
-function _M0FPB24fixed__choose__pivot__byN7sort__3S4936GUiiEE(arr, cmp, swaps, a, b, c) {
-  _M0FPB24fixed__choose__pivot__byN7sort__2S4935GUiiEE(arr, cmp, swaps, a, b);
-  _M0FPB24fixed__choose__pivot__byN7sort__2S4935GUiiEE(arr, cmp, swaps, b, c);
-  _M0FPB24fixed__choose__pivot__byN7sort__2S4935GUiiEE(arr, cmp, swaps, a, b);
+function _M0FPB24fixed__choose__pivot__byN7sort__3S5198GUiiEE(arr, cmp, swaps, a, b, c) {
+  _M0FPB24fixed__choose__pivot__byN7sort__2S5197GUiiEE(arr, cmp, swaps, a, b);
+  _M0FPB24fixed__choose__pivot__byN7sort__2S5197GUiiEE(arr, cmp, swaps, b, c);
+  _M0FPB24fixed__choose__pivot__byN7sort__2S5197GUiiEE(arr, cmp, swaps, a, b);
 }
-function _M0FPB24fixed__choose__pivot__byN7sort__2S5075GiE(arr, cmp, swaps, a, b) {
+function _M0FPB24fixed__choose__pivot__byN7sort__2S5337GiE(arr, cmp, swaps, a, b) {
   if (cmp(arr.buf[arr.start + a | 0], arr.buf[arr.start + b | 0]) > 0) {
     _M0MPC15array12MutArrayView4swapGiE(arr, a, b);
     swaps.val = swaps.val + 1 | 0;
@@ -8213,12 +8447,12 @@ function _M0FPB24fixed__choose__pivot__byN7sort__2S5075GiE(arr, cmp, swaps, a, b
     return;
   }
 }
-function _M0FPB24fixed__choose__pivot__byN7sort__3S5076GiE(arr, cmp, swaps, a, b, c) {
-  _M0FPB24fixed__choose__pivot__byN7sort__2S5075GiE(arr, cmp, swaps, a, b);
-  _M0FPB24fixed__choose__pivot__byN7sort__2S5075GiE(arr, cmp, swaps, b, c);
-  _M0FPB24fixed__choose__pivot__byN7sort__2S5075GiE(arr, cmp, swaps, a, b);
+function _M0FPB24fixed__choose__pivot__byN7sort__3S5338GiE(arr, cmp, swaps, a, b, c) {
+  _M0FPB24fixed__choose__pivot__byN7sort__2S5337GiE(arr, cmp, swaps, a, b);
+  _M0FPB24fixed__choose__pivot__byN7sort__2S5337GiE(arr, cmp, swaps, b, c);
+  _M0FPB24fixed__choose__pivot__byN7sort__2S5337GiE(arr, cmp, swaps, a, b);
 }
-function _M0FPB24fixed__choose__pivot__byN7sort__2S5175GdE(arr, cmp, swaps, a, b) {
+function _M0FPB24fixed__choose__pivot__byN7sort__2S5437GdE(arr, cmp, swaps, a, b) {
   if (cmp(arr.buf[arr.start + a | 0], arr.buf[arr.start + b | 0]) > 0) {
     _M0MPC15array12MutArrayView4swapGdE(arr, a, b);
     swaps.val = swaps.val + 1 | 0;
@@ -8227,10 +8461,10 @@ function _M0FPB24fixed__choose__pivot__byN7sort__2S5175GdE(arr, cmp, swaps, a, b
     return;
   }
 }
-function _M0FPB24fixed__choose__pivot__byN7sort__3S5176GdE(arr, cmp, swaps, a, b, c) {
-  _M0FPB24fixed__choose__pivot__byN7sort__2S5175GdE(arr, cmp, swaps, a, b);
-  _M0FPB24fixed__choose__pivot__byN7sort__2S5175GdE(arr, cmp, swaps, b, c);
-  _M0FPB24fixed__choose__pivot__byN7sort__2S5175GdE(arr, cmp, swaps, a, b);
+function _M0FPB24fixed__choose__pivot__byN7sort__3S5438GdE(arr, cmp, swaps, a, b, c) {
+  _M0FPB24fixed__choose__pivot__byN7sort__2S5437GdE(arr, cmp, swaps, a, b);
+  _M0FPB24fixed__choose__pivot__byN7sort__2S5437GdE(arr, cmp, swaps, b, c);
+  _M0FPB24fixed__choose__pivot__byN7sort__2S5437GdE(arr, cmp, swaps, a, b);
 }
 function _M0FPB24fixed__choose__pivot__byGUiiEE(arr, cmp) {
   const len = arr.end - arr.start | 0;
@@ -8240,11 +8474,11 @@ function _M0FPB24fixed__choose__pivot__byGUiiEE(arr, cmp) {
     const a = Math.imul(len / 4 | 0, 1) | 0;
     const c = Math.imul(len / 4 | 0, 3) | 0;
     if (len > 50) {
-      _M0FPB24fixed__choose__pivot__byN7sort__3S4936GUiiEE(arr, cmp, swaps, a - 1 | 0, a, a + 1 | 0);
-      _M0FPB24fixed__choose__pivot__byN7sort__3S4936GUiiEE(arr, cmp, swaps, b - 1 | 0, b, b + 1 | 0);
-      _M0FPB24fixed__choose__pivot__byN7sort__3S4936GUiiEE(arr, cmp, swaps, c - 1 | 0, c, c + 1 | 0);
+      _M0FPB24fixed__choose__pivot__byN7sort__3S5198GUiiEE(arr, cmp, swaps, a - 1 | 0, a, a + 1 | 0);
+      _M0FPB24fixed__choose__pivot__byN7sort__3S5198GUiiEE(arr, cmp, swaps, b - 1 | 0, b, b + 1 | 0);
+      _M0FPB24fixed__choose__pivot__byN7sort__3S5198GUiiEE(arr, cmp, swaps, c - 1 | 0, c, c + 1 | 0);
     }
-    _M0FPB24fixed__choose__pivot__byN7sort__3S4936GUiiEE(arr, cmp, swaps, a, b, c);
+    _M0FPB24fixed__choose__pivot__byN7sort__3S5198GUiiEE(arr, cmp, swaps, a, b, c);
   }
   if (swaps.val === 12) {
     _M0MPC15array12MutArrayView14rev__in__placeGUiiEE(arr);
@@ -8261,11 +8495,11 @@ function _M0FPB24fixed__choose__pivot__byGiE(arr, cmp) {
     const a = Math.imul(len / 4 | 0, 1) | 0;
     const c = Math.imul(len / 4 | 0, 3) | 0;
     if (len > 50) {
-      _M0FPB24fixed__choose__pivot__byN7sort__3S5076GiE(arr, cmp, swaps, a - 1 | 0, a, a + 1 | 0);
-      _M0FPB24fixed__choose__pivot__byN7sort__3S5076GiE(arr, cmp, swaps, b - 1 | 0, b, b + 1 | 0);
-      _M0FPB24fixed__choose__pivot__byN7sort__3S5076GiE(arr, cmp, swaps, c - 1 | 0, c, c + 1 | 0);
+      _M0FPB24fixed__choose__pivot__byN7sort__3S5338GiE(arr, cmp, swaps, a - 1 | 0, a, a + 1 | 0);
+      _M0FPB24fixed__choose__pivot__byN7sort__3S5338GiE(arr, cmp, swaps, b - 1 | 0, b, b + 1 | 0);
+      _M0FPB24fixed__choose__pivot__byN7sort__3S5338GiE(arr, cmp, swaps, c - 1 | 0, c, c + 1 | 0);
     }
-    _M0FPB24fixed__choose__pivot__byN7sort__3S5076GiE(arr, cmp, swaps, a, b, c);
+    _M0FPB24fixed__choose__pivot__byN7sort__3S5338GiE(arr, cmp, swaps, a, b, c);
   }
   if (swaps.val === 12) {
     _M0MPC15array12MutArrayView14rev__in__placeGiE(arr);
@@ -8282,11 +8516,11 @@ function _M0FPB24fixed__choose__pivot__byGdE(arr, cmp) {
     const a = Math.imul(len / 4 | 0, 1) | 0;
     const c = Math.imul(len / 4 | 0, 3) | 0;
     if (len > 50) {
-      _M0FPB24fixed__choose__pivot__byN7sort__3S5176GdE(arr, cmp, swaps, a - 1 | 0, a, a + 1 | 0);
-      _M0FPB24fixed__choose__pivot__byN7sort__3S5176GdE(arr, cmp, swaps, b - 1 | 0, b, b + 1 | 0);
-      _M0FPB24fixed__choose__pivot__byN7sort__3S5176GdE(arr, cmp, swaps, c - 1 | 0, c, c + 1 | 0);
+      _M0FPB24fixed__choose__pivot__byN7sort__3S5438GdE(arr, cmp, swaps, a - 1 | 0, a, a + 1 | 0);
+      _M0FPB24fixed__choose__pivot__byN7sort__3S5438GdE(arr, cmp, swaps, b - 1 | 0, b, b + 1 | 0);
+      _M0FPB24fixed__choose__pivot__byN7sort__3S5438GdE(arr, cmp, swaps, c - 1 | 0, c, c + 1 | 0);
     }
-    _M0FPB24fixed__choose__pivot__byN7sort__3S5176GdE(arr, cmp, swaps, a, b, c);
+    _M0FPB24fixed__choose__pivot__byN7sort__3S5438GdE(arr, cmp, swaps, a, b, c);
   }
   if (swaps.val === 12) {
     _M0MPC15array12MutArrayView14rev__in__placeGdE(arr);
@@ -8985,7 +9219,7 @@ function _M0MPC15array5Array4makeGiE(len, elem) {
   return arr;
 }
 function _M0MPC15array5Array4makeGsE(len, elem) {
-  const arr = _M0MPC15array5Array20unsafe__make__uninitGRP36Gelisi10moonsearch8inverted7PostingE(len);
+  const arr = _M0MPC15array5Array20unsafe__make__uninitGRPB4IterGURP36Gelisi10moonsearch6hybrid9HybridHitRP36Gelisi10moonsearch8inverted8DocumentEEE(len);
   let _tmp = 0;
   while (true) {
     const i = _tmp;
@@ -9056,7 +9290,7 @@ function _M0MPC15array5Array4copyGRP36Gelisi10moonsearch8inverted7PostingE(self)
   if (len === 0) {
     return new _M0TPB5ArrayGRP36Gelisi10moonsearch8inverted7PostingE([], 0);
   }
-  const arr = _M0MPC15array5Array20unsafe__make__uninitGRP36Gelisi10moonsearch8inverted7PostingE(len);
+  const arr = _M0MPC15array5Array20unsafe__make__uninitGRPB4IterGURP36Gelisi10moonsearch6hybrid9HybridHitRP36Gelisi10moonsearch8inverted8DocumentEEE(len);
   _M0MPC15array5Array12unsafe__blitGRP36Gelisi10moonsearch8inverted7PostingE(arr, 0, self, 0, len);
   return arr;
 }
@@ -9418,7 +9652,7 @@ function _M0FPC28internal7strconv17parse__scientific(s) {
     if ((_bind.end - _bind.start | 0) >= 1) {
       const _x = _bind.str.charCodeAt(_bind.start);
       if (_x >= 48 && _x <= 57) {
-        const _bind$2 = _M0EPC16string10StringViewPC28internal7strconv12fold__digitsGlE(s$2, _M0FPC28internal7strconv17parse__scientificN8exp__numS6428, (digit, exp_num) => BigInt.asIntN(64, exp_num) < BigInt.asIntN(64, 65536n) ? BigInt.asUintN(64, BigInt.asUintN(64, 10n * exp_num) + BigInt.asUintN(64, BigInt(digit))) : exp_num);
+        const _bind$2 = _M0EPC16string10StringViewPC28internal7strconv12fold__digitsGlE(s$2, _M0FPC28internal7strconv17parse__scientificN8exp__numS6699, (digit, exp_num) => BigInt.asIntN(64, exp_num) < BigInt.asIntN(64, 65536n) ? BigInt.asUintN(64, BigInt.asUintN(64, 10n * exp_num) + BigInt.asUintN(64, BigInt(digit))) : exp_num);
         const _s = _bind$2._0;
         const _exp_num = _bind$2._1;
         return neg_exp ? { _0: _s, _1: BigInt.asUintN(64, -_exp_num) } : { _0: _s, _1: _exp_num };
@@ -10009,7 +10243,7 @@ function _M0FPC28internal7strconv15parse__inf__nan(rest) {
 }
 function _M0FPC28internal7strconv12checked__mul(a, b) {
   if (BigInt.asUintN(64, a) === BigInt.asUintN(64, 0n) || BigInt.asUintN(64, b) === BigInt.asUintN(64, 0n)) {
-    return _M0FPC28internal7strconv12checked__mulN6constrS6556;
+    return _M0FPC28internal7strconv12checked__mulN6constrS6827;
   }
   if (BigInt.asUintN(64, a) === BigInt.asUintN(64, 1n)) {
     return b;
@@ -10061,7 +10295,7 @@ function _M0FPC28internal7strconv19overflow__threshold(base, neg) {
   }
 }
 function _M0FPC28internal7strconv20parse__int64_2einner(str, radix) {
-  if (_M0IP016_24default__implPB2Eq10not__equalGRPC16string10StringViewE(str, _M0FPC28internal7strconv20parse__int64_2einnerN6recordS6562)) {
+  if (_M0IP016_24default__implPB2Eq10not__equalGRPC16string10StringViewE(str, _M0FPC28internal7strconv20parse__int64_2einnerN6recordS6833)) {
     let neg;
     let rest;
     _L: {
@@ -11938,7 +12172,7 @@ function _M0FP36Gelisi10moonsearch7chunker20parse__heading__line(line) {
 }
 function _M0FP36Gelisi10moonsearch7chunker15is__fence__line(line) {
   const trimmed = _M0MPC16string10StringView9to__owned(_M0MPC16string6String4trim(line, undefined));
-  return _M0MPC16string6String11has__prefix(trimmed, _M0FP36Gelisi10moonsearch7chunker15is__fence__lineN6recordS6916) || _M0MPC16string6String11has__prefix(trimmed, _M0FP36Gelisi10moonsearch7chunker15is__fence__lineN6recordS6917);
+  return _M0MPC16string6String11has__prefix(trimmed, _M0FP36Gelisi10moonsearch7chunker15is__fence__lineN6recordS7187) || _M0MPC16string6String11has__prefix(trimmed, _M0FP36Gelisi10moonsearch7chunker15is__fence__lineN6recordS7188);
 }
 function _M0FP36Gelisi10moonsearch7chunker23format__heading__prefix(headings) {
   if (headings.len === 0) {
@@ -12112,7 +12346,7 @@ function _M0FP36Gelisi10moonsearch7chunker23chunk__markdown_2einner(doc_id, mark
       const _s_end = sec._3;
       const prefix = config.prepend_headings ? _M0FP36Gelisi10moonsearch7chunker23format__heading__prefix(_headings) : "";
       const full_text = `${prefix}${_body}`;
-      if (full_text.length <= config.max_chars || config.preserve_code_blocks && _M0MPC16string6String8contains(_body, _M0FP36Gelisi10moonsearch7chunker23chunk__markdown_2einnerN6recordS6931)) {
+      if (full_text.length <= config.max_chars || config.preserve_code_blocks && _M0MPC16string6String8contains(_body, _M0FP36Gelisi10moonsearch7chunker23chunk__markdown_2einnerN6recordS7202)) {
         _M0MPC15array5Array4pushGRP36Gelisi10moonsearch3web13EvalSuiteCaseE(chunks, new _M0TP36Gelisi10moonsearch7chunker5Chunk(doc_id, chunk_idx, full_text, _headings, _s_start, _s_end));
         chunk_idx = chunk_idx + 1 | 0;
       } else {
@@ -13592,7 +13826,7 @@ function _M0MP36Gelisi10moonsearch9tokenizer10SynonymMap13default__tech() {
   _M0MP36Gelisi10moonsearch9tokenizer10SynonymMap9add__rule(m, "fts", new _M0TPB5ArrayGsE(["fulltext", "全文检索"], 2));
   return m;
 }
-function _M0MP36Gelisi10moonsearch9tokenizer10SynonymMap21expand__query_2einnerN6recordS7282(weights, order, term, w) {
+function _M0MP36Gelisi10moonsearch9tokenizer10SynonymMap21expand__query_2einnerN6recordS7553(weights, order, term, w) {
   const _bind = _M0MPB3Map3getGsdE(weights, term);
   if (_bind.$tag === 1) {
     const _Some = _bind;
@@ -13622,7 +13856,7 @@ function _M0MP36Gelisi10moonsearch9tokenizer10SynonymMap21expand__query_2einner(
     const _ = _tmp;
     if (_ < _bind$2) {
       const t = _bind$3[_];
-      _M0MP36Gelisi10moonsearch9tokenizer10SynonymMap21expand__query_2einnerN6recordS7282(weights, order, t, 1);
+      _M0MP36Gelisi10moonsearch9tokenizer10SynonymMap21expand__query_2einnerN6recordS7553(weights, order, t, 1);
       _tmp = _ + 1 | 0;
       continue;
     } else {
@@ -13762,7 +13996,7 @@ function _M0MP36Gelisi10moonsearch9tokenizer10SynonymMap21expand__query_2einner(
               const _$2 = _tmp$6;
               if (_$2 < _bind$13) {
                 const st = _bind$14[_$2];
-                _M0MP36Gelisi10moonsearch9tokenizer10SynonymMap21expand__query_2einnerN6recordS7282(weights, order, st, eff_w);
+                _M0MP36Gelisi10moonsearch9tokenizer10SynonymMap21expand__query_2einnerN6recordS7553(weights, order, st, eff_w);
                 _tmp$6 = _$2 + 1 | 0;
                 continue;
               } else {
@@ -14849,11 +15083,11 @@ function _M0MP36Gelisi10moonsearch8inverted13InvertedIndex17search__wand__two(se
 }
 function _M0MP36Gelisi10moonsearch8inverted13InvertedIndex18search__wand__impl(self, query, limit, model) {
   if (self.live_docs === 0) {
-    return { _0: new _M0TPB5ArrayGRP36Gelisi10moonsearch8inverted9SearchHitE([], 0), _1: _M0MP36Gelisi10moonsearch8inverted13InvertedIndex18search__wand__implN12empty__statsS7698 };
+    return { _0: new _M0TPB5ArrayGRP36Gelisi10moonsearch8inverted9SearchHitE([], 0), _1: _M0MP36Gelisi10moonsearch8inverted13InvertedIndex18search__wand__implN12empty__statsS7969 };
   }
   const q_terms = _M0MP36Gelisi10moonsearch9tokenizer9Tokenizer5terms(self.tokenizer, query);
   if (q_terms.len === 0) {
-    return { _0: new _M0TPB5ArrayGRP36Gelisi10moonsearch8inverted9SearchHitE([], 0), _1: _M0MP36Gelisi10moonsearch8inverted13InvertedIndex18search__wand__implN12empty__statsS7698 };
+    return { _0: new _M0TPB5ArrayGRP36Gelisi10moonsearch8inverted9SearchHitE([], 0), _1: _M0MP36Gelisi10moonsearch8inverted13InvertedIndex18search__wand__implN12empty__statsS7969 };
   }
   const _bind = [];
   const q_counts = _M0MPB3Map3MapGsiE(new _M0TPB9ArrayViewGUsiEE(_bind, 0, 0), undefined);
@@ -14946,7 +15180,7 @@ function _M0MP36Gelisi10moonsearch8inverted13InvertedIndex18search__wand__impl(s
     }
   }
   if (cursors.len === 0) {
-    return { _0: new _M0TPB5ArrayGRP36Gelisi10moonsearch8inverted9SearchHitE([], 0), _1: _M0MP36Gelisi10moonsearch8inverted13InvertedIndex18search__wand__implN12empty__statsS7698 };
+    return { _0: new _M0TPB5ArrayGRP36Gelisi10moonsearch8inverted9SearchHitE([], 0), _1: _M0MP36Gelisi10moonsearch8inverted13InvertedIndex18search__wand__implN12empty__statsS7969 };
   }
   if (cursors.len === 1) {
     if (0 >= cursors.len) {
@@ -15112,11 +15346,11 @@ function _M0MP36Gelisi10moonsearch8inverted13InvertedIndex26search__exhaustive_2
 }
 function _M0MP36Gelisi10moonsearch8inverted13InvertedIndex27search__with__stats_2einner(self, query, limit, model) {
   if (self.live_docs === 0) {
-    return { _0: new _M0TPB5ArrayGRP36Gelisi10moonsearch8inverted9SearchHitE([], 0), _1: _M0MP36Gelisi10moonsearch8inverted13InvertedIndex27search__with__stats_2einnerN6recordS7811 };
+    return { _0: new _M0TPB5ArrayGRP36Gelisi10moonsearch8inverted9SearchHitE([], 0), _1: _M0MP36Gelisi10moonsearch8inverted13InvertedIndex27search__with__stats_2einnerN6recordS8082 };
   }
   if (limit <= 0 || (limit >= self.live_docs || limit > 512)) {
     const hits = _M0MP36Gelisi10moonsearch8inverted13InvertedIndex26search__exhaustive_2einner(self, query, limit, model);
-    return { _0: hits, _1: _M0MP36Gelisi10moonsearch8inverted13InvertedIndex27search__with__stats_2einnerN6recordS7812 };
+    return { _0: hits, _1: _M0MP36Gelisi10moonsearch8inverted13InvertedIndex27search__with__stats_2einnerN6recordS8083 };
   }
   return _M0MP36Gelisi10moonsearch8inverted13InvertedIndex18search__wand__impl(self, query, limit, model);
 }
@@ -15409,7 +15643,7 @@ function _M0FP36Gelisi10moonsearch8inverted21first__char__or__zero(s) {
     return arr.buf[0];
   }
 }
-function _M0FP36Gelisi10moonsearch8inverted23extract__surface__wordsN5flushS7912(seen, sb) {
+function _M0FP36Gelisi10moonsearch8inverted23extract__surface__wordsN5flushS8183(seen, sb) {
   const w = sb.val;
   sb.val = "";
   if (w.length >= 3 && _M0FP36Gelisi10moonsearch8inverted18has__ascii__letter(w)) {
@@ -15457,7 +15691,7 @@ function _M0FP36Gelisi10moonsearch8inverted23extract__surface__words(text, seen)
         _M0IPB13StringBuilderPB6Logger11write__char(sb, _decoded_char);
       } else {
         if (sb.val.length > 0) {
-          _M0FP36Gelisi10moonsearch8inverted23extract__surface__wordsN5flushS7912(seen, sb);
+          _M0FP36Gelisi10moonsearch8inverted23extract__surface__wordsN5flushS8183(seen, sb);
         }
       }
       _tmp = _decoded_next_string_index;
@@ -15467,7 +15701,7 @@ function _M0FP36Gelisi10moonsearch8inverted23extract__surface__words(text, seen)
     }
   }
   if (sb.val.length > 0) {
-    _M0FP36Gelisi10moonsearch8inverted23extract__surface__wordsN5flushS7912(seen, sb);
+    _M0FP36Gelisi10moonsearch8inverted23extract__surface__wordsN5flushS8183(seen, sb);
     return;
   } else {
     return;
@@ -18251,7 +18485,7 @@ function _M0FP36Gelisi10moonsearch6vector26pq__nearest__sub__centroid(sub, centr
   }
   return best_idx;
 }
-function _M0FP36Gelisi10moonsearch6vector19pq__train__subspaceN9next__u64S8912(rng) {
+function _M0FP36Gelisi10moonsearch6vector19pq__train__subspaceN9next__u64S9183(rng) {
   rng.val = BigInt.asUintN(64, rng.val ^ BigInt.asUintN(64, rng.val << BigInt(13 & 63)));
   rng.val = BigInt.asUintN(64, rng.val ^ BigInt.asUintN(64, BigInt.asUintN(64, rng.val) >> BigInt(7 & 63)));
   rng.val = BigInt.asUintN(64, rng.val ^ BigInt.asUintN(64, rng.val << BigInt(17 & 63)));
@@ -18265,7 +18499,7 @@ function _M0FP36Gelisi10moonsearch6vector19pq__train__subspace(subs, sub_dim, ks
   const k = ksub > n ? n : ksub < 1 ? 1 : ksub;
   const rng = new _M0TPB8MutLocalGmE(BigInt.asUintN(64, seed) === BigInt.asUintN(64, 0n) ? 11400714819323198485n : seed);
   const centroids = new _M0TPB5ArrayGRPB5ArrayGdEE([], 0);
-  const _tmp = _M0FP36Gelisi10moonsearch6vector19pq__train__subspaceN9next__u64S8912(rng);
+  const _tmp = _M0FP36Gelisi10moonsearch6vector19pq__train__subspaceN9next__u64S9183(rng);
   const _tmp$2 = BigInt.asUintN(64, BigInt(n));
   if (_tmp$2 === 0n) {
     $panic();
@@ -18318,7 +18552,7 @@ function _M0FP36Gelisi10moonsearch6vector19pq__train__subspace(subs, sub_dim, ks
       if (total_w <= 1e-18) {
         chosen = ci % n | 0;
       } else {
-        const threshold = $f64_convert_i64_u(BigInt.asUintN(64, BigInt.asUintN(64, BigInt.asUintN(64, _M0FP36Gelisi10moonsearch6vector19pq__train__subspaceN9next__u64S8912(rng)) >> BigInt(11 & 63)))) / 9007199254740992 * total_w;
+        const threshold = $f64_convert_i64_u(BigInt.asUintN(64, BigInt.asUintN(64, BigInt.asUintN(64, _M0FP36Gelisi10moonsearch6vector19pq__train__subspaceN9next__u64S9183(rng)) >> BigInt(11 & 63)))) / 9007199254740992 * total_w;
         let acc = 0;
         chosen = n - 1 | 0;
         let _tmp$5 = 0;
@@ -22210,7 +22444,7 @@ function _M0MP36Gelisi10moonsearch5codec10JsonReader13parse__string(self) {
       }
       if (c === 92) {
         if (self.pos >= self.chars.len) {
-          return _M0MP36Gelisi10moonsearch5codec10JsonReader13parse__stringN6constrS10155;
+          return _M0MP36Gelisi10moonsearch5codec10JsonReader13parse__stringN6constrS10426;
         }
         const _bind$4 = self.chars;
         const _bind$5 = self.pos;
@@ -22245,7 +22479,7 @@ function _M0MP36Gelisi10moonsearch5codec10JsonReader13parse__string(self) {
                       } else {
                         if (esc === 117) {
                           if ((self.pos + 4 | 0) > self.chars.len) {
-                            return _M0MP36Gelisi10moonsearch5codec10JsonReader13parse__stringN6constrS10157;
+                            return _M0MP36Gelisi10moonsearch5codec10JsonReader13parse__stringN6constrS10428;
                           }
                           let val = 0;
                           let _tmp = 0;
@@ -22259,7 +22493,7 @@ function _M0MP36Gelisi10moonsearch5codec10JsonReader13parse__string(self) {
                               }
                               const d = _M0FP36Gelisi10moonsearch5codec10hex__digit(_bind$6.buf[_bind$7]);
                               if (d < 0) {
-                                return _M0MP36Gelisi10moonsearch5codec10JsonReader13parse__stringN6constrS10159;
+                                return _M0MP36Gelisi10moonsearch5codec10JsonReader13parse__stringN6constrS10430;
                               }
                               val = val << 4 | d;
                               _tmp = k + 1 | 0;
@@ -22271,7 +22505,7 @@ function _M0MP36Gelisi10moonsearch5codec10JsonReader13parse__string(self) {
                           self.pos = self.pos + 4 | 0;
                           const _bind$6 = _M0MPC13int3Int8to__char(val);
                           if (_bind$6 === -1) {
-                            return _M0MP36Gelisi10moonsearch5codec10JsonReader13parse__stringN6constrS10161;
+                            return _M0MP36Gelisi10moonsearch5codec10JsonReader13parse__stringN6constrS10432;
                           } else {
                             const _Some = _bind$6;
                             const _ch = _Some;
@@ -22302,7 +22536,7 @@ function _M0MP36Gelisi10moonsearch5codec10JsonReader13parse__string(self) {
       break;
     }
   }
-  return _M0MP36Gelisi10moonsearch5codec10JsonReader13parse__stringN6constrS10163;
+  return _M0MP36Gelisi10moonsearch5codec10JsonReader13parse__stringN6constrS10434;
 }
 function _M0MP36Gelisi10moonsearch5codec10JsonReader20parse__string__array(self) {
   const _bind = _M0MP36Gelisi10moonsearch5codec10JsonReader12expect__char(self, 91);
@@ -22312,7 +22546,7 @@ function _M0MP36Gelisi10moonsearch5codec10JsonReader20parse__string__array(self)
     return new _M0DTPB6ResultGRPB5ArrayGsERP36Gelisi10moonsearch5codec10CodecErrorE3Err(_e);
   }
   const out = new _M0TPB5ArrayGsE([], 0);
-  if (_M0IPC16option6OptionPB2Eq5equalGcE(_M0MP36Gelisi10moonsearch5codec10JsonReader4peek(self), _M0MP36Gelisi10moonsearch5codec10JsonReader20parse__string__arrayN6constrS10186)) {
+  if (_M0IPC16option6OptionPB2Eq5equalGcE(_M0MP36Gelisi10moonsearch5codec10JsonReader4peek(self), _M0MP36Gelisi10moonsearch5codec10JsonReader20parse__string__arrayN6constrS10457)) {
     self.pos = self.pos + 1 | 0;
     return new _M0DTPB6ResultGRPB5ArrayGsERP36Gelisi10moonsearch5codec10CodecErrorE2Ok(out);
   }
@@ -22351,7 +22585,7 @@ function _M0MP36Gelisi10moonsearch5codec10JsonReader20parse__string__array(self)
         }
         break _L;
       }
-      return _M0MP36Gelisi10moonsearch5codec10JsonReader20parse__string__arrayN6constrS10188;
+      return _M0MP36Gelisi10moonsearch5codec10JsonReader20parse__string__arrayN6constrS10459;
     }
     continue;
   }
@@ -22365,7 +22599,7 @@ function _M0MP36Gelisi10moonsearch5codec10JsonReader18parse__string__map(self) {
   }
   const _bind$2 = [];
   const out = _M0MPB3Map3MapGssE(new _M0TPB9ArrayViewGUssEE(_bind$2, 0, 0), undefined);
-  if (_M0IPC16option6OptionPB2Eq5equalGcE(_M0MP36Gelisi10moonsearch5codec10JsonReader4peek(self), _M0MP36Gelisi10moonsearch5codec10JsonReader18parse__string__mapN6constrS10204)) {
+  if (_M0IPC16option6OptionPB2Eq5equalGcE(_M0MP36Gelisi10moonsearch5codec10JsonReader4peek(self), _M0MP36Gelisi10moonsearch5codec10JsonReader18parse__string__mapN6constrS10475)) {
     self.pos = self.pos + 1 | 0;
     return new _M0DTPB6ResultGRPB3MapGssERP36Gelisi10moonsearch5codec10CodecErrorE2Ok(out);
   }
@@ -22421,7 +22655,7 @@ function _M0MP36Gelisi10moonsearch5codec10JsonReader18parse__string__map(self) {
         }
         break _L;
       }
-      return _M0MP36Gelisi10moonsearch5codec10JsonReader18parse__string__mapN6constrS10206;
+      return _M0MP36Gelisi10moonsearch5codec10JsonReader18parse__string__mapN6constrS10477;
     }
     continue;
   }
@@ -22440,8 +22674,8 @@ function _M0MP36Gelisi10moonsearch5codec10JsonReader15parse__document(self) {
   const _bind$2 = [];
   let metadata = _M0MPB3Map3MapGssE(new _M0TPB9ArrayViewGUssEE(_bind$2, 0, 0), undefined);
   let seen_id = false;
-  if (_M0IPC16option6OptionPB2Eq5equalGcE(_M0MP36Gelisi10moonsearch5codec10JsonReader4peek(self), _M0MP36Gelisi10moonsearch5codec10JsonReader15parse__documentN6constrS10231)) {
-    return _M0MP36Gelisi10moonsearch5codec10JsonReader15parse__documentN6constrS10233;
+  if (_M0IPC16option6OptionPB2Eq5equalGcE(_M0MP36Gelisi10moonsearch5codec10JsonReader4peek(self), _M0MP36Gelisi10moonsearch5codec10JsonReader15parse__documentN6constrS10502)) {
+    return _M0MP36Gelisi10moonsearch5codec10JsonReader15parse__documentN6constrS10504;
   }
   _L: while (true) {
     const _bind$3 = _M0MP36Gelisi10moonsearch5codec10JsonReader13parse__string(self);
@@ -22557,12 +22791,12 @@ function _M0MP36Gelisi10moonsearch5codec10JsonReader15parse__document(self) {
         }
         break _L$2;
       }
-      return _M0MP36Gelisi10moonsearch5codec10JsonReader15parse__documentN6constrS10235;
+      return _M0MP36Gelisi10moonsearch5codec10JsonReader15parse__documentN6constrS10506;
     }
     continue;
   }
   if (!seen_id) {
-    return _M0MP36Gelisi10moonsearch5codec10JsonReader15parse__documentN6constrS10237;
+    return _M0MP36Gelisi10moonsearch5codec10JsonReader15parse__documentN6constrS10508;
   }
   return new _M0DTPB6ResultGRP36Gelisi10moonsearch8inverted8DocumentRP36Gelisi10moonsearch5codec10CodecErrorE2Ok(_M0MP36Gelisi10moonsearch8inverted8Document11new_2einner(id, title, body, tags, metadata));
 }
@@ -22575,12 +22809,12 @@ function _M0FP36Gelisi10moonsearch5codec23import__documents__json(json) {
     return new _M0DTPB6ResultGRPB5ArrayGRP36Gelisi10moonsearch8inverted8DocumentERP36Gelisi10moonsearch5codec10CodecErrorE3Err(_e);
   }
   const docs = new _M0TPB5ArrayGRP36Gelisi10moonsearch8inverted8DocumentE([], 0);
-  if (_M0IPC16option6OptionPB2Eq5equalGcE(_M0MP36Gelisi10moonsearch5codec10JsonReader4peek(reader), _M0FP36Gelisi10moonsearch5codec23import__documents__jsonN6constrS10288)) {
+  if (_M0IPC16option6OptionPB2Eq5equalGcE(_M0MP36Gelisi10moonsearch5codec10JsonReader4peek(reader), _M0FP36Gelisi10moonsearch5codec23import__documents__jsonN6constrS10559)) {
     reader.pos = reader.pos + 1 | 0;
     const _bind$2 = _M0MP36Gelisi10moonsearch5codec10JsonReader4peek(reader);
     if (_bind$2 === -1) {
     } else {
-      return _M0FP36Gelisi10moonsearch5codec23import__documents__jsonN6constrS10290;
+      return _M0FP36Gelisi10moonsearch5codec23import__documents__jsonN6constrS10561;
     }
     return new _M0DTPB6ResultGRPB5ArrayGRP36Gelisi10moonsearch8inverted8DocumentERP36Gelisi10moonsearch5codec10CodecErrorE2Ok(docs);
   }
@@ -22619,14 +22853,14 @@ function _M0FP36Gelisi10moonsearch5codec23import__documents__json(json) {
         }
         break _L$2;
       }
-      return _M0FP36Gelisi10moonsearch5codec23import__documents__jsonN6constrS10292;
+      return _M0FP36Gelisi10moonsearch5codec23import__documents__jsonN6constrS10563;
     }
     continue;
   }
   const _bind$2 = _M0MP36Gelisi10moonsearch5codec10JsonReader4peek(reader);
   if (_bind$2 === -1) {
   } else {
-    return _M0FP36Gelisi10moonsearch5codec23import__documents__jsonN6constrS10294;
+    return _M0FP36Gelisi10moonsearch5codec23import__documents__jsonN6constrS10565;
   }
   return new _M0DTPB6ResultGRPB5ArrayGRP36Gelisi10moonsearch8inverted8DocumentERP36Gelisi10moonsearch5codec10CodecErrorE2Ok(docs);
 }
@@ -23352,8 +23586,18 @@ function _M0FP36Gelisi10moonsearch6hybrid19rerank__mmr_2einner(hits, vectors, la
     $panic();
   }
   chosen.buf[0] = true;
+  const max_similarity = _M0MPC15array5Array4makeGdE(n, 0);
   while (true) {
     if (selected_indices.len < target) {
+      const _bind$3 = selected_indices.len - 1 | 0;
+      if (_bind$3 < 0 || _bind$3 >= selected_indices.len) {
+        $panic();
+      }
+      const last = selected_indices.buf[_bind$3];
+      if (last < 0 || last >= hits.len) {
+        $panic();
+      }
+      const newest = _M0MPB3Map3getGsRPB5ArrayGdEE(vectors, hits.buf[last].doc_id);
       let best_idx = -1;
       let best_mmr = -1e+300;
       let _tmp$2 = 0;
@@ -23367,46 +23611,39 @@ function _M0FP36Gelisi10moonsearch6hybrid19rerank__mmr_2einner(hits, vectors, la
             if (chosen.buf[i]) {
               break _L;
             }
-            let max_sim = 0;
             if (i < 0 || i >= hits.len) {
               $panic();
             }
-            const _bind$3 = _M0MPB3Map3getGsRPB5ArrayGdEE(vectors, hits.buf[i].doc_id);
-            if (_bind$3 === undefined) {
+            const _bind$4 = _M0MPB3Map3getGsRPB5ArrayGdEE(vectors, hits.buf[i].doc_id);
+            if (newest === undefined) {
             } else {
-              const _Some = _bind$3;
-              const _vi = _Some;
-              const _bind$4 = selected_indices.len;
-              const _bind$5 = selected_indices.buf;
-              let _tmp$3 = 0;
-              while (true) {
-                const _ = _tmp$3;
-                if (_ < _bind$4) {
-                  const sel = _bind$5[_];
-                  if (sel < 0 || sel >= hits.len) {
+              const _Some = newest;
+              const _vs = _Some;
+              if (_bind$4 === undefined) {
+              } else {
+                const _Some$2 = _bind$4;
+                const _vi = _Some$2;
+                const sim = _M0FP36Gelisi10moonsearch6vector18cosine__similarity(_vi, _vs);
+                if (i < 0 || i >= max_similarity.len) {
+                  $panic();
+                }
+                if (sim > max_similarity.buf[i]) {
+                  if (i < 0 || i >= max_similarity.len) {
                     $panic();
                   }
-                  const _bind$6 = _M0MPB3Map3getGsRPB5ArrayGdEE(vectors, hits.buf[sel].doc_id);
-                  if (_bind$6 === undefined) {
-                  } else {
-                    const _Some$2 = _bind$6;
-                    const _vs = _Some$2;
-                    const sim = _M0FP36Gelisi10moonsearch6vector18cosine__similarity(_vi, _vs);
-                    if (sim > max_sim) {
-                      max_sim = sim;
-                    }
-                  }
-                  _tmp$3 = _ + 1 | 0;
-                  continue;
-                } else {
-                  break;
+                  max_similarity.buf[i] = sim;
                 }
               }
             }
             if (i < 0 || i >= norm_rel.len) {
               $panic();
             }
-            const mmr = clamped_lambda * norm_rel.buf[i] - (1 - clamped_lambda) * max_sim;
+            const _tmp$3 = clamped_lambda * norm_rel.buf[i];
+            const _tmp$4 = 1 - clamped_lambda;
+            if (i < 0 || i >= max_similarity.len) {
+              $panic();
+            }
+            const mmr = _tmp$3 - _tmp$4 * max_similarity.buf[i];
             if (mmr > best_mmr) {
               best_mmr = mmr;
               best_idx = i;
@@ -23423,11 +23660,11 @@ function _M0FP36Gelisi10moonsearch6hybrid19rerank__mmr_2einner(hits, vectors, la
         break;
       }
       _M0MPC15array5Array4pushGiE(selected_indices, best_idx);
-      const _bind$3 = best_idx;
-      if (_bind$3 < 0 || _bind$3 >= chosen.len) {
+      const _bind$4 = best_idx;
+      if (_bind$4 < 0 || _bind$4 >= chosen.len) {
         $panic();
       }
-      chosen.buf[_bind$3] = true;
+      chosen.buf[_bind$4] = true;
       continue;
     } else {
       break;
@@ -23752,7 +23989,7 @@ function _M0FP36Gelisi10moonsearch6hybrid18highlight__snippet(text, query_terms,
   }
   let config;
   if (config$46$opt === undefined) {
-    config = _M0MP36Gelisi10moonsearch6hybrid15HighlightConfig7defaultN6recordS10596;
+    config = _M0MP36Gelisi10moonsearch6hybrid15HighlightConfig7defaultN6recordS10864;
   } else {
     const _Some = config$46$opt;
     config = _Some;
@@ -25056,93 +25293,81 @@ function _M0FP36Gelisi10moonsearch6hybrid19parse__chunk__index(raw) {
   }
 }
 function _M0FP36Gelisi10moonsearch6hybrid15truncate__chars(s, max_len) {
-  if (max_len <= 0) {
-    return "";
-  }
-  const chars = _M0MPC16string6String9to__array(s);
-  if (chars.len <= max_len) {
-    return s;
-  }
-  if (max_len <= 3) {
-    const sb = _M0MPB13StringBuilder21StringBuilder_2einner(8);
-    let _tmp = 0;
-    while (true) {
-      const i = _tmp;
-      if (i < max_len) {
-        if (i < 0 || i >= chars.len) {
-          $panic();
-        }
-        _M0IPB13StringBuilderPB6Logger11write__char(sb, chars.buf[i]);
-        _tmp = i + 1 | 0;
-        continue;
-      } else {
-        break;
-      }
-    }
-    return sb.val;
-  }
   const sb = _M0MPB13StringBuilder21StringBuilder_2einner(8);
-  let _tmp = 0;
+  const keep = max_len > 3 ? max_len - 3 | 0 : max_len;
+  const _it = _M0MPB4Iter4takeGcE(_M0MPC16string6String4iter(s), keep);
   while (true) {
-    const i = _tmp;
-    if (i < (max_len - 3 | 0)) {
-      if (i < 0 || i >= chars.len) {
-        $panic();
-      }
-      _M0IPB13StringBuilderPB6Logger11write__char(sb, chars.buf[i]);
-      _tmp = i + 1 | 0;
-      continue;
-    } else {
+    const _bind = _M0MPB4Iter4nextGcE(_it);
+    if (_bind === -1) {
       break;
+    } else {
+      const _Some = _bind;
+      const _c = _Some;
+      _M0IPB13StringBuilderPB6Logger11write__char(sb, _c);
+      continue;
     }
   }
-  const _p = "...";
-  sb.val = `${sb.val}${_p}`;
+  if (max_len > 3) {
+    const _p = "...";
+    sb.val = `${sb.val}${_p}`;
+  }
   return sb.val;
 }
-function _M0FP36Gelisi10moonsearch6hybrid20format__chunk__block(citation_index, title, doc_id, body, include_citations) {
-  if (include_citations) {
-    const _string_builder = _M0MPB13StringBuilder21StringBuilder_2einner(8);
-    const _p = "[";
-    _string_builder.val = `${_string_builder.val}${_p}`;
-    _M0MPB13StringBuilder13write__objectGiE(_string_builder, citation_index);
-    const _p$2 = "] ";
-    _string_builder.val = `${_string_builder.val}${_p$2}`;
-    _M0MPB13StringBuilder13write__objectGsE(_string_builder, title);
-    const _p$3 = " (";
-    _string_builder.val = `${_string_builder.val}${_p$3}`;
-    _M0MPB13StringBuilder13write__objectGsE(_string_builder, doc_id);
-    const _p$4 = ")\n";
-    _string_builder.val = `${_string_builder.val}${_p$4}`;
-    _M0MPB13StringBuilder13write__objectGsE(_string_builder, body);
-    return _string_builder.val;
-  } else {
-    return body;
+function _M0MP36Gelisi10moonsearch6hybrid14CitationFormat6header(self, index, title, doc_id) {
+  switch (self) {
+    case 0: {
+      const _string_builder = _M0MPB13StringBuilder21StringBuilder_2einner(8);
+      const _p = "[";
+      _string_builder.val = `${_string_builder.val}${_p}`;
+      _M0MPB13StringBuilder13write__objectGiE(_string_builder, index);
+      const _p$2 = "] ";
+      _string_builder.val = `${_string_builder.val}${_p$2}`;
+      _M0MPB13StringBuilder13write__objectGsE(_string_builder, title);
+      const _p$3 = " (";
+      _string_builder.val = `${_string_builder.val}${_p$3}`;
+      _M0MPB13StringBuilder13write__objectGsE(_string_builder, doc_id);
+      const _p$4 = ")\n";
+      _string_builder.val = `${_string_builder.val}${_p$4}`;
+      return _string_builder.val;
+    }
+    case 1: {
+      const _string_builder$2 = _M0MPB13StringBuilder21StringBuilder_2einner(8);
+      const _p$5 = "[";
+      _string_builder$2.val = `${_string_builder$2.val}${_p$5}`;
+      _M0MPB13StringBuilder13write__objectGiE(_string_builder$2, index);
+      const _p$6 = "] ";
+      _string_builder$2.val = `${_string_builder$2.val}${_p$6}`;
+      return _string_builder$2.val;
+    }
+    default: {
+      return "";
+    }
   }
 }
-function _M0FP36Gelisi10moonsearch6hybrid27build__rag__context_2einner(hits, docs, config) {
+function _M0FP36Gelisi10moonsearch6hybrid27build__rag__context_2einner(hits, docs, config, diverse_sources) {
   if (hits.len === 0 || (config.max_chars <= 0 || config.max_chunks <= 0)) {
     return new _M0TP36Gelisi10moonsearch6hybrid10RagContext("", new _M0TPB5ArrayGRP36Gelisi10moonsearch6hybrid11RagCitationE([], 0), 0, 0, 0);
   }
-  const _p = config.separator;
-  const sep_len = _M0MPC16string6String9to__array(_p).len;
+  const sep_len = _M0MPC16string6String20char__length_2einner(config.separator, 0, undefined);
   const _bind = [];
   const seen = _M0MPB3Map3MapGsbE(new _M0TPB9ArrayViewGUsbEE(_bind, 0, 0), undefined);
   const selected = new _M0TPB5ArrayGRP36Gelisi10moonsearch6hybrid13SelectedChunkE([], 0);
   let used_chars = 0;
   let skipped_budget = 0;
   let skipped_score = 0;
+  const _bind$2 = [];
+  const sources = _M0MPB3Map3MapGsRPB5ArrayGURP36Gelisi10moonsearch6hybrid9HybridHitRP36Gelisi10moonsearch8inverted8DocumentEEE(new _M0TPB9ArrayViewGUsRPB5ArrayGURP36Gelisi10moonsearch6hybrid9HybridHitRP36Gelisi10moonsearch8inverted8DocumentEEEE(_bind$2, 0, 0), undefined);
+  const pending = new _M0TPB5ArrayGRPB5ArrayGURP36Gelisi10moonsearch6hybrid9HybridHitRP36Gelisi10moonsearch8inverted8DocumentEEE([], 0);
+  const _bind$3 = hits.len;
+  const _bind$4 = hits.buf;
   let _tmp = 0;
   while (true) {
-    const i = _tmp;
-    if (i < hits.len) {
+    const _ = _tmp;
+    if (_ < _bind$3) {
+      const h = _bind$4[_];
       _L: {
-        if (i < 0 || i >= hits.len) {
-          $panic();
-        }
-        const h = hits.buf[i];
-        const _bind$2 = _M0MPB3Map3getGsbE(seen, h.doc_id);
-        if (_bind$2 === -1) {
+        const _bind$5 = _M0MPB3Map3getGsbE(seen, h.doc_id);
+        if (_bind$5 === -1) {
         } else {
           break _L;
         }
@@ -25150,60 +25375,115 @@ function _M0FP36Gelisi10moonsearch6hybrid27build__rag__context_2einner(hits, doc
           skipped_score = skipped_score + 1 | 0;
           break _L;
         }
-        const _bind$3 = _M0MPB3Map3getGsRP36Gelisi10moonsearch8inverted8DocumentE(docs, h.doc_id);
+        const _bind$6 = _M0MPB3Map3getGsRP36Gelisi10moonsearch8inverted8DocumentE(docs, h.doc_id);
         let doc;
-        if (_bind$3 === undefined) {
+        if (_bind$6 === undefined) {
           break _L;
         } else {
-          const _Some = _bind$3;
+          const _Some = _bind$6;
           doc = _Some;
         }
         _M0MPB3Map3setGsbE(seen, h.doc_id, true);
-        if (selected.len >= config.max_chunks) {
-          skipped_budget = skipped_budget + 1 | 0;
+        const _p = doc.body;
+        if (_p === "") {
           break _L;
         }
-        const parent_doc = _M0MPC16option6Option10unwrap__orGRPB5ArrayGRP36Gelisi10moonsearch6hybrid11FacetBucketEE(_M0MPB3Map3getGssE(doc.metadata, "parent_doc"), doc.id);
-        const chunk_index = _M0FP36Gelisi10moonsearch6hybrid19parse__chunk__index(_M0MPB3Map3getGssE(doc.metadata, "chunk_index"));
-        const next_idx = selected.len + 1 | 0;
-        let header_len;
-        if (config.include_citations) {
-          const _string_builder = _M0MPB13StringBuilder21StringBuilder_2einner(8);
-          const _p$2 = "[";
-          _string_builder.val = `${_string_builder.val}${_p$2}`;
-          _M0MPB13StringBuilder13write__objectGiE(_string_builder, next_idx);
-          const _p$3 = "] ";
-          _string_builder.val = `${_string_builder.val}${_p$3}`;
-          _M0MPB13StringBuilder13write__objectGsE(_string_builder, doc.title);
-          const _p$4 = " (";
-          _string_builder.val = `${_string_builder.val}${_p$4}`;
-          _M0MPB13StringBuilder13write__objectGsE(_string_builder, doc.id);
-          const _p$5 = ")\n";
-          _string_builder.val = `${_string_builder.val}${_p$5}`;
-          const _p$6 = _string_builder.val;
-          header_len = _M0MPC16string6String9to__array(_p$6).len;
+        const key = diverse_sources ? _M0MPC16option6Option10unwrap__orGRPB5ArrayGRP36Gelisi10moonsearch6hybrid11FacetBucketEE(_M0MPB3Map3getGssE(doc.metadata, "parent_doc"), doc.id) : "";
+        const _bind$7 = _M0MPB3Map3getGsRPB5ArrayGURP36Gelisi10moonsearch6hybrid9HybridHitRP36Gelisi10moonsearch8inverted8DocumentEEE(sources, key);
+        if (_bind$7 === undefined) {
+          const bucket = new _M0TPB5ArrayGURP36Gelisi10moonsearch6hybrid9HybridHitRP36Gelisi10moonsearch8inverted8DocumentEE([{ _0: h, _1: doc }], 1);
+          _M0MPB3Map3setGsRPB5ArrayGURP36Gelisi10moonsearch6hybrid9HybridHitRP36Gelisi10moonsearch8inverted8DocumentEEE(sources, key, bucket);
+          _M0MPC15array5Array4pushGRP36Gelisi10moonsearch3web13EvalSuiteCaseE(pending, bucket);
         } else {
-          header_len = 0;
-        }
-        const extra_sep = selected.len === 0 ? 0 : sep_len;
-        const _p$2 = doc.body;
-        const full_block_len = header_len + _M0MPC16string6String9to__array(_p$2).len | 0;
-        if (((used_chars + extra_sep | 0) + full_block_len | 0) <= config.max_chars) {
-          _M0MPC15array5Array4pushGRP36Gelisi10moonsearch3web13EvalSuiteCaseE(selected, new _M0TP36Gelisi10moonsearch6hybrid13SelectedChunk(doc.id, parent_doc, chunk_index, doc.title, doc.body, h.score, i));
-          used_chars = used_chars + (extra_sep + full_block_len | 0) | 0;
-        } else {
-          if (selected.len === 0) {
-            const avail_body = config.max_chars - header_len | 0;
-            const clipped_body = avail_body > 0 ? _M0FP36Gelisi10moonsearch6hybrid15truncate__chars(doc.body, avail_body) : "";
-            _M0MPC15array5Array4pushGRP36Gelisi10moonsearch3web13EvalSuiteCaseE(selected, new _M0TP36Gelisi10moonsearch6hybrid13SelectedChunk(doc.id, parent_doc, chunk_index, doc.title, clipped_body, h.score, i));
-            used_chars = header_len + _M0MPC16string6String9to__array(clipped_body).len | 0;
-          } else {
-            skipped_budget = skipped_budget + 1 | 0;
-          }
+          const _Some = _bind$7;
+          const _bucket = _Some;
+          _M0MPC15array5Array4pushGRP36Gelisi10moonsearch3web13EvalSuiteCaseE(_bucket, { _0: h, _1: doc });
         }
         break _L;
       }
-      _tmp = i + 1 | 0;
+      _tmp = _ + 1 | 0;
+      continue;
+    } else {
+      break;
+    }
+  }
+  const _p = _M0MPC15array5Array20unsafe__make__uninitGRPB4IterGURP36Gelisi10moonsearch6hybrid9HybridHitRP36Gelisi10moonsearch8inverted8DocumentEEE(pending.len);
+  const _p$2 = pending.len;
+  const _p$3 = pending.buf;
+  let _tmp$2 = 0;
+  while (true) {
+    const _p$4 = _tmp$2;
+    if (_p$4 < _p$2) {
+      const _p$5 = _p$3[_p$4];
+      const _p$6 = _M0MPC15array5Array4iterGURP36Gelisi10moonsearch6hybrid9HybridHitRP36Gelisi10moonsearch8inverted8DocumentEE(_p$5);
+      _p.buf[_p$4] = _p$6;
+      _tmp$2 = _p$4 + 1 | 0;
+      continue;
+    } else {
+      break;
+    }
+  }
+  const queue = _p;
+  let turn = 0;
+  while (true) {
+    if (turn < queue.len) {
+      const _bind$5 = turn;
+      if (_bind$5 < 0 || _bind$5 >= queue.len) {
+        $panic();
+      }
+      const current = queue.buf[_bind$5];
+      const _bind$6 = _M0MPB4Iter4nextGUiRP36Gelisi10moonsearch8inverted7PostingEE(current);
+      let _bind$7;
+      if (_bind$6 === undefined) {
+        turn = turn + 1 | 0;
+        continue;
+      } else {
+        const _Some = _bind$6;
+        _bind$7 = _Some;
+      }
+      const _h = _bind$7._0;
+      const _doc = _bind$7._1;
+      if (selected.len >= config.max_chunks) {
+        skipped_budget = skipped_budget + 1 | 0;
+        continue;
+      }
+      const first = selected.len === 0;
+      const extra_sep = first ? 0 : sep_len;
+      const available = (config.max_chars - used_chars | 0) - extra_sep | 0;
+      const next_idx = selected.len + 1 | 0;
+      let citation_format = config.include_citations ? 0 : 2;
+      let header_len = _M0MPC16string6String20char__length_2einner(_M0MP36Gelisi10moonsearch6hybrid14CitationFormat6header(citation_format, next_idx, _doc.title, _doc.id), 0, undefined);
+      if (first && header_len >= available) {
+        citation_format = 1;
+        header_len = _M0MPC16string6String20char__length_2einner(_M0MP36Gelisi10moonsearch6hybrid14CitationFormat6header(citation_format, next_idx, _doc.title, _doc.id), 0, undefined);
+        if (header_len >= available) {
+          citation_format = 2;
+          header_len = 0;
+        }
+      }
+      if (header_len >= available) {
+        skipped_budget = skipped_budget + 1 | 0;
+        continue;
+      }
+      const body_budget = available - header_len | 0;
+      const body_len = _M0MPC16string6String20char__length_2einner(_doc.body, 0, undefined);
+      let body;
+      if (body_len <= body_budget) {
+        body = _doc.body;
+      } else {
+        if (first) {
+          body = _M0FP36Gelisi10moonsearch6hybrid15truncate__chars(_doc.body, body_budget);
+        } else {
+          skipped_budget = skipped_budget + 1 | 0;
+          continue;
+        }
+      }
+      _M0MPC15array5Array4pushGRP36Gelisi10moonsearch3web13EvalSuiteCaseE(selected, new _M0TP36Gelisi10moonsearch6hybrid13SelectedChunk(citation_format, _doc.id, _M0MPC16option6Option10unwrap__orGRPB5ArrayGRP36Gelisi10moonsearch6hybrid11FacetBucketEE(_M0MPB3Map3getGssE(_doc.metadata, "parent_doc"), _doc.id), _M0FP36Gelisi10moonsearch6hybrid19parse__chunk__index(_M0MPB3Map3getGssE(_doc.metadata, "chunk_index")), _doc.title, body, _h.score, selected.len));
+      used_chars = used_chars + ((extra_sep + header_len | 0) + (body_len < body_budget ? body_len : body_budget) | 0) | 0;
+      if (diverse_sources) {
+        _M0MPC15array5Array4pushGRP36Gelisi10moonsearch3web13EvalSuiteCaseE(queue, current);
+        turn = turn + 1 | 0;
+      }
       continue;
     } else {
       break;
@@ -25212,21 +25492,21 @@ function _M0FP36Gelisi10moonsearch6hybrid27build__rag__context_2einner(hits, doc
   if (selected.len === 0) {
     return new _M0TP36Gelisi10moonsearch6hybrid10RagContext("", new _M0TPB5ArrayGRP36Gelisi10moonsearch6hybrid11RagCitationE([], 0), 0, skipped_budget, skipped_score);
   }
-  if (config.group_by_parent) {
-    const _bind$2 = [];
-    const parent_best = _M0MPB3Map3MapGsdE(new _M0TPB9ArrayViewGUsdEE(_bind$2, 0, 0), undefined);
-    const _bind$3 = [];
-    const parent_first_rank = _M0MPB3Map3MapGsiE(new _M0TPB9ArrayViewGUsiEE(_bind$3, 0, 0), undefined);
-    const _bind$4 = selected.len;
-    const _bind$5 = selected.buf;
-    let _tmp$2 = 0;
+  if (config.group_by_parent && !diverse_sources) {
+    const _bind$5 = [];
+    const parent_best = _M0MPB3Map3MapGsdE(new _M0TPB9ArrayViewGUsdEE(_bind$5, 0, 0), undefined);
+    const _bind$6 = [];
+    const parent_first_rank = _M0MPB3Map3MapGsiE(new _M0TPB9ArrayViewGUsiEE(_bind$6, 0, 0), undefined);
+    const _bind$7 = selected.len;
+    const _bind$8 = selected.buf;
+    let _tmp$3 = 0;
     while (true) {
-      const _ = _tmp$2;
-      if (_ < _bind$4) {
-        const item = _bind$5[_];
-        const _bind$6 = _M0MPB3Map3getGsdE(parent_best, item.parent_doc);
-        if (_bind$6.$tag === 1) {
-          const _Some = _bind$6;
+      const _ = _tmp$3;
+      if (_ < _bind$7) {
+        const item = _bind$8[_];
+        const _bind$9 = _M0MPB3Map3getGsdE(parent_best, item.parent_doc);
+        if (_bind$9.$tag === 1) {
+          const _Some = _bind$9;
           const _prev = _Some._0;
           if (item.score > _prev) {
             _M0MPB3Map3setGsdE(parent_best, item.parent_doc, item.score);
@@ -25235,7 +25515,7 @@ function _M0FP36Gelisi10moonsearch6hybrid27build__rag__context_2einner(hits, doc
           _M0MPB3Map3setGsdE(parent_best, item.parent_doc, item.score);
           _M0MPB3Map3setGsiE(parent_first_rank, item.parent_doc, item.original_rank);
         }
-        _tmp$2 = _ + 1 | 0;
+        _tmp$3 = _ + 1 | 0;
         continue;
       } else {
         break;
@@ -25263,30 +25543,32 @@ function _M0FP36Gelisi10moonsearch6hybrid27build__rag__context_2einner(hits, doc
   }
   const sb = _M0MPB13StringBuilder21StringBuilder_2einner(8);
   const citations = new _M0TPB5ArrayGRP36Gelisi10moonsearch6hybrid11RagCitationE([], 0);
-  let _tmp$2 = 0;
+  let _tmp$3 = 0;
   while (true) {
-    const idx = _tmp$2;
+    const idx = _tmp$3;
     if (idx < selected.len) {
       if (idx < 0 || idx >= selected.len) {
         $panic();
       }
       const item = selected.buf[idx];
       const cite_no = idx + 1 | 0;
-      const block = _M0FP36Gelisi10moonsearch6hybrid20format__chunk__block(cite_no, item.title, item.doc_id, item.body, config.include_citations);
+      const header = _M0MP36Gelisi10moonsearch6hybrid14CitationFormat6header(item.citation_format, cite_no, item.title, item.doc_id);
       if (idx > 0) {
-        const _p$2 = config.separator;
-        sb.val = `${sb.val}${_p$2}`;
+        const _p$4 = config.separator;
+        sb.val = `${sb.val}${_p$4}`;
       }
-      sb.val = `${sb.val}${block}`;
-      _M0MPC15array5Array4pushGRP36Gelisi10moonsearch3web13EvalSuiteCaseE(citations, new _M0TP36Gelisi10moonsearch6hybrid11RagCitation(cite_no, item.doc_id, item.parent_doc, item.chunk_index, item.title, item.score, _M0MPC16string6String9to__array(block).len));
-      _tmp$2 = idx + 1 | 0;
+      sb.val = `${sb.val}${header}`;
+      const _p$4 = item.body;
+      sb.val = `${sb.val}${_p$4}`;
+      _M0MPC15array5Array4pushGRP36Gelisi10moonsearch3web13EvalSuiteCaseE(citations, new _M0TP36Gelisi10moonsearch6hybrid11RagCitation(cite_no, item.doc_id, item.parent_doc, item.chunk_index, item.title, item.score, _M0MPC16string6String20char__length_2einner(header, 0, undefined) + _M0MPC16string6String20char__length_2einner(item.body, 0, undefined) | 0));
+      _tmp$3 = idx + 1 | 0;
       continue;
     } else {
       break;
     }
   }
   const prompt_text = sb.val;
-  return new _M0TP36Gelisi10moonsearch6hybrid10RagContext(prompt_text, citations, _M0MPC16string6String9to__array(prompt_text).len, skipped_budget, skipped_score);
+  return new _M0TP36Gelisi10moonsearch6hybrid10RagContext(prompt_text, citations, _M0MPC16string6String20char__length_2einner(prompt_text, 0, undefined), skipped_budget, skipped_score);
 }
 function _M0IP36Gelisi10moonsearch5query12LexTokenKindPB2Eq5equal(_x_419, _x_420) {
   switch (_x_419.$tag) {
@@ -25659,7 +25941,7 @@ function _M0MP36Gelisi10moonsearch5query6Parser22parse__optional__boost(self) {
       return new _M0DTPB6ResultGdRP36Gelisi10moonsearch5query10ParseErrorE3Err(_M0MP36Gelisi10moonsearch5query10ParseError3new("expected positive numeric boost after '^'", caret_tok.end));
     }
   } else {
-    return _M0MP36Gelisi10moonsearch5query6Parser22parse__optional__boostN6constrS11322;
+    return _M0MP36Gelisi10moonsearch5query6Parser22parse__optional__boostN6constrS11611;
   }
 }
 function _M0FP36Gelisi10moonsearch5query21apply__default__field(node, field_name) {
@@ -26918,7 +27200,7 @@ function _M0FP36Gelisi10moonsearch5query14compare__bound(val_str, bound_str) {
       if (_bind$2.$tag === 1) {
         const _Some$2 = _bind$2;
         const _b = _Some$2._0;
-        return _v < _b ? _M0FP36Gelisi10moonsearch5query14compare__boundN6constrS11713 : _v > _b ? _M0FP36Gelisi10moonsearch5query14compare__boundN6constrS11714 : _M0FP36Gelisi10moonsearch5query14compare__boundN6constrS11715;
+        return _v < _b ? _M0FP36Gelisi10moonsearch5query14compare__boundN6constrS12002 : _v > _b ? _M0FP36Gelisi10moonsearch5query14compare__boundN6constrS12003 : _M0FP36Gelisi10moonsearch5query14compare__boundN6constrS12004;
       } else {
         break _L;
       }
@@ -26931,7 +27213,7 @@ function _M0FP36Gelisi10moonsearch5query14compare__bound(val_str, bound_str) {
     }
   }
   const c = _M0FP36Gelisi10moonsearch5query17lex__compare__str(val_str, bound_str);
-  return c < 0 ? _M0FP36Gelisi10moonsearch5query14compare__boundN6constrS11710 : c > 0 ? _M0FP36Gelisi10moonsearch5query14compare__boundN6constrS11711 : _M0FP36Gelisi10moonsearch5query14compare__boundN6constrS11712;
+  return c < 0 ? _M0FP36Gelisi10moonsearch5query14compare__boundN6constrS11999 : c > 0 ? _M0FP36Gelisi10moonsearch5query14compare__boundN6constrS12000 : _M0FP36Gelisi10moonsearch5query14compare__boundN6constrS12001;
 }
 function _M0FP36Gelisi10moonsearch5query19eval__range__scores(index, field, lower, upper, include_lower, include_upper, boost) {
   const _bind = [];
@@ -27280,14 +27562,14 @@ function _M0MP26Gelisi10moonsearch12SearchEngine3new(tokenizer_config$46$opt, bm
   }
   let bm25_config;
   if (bm25_config$46$opt === undefined) {
-    bm25_config = _M0MP36Gelisi10moonsearch8inverted10Bm25Config7defaultN6recordS8051;
+    bm25_config = _M0MP36Gelisi10moonsearch8inverted10Bm25Config7defaultN6recordS8322;
   } else {
     const _Some = bm25_config$46$opt;
     bm25_config = _Some;
   }
   let chunker_config;
   if (chunker_config$46$opt === undefined) {
-    chunker_config = _M0MP36Gelisi10moonsearch7chunker13ChunkerConfig7defaultN6recordS6831;
+    chunker_config = _M0MP36Gelisi10moonsearch7chunker13ChunkerConfig7defaultN6recordS7102;
   } else {
     const _Some = chunker_config$46$opt;
     chunker_config = _Some;
@@ -27301,7 +27583,7 @@ function _M0MP26Gelisi10moonsearch12SearchEngine3new(tokenizer_config$46$opt, bm
   }
   let hnsw_config;
   if (hnsw_config$46$opt === undefined) {
-    hnsw_config = _M0MP36Gelisi10moonsearch6vector10HnswConfig7defaultN6recordS9128;
+    hnsw_config = _M0MP36Gelisi10moonsearch6vector10HnswConfig7defaultN6recordS9399;
   } else {
     const _Some = hnsw_config$46$opt;
     hnsw_config = _Some;
@@ -27548,7 +27830,7 @@ function _M0MP26Gelisi10moonsearch12SearchEngine11search__dsl(self, dsl, limit$4
   }
   let options;
   if (options$46$opt === undefined) {
-    options = _M0MP36Gelisi10moonsearch5query12ParseOptions7defaultN6recordS11604;
+    options = _M0MP36Gelisi10moonsearch5query12ParseOptions7defaultN6recordS11893;
   } else {
     const _Some = options$46$opt;
     options = _Some;
@@ -27913,7 +28195,40 @@ function _M0MP26Gelisi10moonsearch12SearchEngine22run__hybrid__dsl__node(self, n
   }
   return _M0MP26Gelisi10moonsearch12SearchEngine24finish__hybrid__pipeline(self, raw_lex, positive_terms, embed_text, limit, strategy, filter, allowed_ids, decay, mmr_lambda, highlight, highlight_config, query_vector);
 }
-function _M0MP26Gelisi10moonsearch12SearchEngine31build__rag__context__from__hits(self, hits, context_config) {
+function _M0MP26Gelisi10moonsearch12SearchEngine15rag__pool__size(self, limit, diverse_sources) {
+  if (!diverse_sources || limit <= 0) {
+    return limit;
+  }
+  const n = _M0MP26Gelisi10moonsearch12SearchEngine10doc__count(self);
+  const base = limit < n ? limit : n;
+  const _p = Math.imul(base < 8 ? base : 8, 3) | 0;
+  const _p$2 = n - base | 0;
+  return base + (_p < _p$2 ? _p : _p$2) | 0;
+}
+function _M0FP26Gelisi10moonsearch14rag__shortlist(hits, limit, matched) {
+  if (hits.len <= limit) {
+    return hits;
+  }
+  const shortlist = new _M0TPB5ArrayGRP36Gelisi10moonsearch6hybrid9HybridHitE([], 0);
+  const _bind = hits.len;
+  const _bind$2 = hits.buf;
+  let _tmp = 0;
+  while (true) {
+    const rank = _tmp;
+    if (rank < _bind) {
+      const h = _bind$2[rank];
+      if (rank < limit || matched(h)) {
+        _M0MPC15array5Array4pushGRP36Gelisi10moonsearch3web13EvalSuiteCaseE(shortlist, h);
+      }
+      _tmp = rank + 1 | 0;
+      continue;
+    } else {
+      break;
+    }
+  }
+  return shortlist;
+}
+function _M0MP26Gelisi10moonsearch12SearchEngine31build__rag__context__from__hits(self, hits, context_config, limit, diverse_sources) {
   const _bind = [];
   const docs = _M0MPB3Map3MapGsRP36Gelisi10moonsearch8inverted8DocumentE(new _M0TPB9ArrayViewGUsRP36Gelisi10moonsearch8inverted8DocumentEE(_bind, 0, 0), undefined);
   const _bind$2 = hits.len;
@@ -27936,7 +28251,15 @@ function _M0MP26Gelisi10moonsearch12SearchEngine31build__rag__context__from__hit
       break;
     }
   }
-  return _M0FP36Gelisi10moonsearch6hybrid27build__rag__context_2einner(hits, docs, context_config);
+  let config;
+  if (diverse_sources) {
+    const _tmp$2 = context_config.max_chars;
+    const _p = context_config.max_chunks;
+    config = new _M0TP36Gelisi10moonsearch6hybrid16RagContextConfig(_tmp$2, _p < limit ? _p : limit, context_config.group_by_parent, context_config.include_citations, context_config.min_score, context_config.separator);
+  } else {
+    config = context_config;
+  }
+  return _M0FP36Gelisi10moonsearch6hybrid27build__rag__context_2einner(hits, docs, config, diverse_sources);
 }
 function _M0MP26Gelisi10moonsearch12SearchEngine22search__hybrid_2einner(self, query, limit, strategy, filter, decay, mmr_lambda, highlight, highlight_config, query_vector, synonyms, synonym_weight, model) {
   if (limit <= 0 || _M0MP26Gelisi10moonsearch12SearchEngine10doc__count(self) === 0) {
@@ -28012,7 +28335,7 @@ function _M0MP26Gelisi10moonsearch12SearchEngine14search__hybrid(self, query, li
   }
   let strategy;
   if (strategy$46$opt === undefined) {
-    strategy = _M0MP36Gelisi10moonsearch6hybrid14FusionStrategy12default__rrfN6constrS10692;
+    strategy = _M0MP36Gelisi10moonsearch6hybrid14FusionStrategy12default__rrfN6constrS10960;
   } else {
     const _Some = strategy$46$opt;
     strategy = _Some;
@@ -28041,7 +28364,7 @@ function _M0MP26Gelisi10moonsearch12SearchEngine14search__hybrid(self, query, li
   const highlight = highlight$46$opt === -1 ? true : highlight$46$opt;
   let highlight_config;
   if (highlight_config$46$opt === undefined) {
-    highlight_config = _M0MP36Gelisi10moonsearch6hybrid15HighlightConfig7defaultN6recordS10596;
+    highlight_config = _M0MP36Gelisi10moonsearch6hybrid15HighlightConfig7defaultN6recordS10864;
   } else {
     const _Some = highlight_config$46$opt;
     highlight_config = _Some;
@@ -28098,7 +28421,7 @@ function _M0MP26Gelisi10moonsearch12SearchEngine19search__hybrid__dsl(self, dsl,
   }
   let strategy;
   if (strategy$46$opt === undefined) {
-    strategy = _M0MP36Gelisi10moonsearch6hybrid14FusionStrategy12default__rrfN6constrS10692;
+    strategy = _M0MP36Gelisi10moonsearch6hybrid14FusionStrategy12default__rrfN6constrS10960;
   } else {
     const _Some = strategy$46$opt;
     strategy = _Some;
@@ -28127,7 +28450,7 @@ function _M0MP26Gelisi10moonsearch12SearchEngine19search__hybrid__dsl(self, dsl,
   const highlight = highlight$46$opt === -1 ? true : highlight$46$opt;
   let highlight_config;
   if (highlight_config$46$opt === undefined) {
-    highlight_config = _M0MP36Gelisi10moonsearch6hybrid15HighlightConfig7defaultN6recordS10596;
+    highlight_config = _M0MP36Gelisi10moonsearch6hybrid15HighlightConfig7defaultN6recordS10864;
   } else {
     const _Some = highlight_config$46$opt;
     highlight_config = _Some;
@@ -28141,7 +28464,7 @@ function _M0MP26Gelisi10moonsearch12SearchEngine19search__hybrid__dsl(self, dsl,
   }
   let options;
   if (options$46$opt === undefined) {
-    options = _M0MP36Gelisi10moonsearch5query12ParseOptions7defaultN6recordS11604;
+    options = _M0MP36Gelisi10moonsearch5query12ParseOptions7defaultN6recordS11893;
   } else {
     const _Some = options$46$opt;
     options = _Some;
@@ -28156,11 +28479,12 @@ function _M0MP26Gelisi10moonsearch12SearchEngine19search__hybrid__dsl(self, dsl,
   const strict_dsl = strict_dsl$46$opt === -1 ? false : strict_dsl$46$opt;
   return _M0MP26Gelisi10moonsearch12SearchEngine27search__hybrid__dsl_2einner(self, dsl, limit, strategy, filter, decay, mmr_lambda, highlight, highlight_config, query_vector, options, model, strict_dsl);
 }
-function _M0MP26Gelisi10moonsearch12SearchEngine30retrieve__rag__context_2einner(self, query, limit, strategy, filter, decay, mmr_lambda, synonyms, synonym_weight, query_vector, context_config, model) {
-  const hits = _M0MP26Gelisi10moonsearch12SearchEngine14search__hybrid(self, query, limit, strategy, new _M0DTPC16option6OptionGORP36Gelisi10moonsearch6hybrid6FilterE4Some(filter), new _M0DTPC16option6OptionGOUsRP36Gelisi10moonsearch6hybrid11DecayConfigEE4Some(decay), mmr_lambda, _M0MP26Gelisi10moonsearch12SearchEngine30retrieve__rag__context_2einnerN6constrS12364, undefined, new _M0DTPC16option6OptionGORPB5ArrayGdEE4Some(query_vector), new _M0DTPC16option6OptionGORP36Gelisi10moonsearch9tokenizer10SynonymMapE4Some(synonyms), new _M0DTPC16option6OptionGdE4Some(synonym_weight), model);
-  return _M0MP26Gelisi10moonsearch12SearchEngine31build__rag__context__from__hits(self, hits, context_config);
+function _M0MP26Gelisi10moonsearch12SearchEngine30retrieve__rag__context_2einner(self, query, limit, strategy, filter, decay, mmr_lambda, synonyms, synonym_weight, query_vector, context_config, model, diverse_sources) {
+  const hits = _M0MP26Gelisi10moonsearch12SearchEngine14search__hybrid(self, query, _M0MP26Gelisi10moonsearch12SearchEngine15rag__pool__size(self, limit, diverse_sources), strategy, new _M0DTPC16option6OptionGORP36Gelisi10moonsearch6hybrid6FilterE4Some(filter), new _M0DTPC16option6OptionGOUsRP36Gelisi10moonsearch6hybrid11DecayConfigEE4Some(decay), mmr_lambda, _M0MP26Gelisi10moonsearch12SearchEngine30retrieve__rag__context_2einnerN6constrS12670, undefined, new _M0DTPC16option6OptionGORPB5ArrayGdEE4Some(query_vector), new _M0DTPC16option6OptionGORP36Gelisi10moonsearch9tokenizer10SynonymMapE4Some(synonyms), new _M0DTPC16option6OptionGdE4Some(synonym_weight), model);
+  const candidates = _M0FP26Gelisi10moonsearch14rag__shortlist(hits, limit, (h) => h.lexical_rank > 0);
+  return _M0MP26Gelisi10moonsearch12SearchEngine31build__rag__context__from__hits(self, candidates, context_config, limit, diverse_sources);
 }
-function _M0MP26Gelisi10moonsearch12SearchEngine22retrieve__rag__context(self, query, limit$46$opt, strategy$46$opt, filter$46$opt, decay$46$opt, mmr_lambda$46$opt, synonyms$46$opt, synonym_weight$46$opt, query_vector$46$opt, context_config$46$opt, model$46$opt) {
+function _M0MP26Gelisi10moonsearch12SearchEngine22retrieve__rag__context(self, query, limit$46$opt, strategy$46$opt, filter$46$opt, decay$46$opt, mmr_lambda$46$opt, synonyms$46$opt, synonym_weight$46$opt, query_vector$46$opt, context_config$46$opt, model$46$opt, diverse_sources$46$opt) {
   let limit;
   if (limit$46$opt === undefined) {
     limit = 8;
@@ -28170,7 +28494,7 @@ function _M0MP26Gelisi10moonsearch12SearchEngine22retrieve__rag__context(self, q
   }
   let strategy;
   if (strategy$46$opt === undefined) {
-    strategy = _M0MP36Gelisi10moonsearch6hybrid14FusionStrategy12default__rrfN6constrS10692;
+    strategy = _M0MP36Gelisi10moonsearch6hybrid14FusionStrategy12default__rrfN6constrS10960;
   } else {
     const _Some = strategy$46$opt;
     strategy = _Some;
@@ -28191,7 +28515,7 @@ function _M0MP26Gelisi10moonsearch12SearchEngine22retrieve__rag__context(self, q
   }
   let mmr_lambda;
   if (mmr_lambda$46$opt === undefined) {
-    mmr_lambda = _M0MP26Gelisi10moonsearch12SearchEngine22retrieve__rag__contextN6constrS12378;
+    mmr_lambda = _M0MP26Gelisi10moonsearch12SearchEngine22retrieve__rag__contextN6constrS12687;
   } else {
     const _Some = mmr_lambda$46$opt;
     mmr_lambda = _Some;
@@ -28219,7 +28543,7 @@ function _M0MP26Gelisi10moonsearch12SearchEngine22retrieve__rag__context(self, q
   }
   let context_config;
   if (context_config$46$opt === undefined) {
-    context_config = _M0MP36Gelisi10moonsearch6hybrid16RagContextConfig7defaultN6recordS11186;
+    context_config = _M0MP36Gelisi10moonsearch6hybrid16RagContextConfig7defaultN6recordS11454;
   } else {
     const _Some = context_config$46$opt;
     context_config = _Some;
@@ -28231,34 +28555,40 @@ function _M0MP26Gelisi10moonsearch12SearchEngine22retrieve__rag__context(self, q
     const _Some = model$46$opt;
     model = _Some;
   }
-  return _M0MP26Gelisi10moonsearch12SearchEngine30retrieve__rag__context_2einner(self, query, limit, strategy, filter, decay, mmr_lambda, synonyms, synonym_weight, query_vector, context_config, model);
+  const diverse_sources = diverse_sources$46$opt === -1 ? false : diverse_sources$46$opt;
+  return _M0MP26Gelisi10moonsearch12SearchEngine30retrieve__rag__context_2einner(self, query, limit, strategy, filter, decay, mmr_lambda, synonyms, synonym_weight, query_vector, context_config, model, diverse_sources);
 }
-function _M0MP26Gelisi10moonsearch12SearchEngine36search__multi__query__hybrid_2einner(self, queries, limit, rrf_k, strategy, filter, decay, mmr_lambda, highlight, highlight_config, synonyms, synonym_weight, model) {
+function _M0MP26Gelisi10moonsearch12SearchEngine25run__multi__query__hybrid(self, queries, limit, rrf_k, strategy, filter, decay, mmr_lambda, highlight, highlight_config, synonyms, synonym_weight, model, original_limit) {
   if (queries.len === 0 || (limit <= 0 || _M0MP26Gelisi10moonsearch12SearchEngine10doc__count(self) === 0)) {
     return new _M0TPB5ArrayGRP36Gelisi10moonsearch6hybrid9HybridHitE([], 0);
   }
   const cand_k = (Math.imul(limit, 4) | 0) > 40 ? Math.imul(limit, 4) | 0 : 40;
+  const _bind = [];
+  const matched = _M0MPB3Map3MapGsbE(new _M0TPB9ArrayViewGUsbEE(_bind, 0, 0), undefined);
   const channels = new _M0TPB5ArrayGURPB5ArrayGsEdEE([], 0);
   const union_terms = new _M0TPB5ArrayGsE([], 0);
-  const _bind = [];
-  const seen_terms = _M0MPB3Map3MapGsbE(new _M0TPB9ArrayViewGUsbEE(_bind, 0, 0), undefined);
-  const _bind$2 = queries.len;
-  const _bind$3 = queries.buf;
+  const _bind$2 = [];
+  const seen_terms = _M0MPB3Map3MapGsbE(new _M0TPB9ArrayViewGUsbEE(_bind$2, 0, 0), undefined);
+  const _bind$3 = queries.len;
+  const _bind$4 = queries.buf;
   let _tmp = 0;
   while (true) {
     const _ = _tmp;
-    if (_ < _bind$2) {
-      const q = _bind$3[_];
-      const hits = _M0MP26Gelisi10moonsearch12SearchEngine14search__hybrid(self, q, cand_k, strategy, new _M0DTPC16option6OptionGORP36Gelisi10moonsearch6hybrid6FilterE4Some(filter), _M0DTPC16option6OptionGOUsRP36Gelisi10moonsearch6hybrid11DecayConfigEE4None__, undefined, _M0MP26Gelisi10moonsearch12SearchEngine36search__multi__query__hybrid_2einnerN6constrS12411, undefined, _M0DTPC16option6OptionGORPB5ArrayGdEE4None__, new _M0DTPC16option6OptionGORP36Gelisi10moonsearch9tokenizer10SynonymMapE4Some(synonyms), new _M0DTPC16option6OptionGdE4Some(synonym_weight), model);
+    if (_ < _bind$3) {
+      const q = _bind$4[_];
+      const hits = _M0MP26Gelisi10moonsearch12SearchEngine14search__hybrid(self, q, cand_k, strategy, new _M0DTPC16option6OptionGORP36Gelisi10moonsearch6hybrid6FilterE4Some(filter), _M0DTPC16option6OptionGOUsRP36Gelisi10moonsearch6hybrid11DecayConfigEE4None__, undefined, _M0MP26Gelisi10moonsearch12SearchEngine25run__multi__query__hybridN6constrS12723, undefined, _M0DTPC16option6OptionGORPB5ArrayGdEE4None__, new _M0DTPC16option6OptionGORP36Gelisi10moonsearch9tokenizer10SynonymMapE4Some(synonyms), new _M0DTPC16option6OptionGdE4Some(synonym_weight), model);
       const ids = new _M0TPB5ArrayGsE([], 0);
-      const _bind$4 = hits.len;
-      const _bind$5 = hits.buf;
+      const _bind$5 = hits.len;
+      const _bind$6 = hits.buf;
       let _tmp$2 = 0;
       while (true) {
         const _$2 = _tmp$2;
-        if (_$2 < _bind$4) {
-          const h = _bind$5[_$2];
+        if (_$2 < _bind$5) {
+          const h = _bind$6[_$2];
           _M0MPC15array5Array4pushGRP36Gelisi10moonsearch3web13EvalSuiteCaseE(ids, h.doc_id);
+          if (limit > original_limit && h.lexical_rank > 0) {
+            _M0MPB3Map3setGsbE(matched, h.doc_id, true);
+          }
           _tmp$2 = _$2 + 1 | 0;
           continue;
         } else {
@@ -28267,16 +28597,16 @@ function _M0MP26Gelisi10moonsearch12SearchEngine36search__multi__query__hybrid_2
       }
       _M0MPC15array5Array4pushGRP36Gelisi10moonsearch3web13EvalSuiteCaseE(channels, { _0: ids, _1: 1 });
       if (highlight) {
-        const _bind$6 = _M0MP36Gelisi10moonsearch9tokenizer9Tokenizer5terms(self.index.tokenizer, q);
-        const _bind$7 = _bind$6.len;
-        const _bind$8 = _bind$6.buf;
+        const _bind$7 = _M0MP36Gelisi10moonsearch9tokenizer9Tokenizer5terms(self.index.tokenizer, q);
+        const _bind$8 = _bind$7.len;
+        const _bind$9 = _bind$7.buf;
         let _tmp$3 = 0;
         while (true) {
           const _$2 = _tmp$3;
-          if (_$2 < _bind$7) {
-            const t = _bind$8[_$2];
-            const _bind$9 = _M0MPB3Map3getGsbE(seen_terms, t);
-            if (_bind$9 === -1) {
+          if (_$2 < _bind$8) {
+            const t = _bind$9[_$2];
+            const _bind$10 = _M0MPB3Map3getGsbE(seen_terms, t);
+            if (_bind$10 === -1) {
               _M0MPB3Map3setGsbE(seen_terms, t, true);
               _M0MPC15array5Array4pushGRP36Gelisi10moonsearch3web13EvalSuiteCaseE(union_terms, t);
             }
@@ -28311,7 +28641,11 @@ function _M0MP26Gelisi10moonsearch12SearchEngine36search__multi__query__hybrid_2
   }
   const fused_multi = _M0FP36Gelisi10moonsearch6hybrid27fuse__ranked__lists_2einner(channels, rrf_k, pool_limit);
   const base_hits = _M0FP36Gelisi10moonsearch6hybrid32multi__channel__to__hybrid__hits(fused_multi);
-  return _M0MP26Gelisi10moonsearch12SearchEngine19post__process__hits(self, base_hits, union_terms, limit, decay, mmr_lambda, highlight, highlight_config);
+  const ranked = _M0MP26Gelisi10moonsearch12SearchEngine19post__process__hits(self, base_hits, union_terms, limit, decay, mmr_lambda, highlight, highlight_config);
+  return _M0FP26Gelisi10moonsearch14rag__shortlist(ranked, original_limit, (h) => _M0MPB3Map8containsGsbE(matched, h.doc_id));
+}
+function _M0MP26Gelisi10moonsearch12SearchEngine36search__multi__query__hybrid_2einner(self, queries, limit, rrf_k, strategy, filter, decay, mmr_lambda, highlight, highlight_config, synonyms, synonym_weight, model) {
+  return _M0MP26Gelisi10moonsearch12SearchEngine25run__multi__query__hybrid(self, queries, limit, rrf_k, strategy, filter, decay, mmr_lambda, highlight, highlight_config, synonyms, synonym_weight, model, limit);
 }
 function _M0MP26Gelisi10moonsearch12SearchEngine28search__multi__query__hybrid(self, queries, limit$46$opt, rrf_k$46$opt, strategy$46$opt, filter$46$opt, decay$46$opt, mmr_lambda$46$opt, highlight$46$opt, highlight_config$46$opt, synonyms$46$opt, synonym_weight$46$opt, model$46$opt) {
   let limit;
@@ -28330,7 +28664,7 @@ function _M0MP26Gelisi10moonsearch12SearchEngine28search__multi__query__hybrid(s
   }
   let strategy;
   if (strategy$46$opt === undefined) {
-    strategy = _M0MP36Gelisi10moonsearch6hybrid14FusionStrategy12default__rrfN6constrS10692;
+    strategy = _M0MP36Gelisi10moonsearch6hybrid14FusionStrategy12default__rrfN6constrS10960;
   } else {
     const _Some = strategy$46$opt;
     strategy = _Some;
@@ -28359,7 +28693,7 @@ function _M0MP26Gelisi10moonsearch12SearchEngine28search__multi__query__hybrid(s
   const highlight = highlight$46$opt === -1 ? true : highlight$46$opt;
   let highlight_config;
   if (highlight_config$46$opt === undefined) {
-    highlight_config = _M0MP36Gelisi10moonsearch6hybrid15HighlightConfig7defaultN6recordS10596;
+    highlight_config = _M0MP36Gelisi10moonsearch6hybrid15HighlightConfig7defaultN6recordS10864;
   } else {
     const _Some = highlight_config$46$opt;
     highlight_config = _Some;
@@ -28387,11 +28721,11 @@ function _M0MP26Gelisi10moonsearch12SearchEngine28search__multi__query__hybrid(s
   }
   return _M0MP26Gelisi10moonsearch12SearchEngine36search__multi__query__hybrid_2einner(self, queries, limit, rrf_k, strategy, filter, decay, mmr_lambda, highlight, highlight_config, synonyms, synonym_weight, model);
 }
-function _M0MP26Gelisi10moonsearch12SearchEngine44retrieve__rag__context__multi__query_2einner(self, queries, limit, rrf_k, strategy, filter, decay, mmr_lambda, synonyms, synonym_weight, context_config, model) {
-  const hits = _M0MP26Gelisi10moonsearch12SearchEngine28search__multi__query__hybrid(self, queries, limit, new _M0DTPC16option6OptionGdE4Some(rrf_k), strategy, new _M0DTPC16option6OptionGORP36Gelisi10moonsearch6hybrid6FilterE4Some(filter), new _M0DTPC16option6OptionGOUsRP36Gelisi10moonsearch6hybrid11DecayConfigEE4Some(decay), mmr_lambda, _M0MP26Gelisi10moonsearch12SearchEngine44retrieve__rag__context__multi__query_2einnerN6constrS12488, undefined, new _M0DTPC16option6OptionGORP36Gelisi10moonsearch9tokenizer10SynonymMapE4Some(synonyms), new _M0DTPC16option6OptionGdE4Some(synonym_weight), model);
-  return _M0MP26Gelisi10moonsearch12SearchEngine31build__rag__context__from__hits(self, hits, context_config);
+function _M0MP26Gelisi10moonsearch12SearchEngine44retrieve__rag__context__multi__query_2einner(self, queries, limit, rrf_k, strategy, filter, decay, mmr_lambda, synonyms, synonym_weight, context_config, model, diverse_sources) {
+  const hits = _M0MP26Gelisi10moonsearch12SearchEngine25run__multi__query__hybrid(self, queries, _M0MP26Gelisi10moonsearch12SearchEngine15rag__pool__size(self, limit, diverse_sources), rrf_k, strategy, filter, decay, mmr_lambda, false, _M0MP36Gelisi10moonsearch6hybrid15HighlightConfig7defaultN6recordS10864, synonyms, synonym_weight, model, limit);
+  return _M0MP26Gelisi10moonsearch12SearchEngine31build__rag__context__from__hits(self, hits, context_config, limit, diverse_sources);
 }
-function _M0MP26Gelisi10moonsearch12SearchEngine36retrieve__rag__context__multi__query(self, queries, limit$46$opt, rrf_k$46$opt, strategy$46$opt, filter$46$opt, decay$46$opt, mmr_lambda$46$opt, synonyms$46$opt, synonym_weight$46$opt, context_config$46$opt, model$46$opt) {
+function _M0MP26Gelisi10moonsearch12SearchEngine36retrieve__rag__context__multi__query(self, queries, limit$46$opt, rrf_k$46$opt, strategy$46$opt, filter$46$opt, decay$46$opt, mmr_lambda$46$opt, synonyms$46$opt, synonym_weight$46$opt, context_config$46$opt, model$46$opt, diverse_sources$46$opt) {
   let limit;
   if (limit$46$opt === undefined) {
     limit = 8;
@@ -28408,7 +28742,7 @@ function _M0MP26Gelisi10moonsearch12SearchEngine36retrieve__rag__context__multi_
   }
   let strategy;
   if (strategy$46$opt === undefined) {
-    strategy = _M0MP36Gelisi10moonsearch6hybrid14FusionStrategy12default__rrfN6constrS10692;
+    strategy = _M0MP36Gelisi10moonsearch6hybrid14FusionStrategy12default__rrfN6constrS10960;
   } else {
     const _Some = strategy$46$opt;
     strategy = _Some;
@@ -28429,7 +28763,7 @@ function _M0MP26Gelisi10moonsearch12SearchEngine36retrieve__rag__context__multi_
   }
   let mmr_lambda;
   if (mmr_lambda$46$opt === undefined) {
-    mmr_lambda = _M0MP26Gelisi10moonsearch12SearchEngine36retrieve__rag__context__multi__queryN6constrS12502;
+    mmr_lambda = _M0MP26Gelisi10moonsearch12SearchEngine36retrieve__rag__context__multi__queryN6constrS12832;
   } else {
     const _Some = mmr_lambda$46$opt;
     mmr_lambda = _Some;
@@ -28450,7 +28784,7 @@ function _M0MP26Gelisi10moonsearch12SearchEngine36retrieve__rag__context__multi_
   }
   let context_config;
   if (context_config$46$opt === undefined) {
-    context_config = _M0MP36Gelisi10moonsearch6hybrid16RagContextConfig7defaultN6recordS11186;
+    context_config = _M0MP36Gelisi10moonsearch6hybrid16RagContextConfig7defaultN6recordS11454;
   } else {
     const _Some = context_config$46$opt;
     context_config = _Some;
@@ -28462,7 +28796,8 @@ function _M0MP26Gelisi10moonsearch12SearchEngine36retrieve__rag__context__multi_
     const _Some = model$46$opt;
     model = _Some;
   }
-  return _M0MP26Gelisi10moonsearch12SearchEngine44retrieve__rag__context__multi__query_2einner(self, queries, limit, rrf_k, strategy, filter, decay, mmr_lambda, synonyms, synonym_weight, context_config, model);
+  const diverse_sources = diverse_sources$46$opt === -1 ? false : diverse_sources$46$opt;
+  return _M0MP26Gelisi10moonsearch12SearchEngine44retrieve__rag__context__multi__query_2einner(self, queries, limit, rrf_k, strategy, filter, decay, mmr_lambda, synonyms, synonym_weight, context_config, model, diverse_sources);
 }
 function _M0MP26Gelisi10moonsearch12SearchEngine14facets_2einner(self, keys, filter) {
   const docs = _M0MP36Gelisi10moonsearch8inverted13InvertedIndex15live__documents(self.index);
@@ -28589,14 +28924,14 @@ function _M0MP26Gelisi10moonsearch12SearchEngine22from__snapshot__base64(b64, to
   }
   let bm25_config;
   if (bm25_config$46$opt === undefined) {
-    bm25_config = _M0MP36Gelisi10moonsearch8inverted10Bm25Config7defaultN6recordS8051;
+    bm25_config = _M0MP36Gelisi10moonsearch8inverted10Bm25Config7defaultN6recordS8322;
   } else {
     const _Some = bm25_config$46$opt;
     bm25_config = _Some;
   }
   let chunker_config;
   if (chunker_config$46$opt === undefined) {
-    chunker_config = _M0MP36Gelisi10moonsearch7chunker13ChunkerConfig7defaultN6recordS6831;
+    chunker_config = _M0MP36Gelisi10moonsearch7chunker13ChunkerConfig7defaultN6recordS7102;
   } else {
     const _Some = chunker_config$46$opt;
     chunker_config = _Some;
@@ -28610,7 +28945,7 @@ function _M0MP26Gelisi10moonsearch12SearchEngine22from__snapshot__base64(b64, to
   }
   let hnsw_config;
   if (hnsw_config$46$opt === undefined) {
-    hnsw_config = _M0MP36Gelisi10moonsearch6vector10HnswConfig7defaultN6recordS9128;
+    hnsw_config = _M0MP36Gelisi10moonsearch6vector10HnswConfig7defaultN6recordS9399;
   } else {
     const _Some = hnsw_config$46$opt;
     hnsw_config = _Some;
@@ -28890,7 +29225,7 @@ function _M0FP36Gelisi10moonsearch3web18parse__vector__csv(csv) {
     return undefined;
   }
   const out = new _M0TPB5ArrayGdE([], 0);
-  const _it = _M0MPC16string6String5split(trimmed, _M0FP36Gelisi10moonsearch3web18parse__vector__csvN6recordS12696);
+  const _it = _M0MPC16string6String5split(trimmed, _M0FP36Gelisi10moonsearch3web18parse__vector__csvN6recordS13029);
   while (true) {
     const _bind = _M0MPB4Iter4nextGUiRP36Gelisi10moonsearch8inverted7PostingEE(_it);
     if (_bind === undefined) {
@@ -29345,7 +29680,7 @@ function _M0FP36Gelisi10moonsearch3web20ms__remove__document(id) {
   _string_builder.val = `${_string_builder.val}${_p$3}`;
   return _string_builder.val;
 }
-function _M0FP36Gelisi10moonsearch3web17run__search__jsonN18push__hybrid__hitsS12804(items, hits) {
+function _M0FP36Gelisi10moonsearch3web17run__search__jsonN18push__hybrid__hitsS13137(items, hits) {
   const _bind = hits.len;
   const _bind$2 = hits.buf;
   let _tmp = 0;
@@ -29361,7 +29696,7 @@ function _M0FP36Gelisi10moonsearch3web17run__search__jsonN18push__hybrid__hitsS1
     }
   }
 }
-function _M0FP36Gelisi10moonsearch3web17run__search__jsonN23finish__single__channelS12805(decay, eff_limit, q_terms, items, cands) {
+function _M0FP36Gelisi10moonsearch3web17run__search__jsonN23finish__single__channelS13138(decay, eff_limit, q_terms, items, cands) {
   let ordered;
   if (decay === undefined) {
     ordered = cands;
@@ -29415,13 +29750,13 @@ function _M0FP36Gelisi10moonsearch3web17run__search__json(query, mode, limit, la
   const items = new _M0TPB5ArrayGsE([], 0);
   let err_msg = "";
   if (mode === "hybrid_rrf" || (mode === "hybrid_synonyms" || (mode === "hybrid_linear" || mode === "hybrid_zscore"))) {
-    const strategy = mode === "hybrid_linear" ? _M0FP36Gelisi10moonsearch3web17run__search__jsonN6constrS12806 : mode === "hybrid_zscore" ? _M0FP36Gelisi10moonsearch3web17run__search__jsonN6constrS12807 : _M0MP36Gelisi10moonsearch6hybrid14FusionStrategy12default__rrfN6constrS10692;
+    const strategy = mode === "hybrid_linear" ? _M0FP36Gelisi10moonsearch3web17run__search__jsonN6constrS13139 : mode === "hybrid_zscore" ? _M0FP36Gelisi10moonsearch3web17run__search__jsonN6constrS13140 : _M0MP36Gelisi10moonsearch6hybrid14FusionStrategy12default__rrfN6constrS10960;
     const syns = mode === "hybrid_synonyms" ? _M0FP36Gelisi10moonsearch3web5state.engine.synonyms : undefined;
-    const hits = _M0MP26Gelisi10moonsearch12SearchEngine14search__hybrid(_M0FP36Gelisi10moonsearch3web5state.engine, query, eff_limit, strategy, new _M0DTPC16option6OptionGORP36Gelisi10moonsearch6hybrid6FilterE4Some(filter), new _M0DTPC16option6OptionGOUsRP36Gelisi10moonsearch6hybrid11DecayConfigEE4Some(decay), mmr, _M0FP36Gelisi10moonsearch3web17run__search__jsonN6constrS12808, undefined, _M0DTPC16option6OptionGORPB5ArrayGdEE4None__, new _M0DTPC16option6OptionGORP36Gelisi10moonsearch9tokenizer10SynonymMapE4Some(syns), _M0DTPC16option6OptionGdE4None__, undefined);
-    _M0FP36Gelisi10moonsearch3web17run__search__jsonN18push__hybrid__hitsS12804(items, hits);
+    const hits = _M0MP26Gelisi10moonsearch12SearchEngine14search__hybrid(_M0FP36Gelisi10moonsearch3web5state.engine, query, eff_limit, strategy, new _M0DTPC16option6OptionGORP36Gelisi10moonsearch6hybrid6FilterE4Some(filter), new _M0DTPC16option6OptionGOUsRP36Gelisi10moonsearch6hybrid11DecayConfigEE4Some(decay), mmr, _M0FP36Gelisi10moonsearch3web17run__search__jsonN6constrS13141, undefined, _M0DTPC16option6OptionGORPB5ArrayGdEE4None__, new _M0DTPC16option6OptionGORP36Gelisi10moonsearch9tokenizer10SynonymMapE4Some(syns), _M0DTPC16option6OptionGdE4None__, undefined);
+    _M0FP36Gelisi10moonsearch3web17run__search__jsonN18push__hybrid__hitsS13137(items, hits);
   } else {
     if (mode === "hybrid_dsl") {
-      const _bind = _M0MP26Gelisi10moonsearch12SearchEngine19search__hybrid__dsl(_M0FP36Gelisi10moonsearch3web5state.engine, query, eff_limit, undefined, new _M0DTPC16option6OptionGORP36Gelisi10moonsearch6hybrid6FilterE4Some(filter), new _M0DTPC16option6OptionGOUsRP36Gelisi10moonsearch6hybrid11DecayConfigEE4Some(decay), mmr, _M0FP36Gelisi10moonsearch3web17run__search__jsonN6constrS12809, undefined, _M0DTPC16option6OptionGORPB5ArrayGdEE4None__, undefined, undefined, _M0FP36Gelisi10moonsearch3web17run__search__jsonN6constrS12810);
+      const _bind = _M0MP26Gelisi10moonsearch12SearchEngine19search__hybrid__dsl(_M0FP36Gelisi10moonsearch3web5state.engine, query, eff_limit, undefined, new _M0DTPC16option6OptionGORP36Gelisi10moonsearch6hybrid6FilterE4Some(filter), new _M0DTPC16option6OptionGOUsRP36Gelisi10moonsearch6hybrid11DecayConfigEE4Some(decay), mmr, _M0FP36Gelisi10moonsearch3web17run__search__jsonN6constrS13142, undefined, _M0DTPC16option6OptionGORPB5ArrayGdEE4None__, undefined, undefined, _M0FP36Gelisi10moonsearch3web17run__search__jsonN6constrS13143);
       if (_bind.$tag === 0) {
         const _Err = _bind;
         const _e = _Err._0;
@@ -29436,7 +29771,7 @@ function _M0FP36Gelisi10moonsearch3web17run__search__json(query, mode, limit, la
       } else {
         const _Ok = _bind;
         const _hits = _Ok._0;
-        _M0FP36Gelisi10moonsearch3web17run__search__jsonN18push__hybrid__hitsS12804(items, _hits);
+        _M0FP36Gelisi10moonsearch3web17run__search__jsonN18push__hybrid__hitsS13137(items, _hits);
       }
     } else {
       if (mode === "dsl") {
@@ -29492,7 +29827,7 @@ function _M0FP36Gelisi10moonsearch3web17run__search__json(query, mode, limit, la
               break;
             }
           }
-          _M0FP36Gelisi10moonsearch3web17run__search__jsonN23finish__single__channelS12805(decay, eff_limit, q_terms, items, cands);
+          _M0FP36Gelisi10moonsearch3web17run__search__jsonN23finish__single__channelS13138(decay, eff_limit, q_terms, items, cands);
         }
       } else {
         if (mode === "semantic") {
@@ -29525,9 +29860,9 @@ function _M0FP36Gelisi10moonsearch3web17run__search__json(query, mode, limit, la
               break;
             }
           }
-          _M0FP36Gelisi10moonsearch3web17run__search__jsonN23finish__single__channelS12805(decay, eff_limit, q_terms, items, cands);
+          _M0FP36Gelisi10moonsearch3web17run__search__jsonN23finish__single__channelS13138(decay, eff_limit, q_terms, items, cands);
         } else {
-          const raw = mode === "tfidf" ? _M0MP26Gelisi10moonsearch12SearchEngine14search_2einner(_M0FP36Gelisi10moonsearch3web5state.engine, query, scan_limit, _M0DTP36Gelisi10moonsearch8inverted12ScoringModel5TfIdf__) : mode === "bm25plus" ? _M0MP26Gelisi10moonsearch12SearchEngine14search_2einner(_M0FP36Gelisi10moonsearch3web5state.engine, query, scan_limit, _M0FP36Gelisi10moonsearch3web17run__search__jsonN6constrS12811) : mode === "synonyms" ? _M0MP26Gelisi10moonsearch12SearchEngine22search__with__synonyms(_M0FP36Gelisi10moonsearch3web5state.engine, query, undefined, _M0DTPC16option6OptionGdE4None__, scan_limit, undefined) : mode === "fuzzy" ? _M0MP26Gelisi10moonsearch12SearchEngine21search__fuzzy_2einner(_M0FP36Gelisi10moonsearch3web5state.engine, query, 1, scan_limit) : mode === "phrase" ? _M0MP26Gelisi10moonsearch12SearchEngine22search__phrase_2einner(_M0FP36Gelisi10moonsearch3web5state.engine, query, 1, scan_limit) : _M0MP26Gelisi10moonsearch12SearchEngine6search(_M0FP36Gelisi10moonsearch3web5state.engine, query, scan_limit, undefined);
+          const raw = mode === "tfidf" ? _M0MP26Gelisi10moonsearch12SearchEngine14search_2einner(_M0FP36Gelisi10moonsearch3web5state.engine, query, scan_limit, _M0DTP36Gelisi10moonsearch8inverted12ScoringModel5TfIdf__) : mode === "bm25plus" ? _M0MP26Gelisi10moonsearch12SearchEngine14search_2einner(_M0FP36Gelisi10moonsearch3web5state.engine, query, scan_limit, _M0FP36Gelisi10moonsearch3web17run__search__jsonN6constrS13144) : mode === "synonyms" ? _M0MP26Gelisi10moonsearch12SearchEngine22search__with__synonyms(_M0FP36Gelisi10moonsearch3web5state.engine, query, undefined, _M0DTPC16option6OptionGdE4None__, scan_limit, undefined) : mode === "fuzzy" ? _M0MP26Gelisi10moonsearch12SearchEngine21search__fuzzy_2einner(_M0FP36Gelisi10moonsearch3web5state.engine, query, 1, scan_limit) : mode === "phrase" ? _M0MP26Gelisi10moonsearch12SearchEngine22search__phrase_2einner(_M0FP36Gelisi10moonsearch3web5state.engine, query, 1, scan_limit) : _M0MP26Gelisi10moonsearch12SearchEngine6search(_M0FP36Gelisi10moonsearch3web5state.engine, query, scan_limit, undefined);
           const cands = new _M0TPB5ArrayGRP36Gelisi10moonsearch6hybrid9HybridHitE([], 0);
           let rank = 0;
           const _bind = raw.len;
@@ -29565,7 +29900,7 @@ function _M0FP36Gelisi10moonsearch3web17run__search__json(query, mode, limit, la
               break;
             }
           }
-          _M0FP36Gelisi10moonsearch3web17run__search__jsonN23finish__single__channelS12805(decay, eff_limit, q_terms, items, cands);
+          _M0FP36Gelisi10moonsearch3web17run__search__jsonN23finish__single__channelS13138(decay, eff_limit, q_terms, items, cands);
         }
       }
     }
@@ -29690,7 +30025,7 @@ function _M0FP36Gelisi10moonsearch3web30ms__export__snapshot__sq8__b64() {
   return _M0MP26Gelisi10moonsearch12SearchEngine28to__snapshot__base64_2einner(_M0FP36Gelisi10moonsearch3web5state.engine, true);
 }
 function _M0FP36Gelisi10moonsearch3web17ms__explain__json(doc_id, query, model) {
-  const scoring = model === "tfidf" ? _M0DTP36Gelisi10moonsearch8inverted12ScoringModel5TfIdf__ : model === "bm25plus" ? _M0FP36Gelisi10moonsearch3web17ms__explain__jsonN6constrS12943 : _M0DTP36Gelisi10moonsearch8inverted12ScoringModel4Bm25__;
+  const scoring = model === "tfidf" ? _M0DTP36Gelisi10moonsearch8inverted12ScoringModel5TfIdf__ : model === "bm25plus" ? _M0FP36Gelisi10moonsearch3web17ms__explain__jsonN6constrS13276 : _M0DTP36Gelisi10moonsearch8inverted12ScoringModel4Bm25__;
   const _bind = _M0MP26Gelisi10moonsearch12SearchEngine15explain_2einner(_M0FP36Gelisi10moonsearch3web5state.engine, doc_id, query, scoring);
   if (_bind === undefined) {
     const _string_builder = _M0MPB13StringBuilder21StringBuilder_2einner(8);
@@ -29953,18 +30288,24 @@ function _M0FP36Gelisi10moonsearch3web27write__rag__context__fields(sb, ctx) {
   const _p$10 = "]";
   sb.val = `${sb.val}${_p$10}`;
 }
-function _M0FP36Gelisi10moonsearch3web32ms__retrieve__rag__context__json(query, limit, lang_filter, tier_filter, mmr_lambda_x100, use_synonyms, max_chars) {
+function _M0FP36Gelisi10moonsearch3web28retrieve__rag__context__json(query, limit, lang_filter, tier_filter, mmr_lambda_x100, use_synonyms, max_chars, diverse_sources) {
   const eff_limit = limit <= 0 ? 6 : limit;
   const eff_chars = max_chars <= 0 ? 1600 : max_chars;
   const filter = _M0FP36Gelisi10moonsearch3web13build__filter(lang_filter, tier_filter);
   const mmr = mmr_lambda_x100 >= 0 && mmr_lambda_x100 < 100 ? new _M0DTPC16option6OptionGdE4Some((mmr_lambda_x100 + 0) / 100) : _M0DTPC16option6OptionGdE4None__;
   const syns = use_synonyms ? _M0MP36Gelisi10moonsearch9tokenizer10SynonymMap13default__tech() : undefined;
-  const ctx = _M0MP26Gelisi10moonsearch12SearchEngine22retrieve__rag__context(_M0FP36Gelisi10moonsearch3web5state.engine, query, eff_limit, undefined, new _M0DTPC16option6OptionGORP36Gelisi10moonsearch6hybrid6FilterE4Some(filter), _M0DTPC16option6OptionGOUsRP36Gelisi10moonsearch6hybrid11DecayConfigEE4None__, mmr, new _M0DTPC16option6OptionGORP36Gelisi10moonsearch9tokenizer10SynonymMapE4Some(syns), _M0DTPC16option6OptionGdE4None__, _M0DTPC16option6OptionGORPB5ArrayGdEE4None__, _M0MP36Gelisi10moonsearch6hybrid16RagContextConfig11new_2einner(eff_chars, eff_limit, true, true, 0, "\n\n"), undefined);
+  const ctx = _M0MP26Gelisi10moonsearch12SearchEngine22retrieve__rag__context(_M0FP36Gelisi10moonsearch3web5state.engine, query, eff_limit, undefined, new _M0DTPC16option6OptionGORP36Gelisi10moonsearch6hybrid6FilterE4Some(filter), _M0DTPC16option6OptionGOUsRP36Gelisi10moonsearch6hybrid11DecayConfigEE4None__, mmr, new _M0DTPC16option6OptionGORP36Gelisi10moonsearch9tokenizer10SynonymMapE4Some(syns), _M0DTPC16option6OptionGdE4None__, _M0DTPC16option6OptionGORPB5ArrayGdEE4None__, _M0MP36Gelisi10moonsearch6hybrid16RagContextConfig11new_2einner(eff_chars, eff_limit, true, true, 0, "\n\n"), undefined, diverse_sources);
   const sb = _M0MPB13StringBuilder21StringBuilder_2einner(8);
   _M0IPB13StringBuilderPB6Logger11write__char(sb, 123);
   _M0FP36Gelisi10moonsearch3web27write__rag__context__fields(sb, ctx);
   _M0IPB13StringBuilderPB6Logger11write__char(sb, 125);
   return sb.val;
+}
+function _M0FP36Gelisi10moonsearch3web32ms__retrieve__rag__context__json(query, limit, lang_filter, tier_filter, mmr_lambda_x100, use_synonyms, max_chars) {
+  return _M0FP36Gelisi10moonsearch3web28retrieve__rag__context__json(query, limit, lang_filter, tier_filter, mmr_lambda_x100, use_synonyms, max_chars, false);
+}
+function _M0FP36Gelisi10moonsearch3web41ms__retrieve__rag__context__diverse__json(query, limit, lang_filter, tier_filter, mmr_lambda_x100, use_synonyms, max_chars) {
+  return _M0FP36Gelisi10moonsearch3web28retrieve__rag__context__json(query, limit, lang_filter, tier_filter, mmr_lambda_x100, use_synonyms, max_chars, true);
 }
 function _M0FP36Gelisi10moonsearch3web25ms__import__snapshot__b64(b64) {
   const _bind = _M0MP26Gelisi10moonsearch12SearchEngine22from__snapshot__base64(b64, undefined, undefined, undefined, undefined, undefined);
@@ -30211,7 +30552,7 @@ function _M0FP36Gelisi10moonsearch3web30ms__search__multi__query__json(queries_c
   const mmr = mmr_lambda_x100 >= 0 && mmr_lambda_x100 < 100 ? new _M0DTPC16option6OptionGdE4Some((mmr_lambda_x100 + 0) / 100) : _M0DTPC16option6OptionGdE4None__;
   const syns = use_synonyms ? _M0FP36Gelisi10moonsearch3web5state.engine.synonyms : undefined;
   const eff_rrf_k = rrf_k <= 0 ? 60 : rrf_k;
-  const hits = _M0MP26Gelisi10moonsearch12SearchEngine28search__multi__query__hybrid(_M0FP36Gelisi10moonsearch3web5state.engine, queries, eff_limit, new _M0DTPC16option6OptionGdE4Some(eff_rrf_k), undefined, new _M0DTPC16option6OptionGORP36Gelisi10moonsearch6hybrid6FilterE4Some(filter), _M0DTPC16option6OptionGOUsRP36Gelisi10moonsearch6hybrid11DecayConfigEE4None__, mmr, _M0FP36Gelisi10moonsearch3web30ms__search__multi__query__jsonN6constrS13050, undefined, new _M0DTPC16option6OptionGORP36Gelisi10moonsearch9tokenizer10SynonymMapE4Some(syns), _M0DTPC16option6OptionGdE4None__, undefined);
+  const hits = _M0MP26Gelisi10moonsearch12SearchEngine28search__multi__query__hybrid(_M0FP36Gelisi10moonsearch3web5state.engine, queries, eff_limit, new _M0DTPC16option6OptionGdE4Some(eff_rrf_k), undefined, new _M0DTPC16option6OptionGORP36Gelisi10moonsearch6hybrid6FilterE4Some(filter), _M0DTPC16option6OptionGOUsRP36Gelisi10moonsearch6hybrid11DecayConfigEE4None__, mmr, _M0FP36Gelisi10moonsearch3web30ms__search__multi__query__jsonN6constrS13398, undefined, new _M0DTPC16option6OptionGORP36Gelisi10moonsearch9tokenizer10SynonymMapE4Some(syns), _M0DTPC16option6OptionGdE4None__, undefined);
   const sb = _M0MPB13StringBuilder21StringBuilder_2einner(8);
   const _p = "{\"error\":\"\",\"mode\":\"multi_query_rrf\",\"queries\":";
   sb.val = `${sb.val}${_p}`;
@@ -30246,14 +30587,14 @@ function _M0FP36Gelisi10moonsearch3web30ms__search__multi__query__json(queries_c
   sb.val = `${sb.val}${_p$6}`;
   return sb.val;
 }
-function _M0FP36Gelisi10moonsearch3web37ms__retrieve__rag__multi__query__json(queries_csv, limit, lang_filter, tier_filter, mmr_lambda_x100, use_synonyms, max_chars) {
+function _M0FP36Gelisi10moonsearch3web33retrieve__rag__multi__query__json(queries_csv, limit, lang_filter, tier_filter, mmr_lambda_x100, use_synonyms, max_chars, diverse_sources) {
   const queries = _M0FP36Gelisi10moonsearch3web18split__query__list(queries_csv);
   const eff_limit = limit <= 0 ? 6 : limit;
   const eff_chars = max_chars <= 0 ? 1600 : max_chars;
   const filter = _M0FP36Gelisi10moonsearch3web13build__filter(lang_filter, tier_filter);
   const mmr = mmr_lambda_x100 >= 0 && mmr_lambda_x100 < 100 ? new _M0DTPC16option6OptionGdE4Some((mmr_lambda_x100 + 0) / 100) : _M0DTPC16option6OptionGdE4None__;
   const syns = use_synonyms ? _M0FP36Gelisi10moonsearch3web5state.engine.synonyms : undefined;
-  const ctx = _M0MP26Gelisi10moonsearch12SearchEngine36retrieve__rag__context__multi__query(_M0FP36Gelisi10moonsearch3web5state.engine, queries, eff_limit, _M0DTPC16option6OptionGdE4None__, undefined, new _M0DTPC16option6OptionGORP36Gelisi10moonsearch6hybrid6FilterE4Some(filter), _M0DTPC16option6OptionGOUsRP36Gelisi10moonsearch6hybrid11DecayConfigEE4None__, mmr, new _M0DTPC16option6OptionGORP36Gelisi10moonsearch9tokenizer10SynonymMapE4Some(syns), _M0DTPC16option6OptionGdE4None__, _M0MP36Gelisi10moonsearch6hybrid16RagContextConfig11new_2einner(eff_chars, eff_limit, true, true, 0, "\n\n"), undefined);
+  const ctx = _M0MP26Gelisi10moonsearch12SearchEngine36retrieve__rag__context__multi__query(_M0FP36Gelisi10moonsearch3web5state.engine, queries, eff_limit, _M0DTPC16option6OptionGdE4None__, undefined, new _M0DTPC16option6OptionGORP36Gelisi10moonsearch6hybrid6FilterE4Some(filter), _M0DTPC16option6OptionGOUsRP36Gelisi10moonsearch6hybrid11DecayConfigEE4None__, mmr, new _M0DTPC16option6OptionGORP36Gelisi10moonsearch9tokenizer10SynonymMapE4Some(syns), _M0DTPC16option6OptionGdE4None__, _M0MP36Gelisi10moonsearch6hybrid16RagContextConfig11new_2einner(eff_chars, eff_limit, true, true, 0, "\n\n"), undefined, diverse_sources);
   const sb = _M0MPB13StringBuilder21StringBuilder_2einner(8);
   const _p = "{\"queries\":";
   sb.val = `${sb.val}${_p}`;
@@ -30264,10 +30605,16 @@ function _M0FP36Gelisi10moonsearch3web37ms__retrieve__rag__multi__query__json(qu
   _M0IPB13StringBuilderPB6Logger11write__char(sb, 125);
   return sb.val;
 }
+function _M0FP36Gelisi10moonsearch3web37ms__retrieve__rag__multi__query__json(queries_csv, limit, lang_filter, tier_filter, mmr_lambda_x100, use_synonyms, max_chars) {
+  return _M0FP36Gelisi10moonsearch3web33retrieve__rag__multi__query__json(queries_csv, limit, lang_filter, tier_filter, mmr_lambda_x100, use_synonyms, max_chars, false);
+}
+function _M0FP36Gelisi10moonsearch3web46ms__retrieve__rag__multi__query__diverse__json(queries_csv, limit, lang_filter, tier_filter, mmr_lambda_x100, use_synonyms, max_chars) {
+  return _M0FP36Gelisi10moonsearch3web33retrieve__rag__multi__query__json(queries_csv, limit, lang_filter, tier_filter, mmr_lambda_x100, use_synonyms, max_chars, true);
+}
 function _M0FP36Gelisi10moonsearch3web21parse__relevance__map(spec) {
   const parts = _M0FP36Gelisi10moonsearch3web10split__csv(spec);
   if (parts.len === 0) {
-    return _M0FP36Gelisi10moonsearch3web21parse__relevance__mapN6constrS13084;
+    return _M0FP36Gelisi10moonsearch3web21parse__relevance__mapN6constrS13447;
   }
   const _bind = [];
   const relevance = _M0MPB3Map3MapGsdE(new _M0TPB9ArrayViewGUsdEE(_bind, 0, 0), undefined);
@@ -30278,7 +30625,7 @@ function _M0FP36Gelisi10moonsearch3web21parse__relevance__map(spec) {
     const _ = _tmp;
     if (_ < _bind$2) {
       const part = _bind$3[_];
-      const _bind$4 = _M0MPC16string6String11split__once(part, _M0FP36Gelisi10moonsearch3web21parse__relevance__mapN6recordS13085);
+      const _bind$4 = _M0MPC16string6String11split__once(part, _M0FP36Gelisi10moonsearch3web21parse__relevance__mapN6recordS13448);
       if (_bind$4 === undefined) {
         const _string_builder = _M0MPB13StringBuilder21StringBuilder_2einner(8);
         const _p = "expected doc_id:weight, got '";
@@ -30351,7 +30698,7 @@ function _M0FP36Gelisi10moonsearch3web21parse__relevance__map(spec) {
 function _M0FP36Gelisi10moonsearch3web18parse__eval__suite(spec) {
   const cases = new _M0TPB5ArrayGRP36Gelisi10moonsearch3web13EvalSuiteCaseE([], 0);
   let line_no = 0;
-  const _it = _M0MPC16string6String5split(spec, _M0FP36Gelisi10moonsearch3web18parse__eval__suiteN6recordS13109);
+  const _it = _M0MPC16string6String5split(spec, _M0FP36Gelisi10moonsearch3web18parse__eval__suiteN6recordS13472);
   while (true) {
     const _bind = _M0MPB4Iter4nextGUiRP36Gelisi10moonsearch8inverted7PostingEE(_it);
     if (_bind === undefined) {
@@ -30361,11 +30708,11 @@ function _M0FP36Gelisi10moonsearch3web18parse__eval__suite(spec) {
       const _raw = _Some;
       line_no = line_no + 1 | 0;
       const line = _M0MPC16string10StringView9to__owned(_M0MPC16string10StringView4trim(_raw, undefined));
-      if (line.length === 0 || _M0MPC16string6String11has__prefix(line, _M0FP36Gelisi10moonsearch3web18parse__eval__suiteN6recordS13110)) {
+      if (line.length === 0 || _M0MPC16string6String11has__prefix(line, _M0FP36Gelisi10moonsearch3web18parse__eval__suiteN6recordS13473)) {
         continue;
       }
       const parts = new _M0TPB5ArrayGsE([], 0);
-      const _it$2 = _M0MPC16string6String5split(line, _M0FP36Gelisi10moonsearch3web18parse__eval__suiteN6recordS13111);
+      const _it$2 = _M0MPC16string6String5split(line, _M0FP36Gelisi10moonsearch3web18parse__eval__suiteN6recordS13474);
       while (true) {
         const _bind$2 = _M0MPB4Iter4nextGUiRP36Gelisi10moonsearch8inverted7PostingEE(_it$2);
         if (_bind$2 === undefined) {
@@ -30403,7 +30750,7 @@ function _M0FP36Gelisi10moonsearch3web18parse__eval__suite(spec) {
       if (1 >= parts.len) {
         $panic();
       }
-      const _it$3 = _M0MPC16string6String5split(parts.buf[1], _M0FP36Gelisi10moonsearch3web18parse__eval__suiteN6recordS13112);
+      const _it$3 = _M0MPC16string6String5split(parts.buf[1], _M0FP36Gelisi10moonsearch3web18parse__eval__suiteN6recordS13475);
       while (true) {
         const _bind$2 = _M0MPB4Iter4nextGUiRP36Gelisi10moonsearch8inverted7PostingEE(_it$3);
         if (_bind$2 === undefined) {
@@ -30648,8 +30995,8 @@ function _M0FP36Gelisi10moonsearch3web25ms__evaluate__batch__json(suite_spec, k,
     if (_ < _bind$2) {
       const spec = _bind$3[_];
       _M0MPC15array5Array4pushGRP36Gelisi10moonsearch3web13EvalSuiteCaseE(cases, _M0MP36Gelisi10moonsearch6hybrid8EvalCase3new(spec.query, spec.relevance));
-      _M0MPC15array5Array4pushGRP36Gelisi10moonsearch3web13EvalSuiteCaseE(single_results, _M0MP26Gelisi10moonsearch12SearchEngine14search__hybrid(_M0FP36Gelisi10moonsearch3web5state.engine, spec.query, eff_k, undefined, new _M0DTPC16option6OptionGORP36Gelisi10moonsearch6hybrid6FilterE4Some(filter), _M0DTPC16option6OptionGOUsRP36Gelisi10moonsearch6hybrid11DecayConfigEE4None__, undefined, _M0FP36Gelisi10moonsearch3web25ms__evaluate__batch__jsonN6constrS13175, undefined, _M0DTPC16option6OptionGORPB5ArrayGdEE4None__, new _M0DTPC16option6OptionGORP36Gelisi10moonsearch9tokenizer10SynonymMapE4Some(syns), _M0DTPC16option6OptionGdE4None__, undefined));
-      _M0MPC15array5Array4pushGRP36Gelisi10moonsearch3web13EvalSuiteCaseE(multi_results, _M0MP26Gelisi10moonsearch12SearchEngine28search__multi__query__hybrid(_M0FP36Gelisi10moonsearch3web5state.engine, spec.rewrites, eff_k, _M0DTPC16option6OptionGdE4None__, undefined, new _M0DTPC16option6OptionGORP36Gelisi10moonsearch6hybrid6FilterE4Some(filter), _M0DTPC16option6OptionGOUsRP36Gelisi10moonsearch6hybrid11DecayConfigEE4None__, undefined, _M0FP36Gelisi10moonsearch3web25ms__evaluate__batch__jsonN6constrS13176, undefined, new _M0DTPC16option6OptionGORP36Gelisi10moonsearch9tokenizer10SynonymMapE4Some(syns), _M0DTPC16option6OptionGdE4None__, undefined));
+      _M0MPC15array5Array4pushGRP36Gelisi10moonsearch3web13EvalSuiteCaseE(single_results, _M0MP26Gelisi10moonsearch12SearchEngine14search__hybrid(_M0FP36Gelisi10moonsearch3web5state.engine, spec.query, eff_k, undefined, new _M0DTPC16option6OptionGORP36Gelisi10moonsearch6hybrid6FilterE4Some(filter), _M0DTPC16option6OptionGOUsRP36Gelisi10moonsearch6hybrid11DecayConfigEE4None__, undefined, _M0FP36Gelisi10moonsearch3web25ms__evaluate__batch__jsonN6constrS13538, undefined, _M0DTPC16option6OptionGORPB5ArrayGdEE4None__, new _M0DTPC16option6OptionGORP36Gelisi10moonsearch9tokenizer10SynonymMapE4Some(syns), _M0DTPC16option6OptionGdE4None__, undefined));
+      _M0MPC15array5Array4pushGRP36Gelisi10moonsearch3web13EvalSuiteCaseE(multi_results, _M0MP26Gelisi10moonsearch12SearchEngine28search__multi__query__hybrid(_M0FP36Gelisi10moonsearch3web5state.engine, spec.rewrites, eff_k, _M0DTPC16option6OptionGdE4None__, undefined, new _M0DTPC16option6OptionGORP36Gelisi10moonsearch6hybrid6FilterE4Some(filter), _M0DTPC16option6OptionGOUsRP36Gelisi10moonsearch6hybrid11DecayConfigEE4None__, undefined, _M0FP36Gelisi10moonsearch3web25ms__evaluate__batch__jsonN6constrS13539, undefined, new _M0DTPC16option6OptionGORP36Gelisi10moonsearch9tokenizer10SynonymMapE4Some(syns), _M0DTPC16option6OptionGdE4None__, undefined));
       _tmp = _ + 1 | 0;
       continue;
     } else {
@@ -30825,7 +31172,7 @@ function _M0FP36Gelisi10moonsearch3web32ms__search__hybrid__vector__json(query, 
     qvec = _Some;
   }
   const mmr = mmr_lambda_x100 >= 0 && mmr_lambda_x100 < 100 ? new _M0DTPC16option6OptionGdE4Some((mmr_lambda_x100 + 0) / 100) : _M0DTPC16option6OptionGdE4None__;
-  const hits = _M0MP26Gelisi10moonsearch12SearchEngine14search__hybrid(_M0FP36Gelisi10moonsearch3web5state.engine, query, eff_limit, undefined, new _M0DTPC16option6OptionGORP36Gelisi10moonsearch6hybrid6FilterE4Some(filter), _M0DTPC16option6OptionGOUsRP36Gelisi10moonsearch6hybrid11DecayConfigEE4None__, mmr, _M0FP36Gelisi10moonsearch3web32ms__search__hybrid__vector__jsonN6constrS13238, undefined, new _M0DTPC16option6OptionGORPB5ArrayGdEE4Some(qvec), _M0DTPC16option6OptionGORP36Gelisi10moonsearch9tokenizer10SynonymMapE4None__, _M0DTPC16option6OptionGdE4None__, undefined);
+  const hits = _M0MP26Gelisi10moonsearch12SearchEngine14search__hybrid(_M0FP36Gelisi10moonsearch3web5state.engine, query, eff_limit, undefined, new _M0DTPC16option6OptionGORP36Gelisi10moonsearch6hybrid6FilterE4Some(filter), _M0DTPC16option6OptionGOUsRP36Gelisi10moonsearch6hybrid11DecayConfigEE4None__, mmr, _M0FP36Gelisi10moonsearch3web32ms__search__hybrid__vector__jsonN6constrS13601, undefined, new _M0DTPC16option6OptionGORPB5ArrayGdEE4Some(qvec), _M0DTPC16option6OptionGORP36Gelisi10moonsearch9tokenizer10SynonymMapE4None__, _M0DTPC16option6OptionGdE4None__, undefined);
   const items = new _M0TPB5ArrayGsE([], 0);
   const _bind$2 = hits.len;
   const _bind$3 = hits.buf;
@@ -30897,7 +31244,7 @@ function _M0FP36Gelisi10moonsearch3web29ms__search__vector__pq8__json(query_vect
   if (entries.len === 0) {
     return _M0FP36Gelisi10moonsearch3web36format__search__result__json_2einner("", "external_vector_pq8", new _M0TPB5ArrayGsE([], 0), ",\"compression_ratio\":1.0");
   }
-  const pq = _M0MP36Gelisi10moonsearch6vector7PqIndex13build_2einner(entries, _M0MP36Gelisi10moonsearch6vector8PqConfig3new(_M0FP36Gelisi10moonsearch3web29ms__search__vector__pq8__jsonN6constrS13258, _M0FP36Gelisi10moonsearch3web29ms__search__vector__pq8__jsonN6constrS13259, _M0FP36Gelisi10moonsearch3web29ms__search__vector__pq8__jsonN6constrS13260, undefined, undefined));
+  const pq = _M0MP36Gelisi10moonsearch6vector7PqIndex13build_2einner(entries, _M0MP36Gelisi10moonsearch6vector8PqConfig3new(_M0FP36Gelisi10moonsearch3web29ms__search__vector__pq8__jsonN6constrS13621, _M0FP36Gelisi10moonsearch3web29ms__search__vector__pq8__jsonN6constrS13622, _M0FP36Gelisi10moonsearch3web29ms__search__vector__pq8__jsonN6constrS13623, undefined, undefined));
   const raw = _M0MP36Gelisi10moonsearch6vector7PqIndex14search_2einner(pq, qvec, eff_limit);
   const items = new _M0TPB5ArrayGsE([], 0);
   let rank = 0;
@@ -30926,4 +31273,4 @@ function _M0FP36Gelisi10moonsearch3web29ms__search__vector__pq8__json(query_vect
   _M0MPB13StringBuilder13write__objectGdE(_string_builder, _M0MP36Gelisi10moonsearch6vector7PqIndex18compression__ratio(pq));
   return _M0FP36Gelisi10moonsearch3web36format__search__result__json_2einner("", "external_vector_pq8", items, _string_builder.val);
 }
-export { _M0FP36Gelisi10moonsearch3web15ms__stats__json as ms_stats_json, _M0FP36Gelisi10moonsearch3web9ms__reset as ms_reset, _M0FP36Gelisi10moonsearch3web14ms__init__demo as ms_init_demo, _M0FP36Gelisi10moonsearch3web17ms__add__document as ms_add_document, _M0FP36Gelisi10moonsearch3web19ms__index__markdown as ms_index_markdown, _M0FP36Gelisi10moonsearch3web17ms__add__markdown as ms_add_markdown, _M0FP36Gelisi10moonsearch3web33ms__update__markdown__delta__json as ms_update_markdown_delta_json, _M0FP36Gelisi10moonsearch3web21ms__apply__delta__b64 as ms_apply_delta_b64, _M0FP36Gelisi10moonsearch3web20ms__remove__markdown as ms_remove_markdown, _M0FP36Gelisi10moonsearch3web20ms__remove__document as ms_remove_document, _M0FP36Gelisi10moonsearch3web16ms__search__json as ms_search_json, _M0FP36Gelisi10moonsearch3web23ms__search__decay__json as ms_search_decay_json, _M0FP36Gelisi10moonsearch3web17ms__suggest__json as ms_suggest_json, _M0FP36Gelisi10moonsearch3web16ms__facets__json as ms_facets_json, _M0FP36Gelisi10moonsearch3web25ms__export__snapshot__b64 as ms_export_snapshot_b64, _M0FP36Gelisi10moonsearch3web30ms__export__snapshot__sq8__b64 as ms_export_snapshot_sq8_b64, _M0FP36Gelisi10moonsearch3web17ms__explain__json as ms_explain_json, _M0FP36Gelisi10moonsearch3web24ms__did__you__mean__json as ms_did_you_mean_json, _M0FP36Gelisi10moonsearch3web32ms__retrieve__rag__context__json as ms_retrieve_rag_context_json, _M0FP36Gelisi10moonsearch3web25ms__import__snapshot__b64 as ms_import_snapshot_b64, _M0FP36Gelisi10moonsearch3web19ms__init__api__docs as ms_init_api_docs, _M0FP36Gelisi10moonsearch3web18ms__tokenize__json as ms_tokenize_json, _M0FP36Gelisi10moonsearch3web24ms__export__corpus__json as ms_export_corpus_json, _M0FP36Gelisi10moonsearch3web24ms__import__corpus__json as ms_import_corpus_json, _M0FP36Gelisi10moonsearch3web30ms__search__multi__query__json as ms_search_multi_query_json, _M0FP36Gelisi10moonsearch3web37ms__retrieve__rag__multi__query__json as ms_retrieve_rag_multi_query_json, _M0FP36Gelisi10moonsearch3web25ms__evaluate__batch__json as ms_evaluate_batch_json, _M0FP36Gelisi10moonsearch3web31ms__add__document__with__vector as ms_add_document_with_vector, _M0FP36Gelisi10moonsearch3web24ms__search__vector__json as ms_search_vector_json, _M0FP36Gelisi10moonsearch3web32ms__search__hybrid__vector__json as ms_search_hybrid_vector_json, _M0FP36Gelisi10moonsearch3web29ms__search__vector__pq8__json as ms_search_vector_pq8_json }
+export { _M0FP36Gelisi10moonsearch3web15ms__stats__json as ms_stats_json, _M0FP36Gelisi10moonsearch3web9ms__reset as ms_reset, _M0FP36Gelisi10moonsearch3web14ms__init__demo as ms_init_demo, _M0FP36Gelisi10moonsearch3web17ms__add__document as ms_add_document, _M0FP36Gelisi10moonsearch3web19ms__index__markdown as ms_index_markdown, _M0FP36Gelisi10moonsearch3web17ms__add__markdown as ms_add_markdown, _M0FP36Gelisi10moonsearch3web33ms__update__markdown__delta__json as ms_update_markdown_delta_json, _M0FP36Gelisi10moonsearch3web21ms__apply__delta__b64 as ms_apply_delta_b64, _M0FP36Gelisi10moonsearch3web20ms__remove__markdown as ms_remove_markdown, _M0FP36Gelisi10moonsearch3web20ms__remove__document as ms_remove_document, _M0FP36Gelisi10moonsearch3web16ms__search__json as ms_search_json, _M0FP36Gelisi10moonsearch3web23ms__search__decay__json as ms_search_decay_json, _M0FP36Gelisi10moonsearch3web17ms__suggest__json as ms_suggest_json, _M0FP36Gelisi10moonsearch3web16ms__facets__json as ms_facets_json, _M0FP36Gelisi10moonsearch3web25ms__export__snapshot__b64 as ms_export_snapshot_b64, _M0FP36Gelisi10moonsearch3web30ms__export__snapshot__sq8__b64 as ms_export_snapshot_sq8_b64, _M0FP36Gelisi10moonsearch3web17ms__explain__json as ms_explain_json, _M0FP36Gelisi10moonsearch3web24ms__did__you__mean__json as ms_did_you_mean_json, _M0FP36Gelisi10moonsearch3web32ms__retrieve__rag__context__json as ms_retrieve_rag_context_json, _M0FP36Gelisi10moonsearch3web41ms__retrieve__rag__context__diverse__json as ms_retrieve_rag_context_diverse_json, _M0FP36Gelisi10moonsearch3web25ms__import__snapshot__b64 as ms_import_snapshot_b64, _M0FP36Gelisi10moonsearch3web19ms__init__api__docs as ms_init_api_docs, _M0FP36Gelisi10moonsearch3web18ms__tokenize__json as ms_tokenize_json, _M0FP36Gelisi10moonsearch3web24ms__export__corpus__json as ms_export_corpus_json, _M0FP36Gelisi10moonsearch3web24ms__import__corpus__json as ms_import_corpus_json, _M0FP36Gelisi10moonsearch3web30ms__search__multi__query__json as ms_search_multi_query_json, _M0FP36Gelisi10moonsearch3web37ms__retrieve__rag__multi__query__json as ms_retrieve_rag_multi_query_json, _M0FP36Gelisi10moonsearch3web46ms__retrieve__rag__multi__query__diverse__json as ms_retrieve_rag_multi_query_diverse_json, _M0FP36Gelisi10moonsearch3web25ms__evaluate__batch__json as ms_evaluate_batch_json, _M0FP36Gelisi10moonsearch3web31ms__add__document__with__vector as ms_add_document_with_vector, _M0FP36Gelisi10moonsearch3web24ms__search__vector__json as ms_search_vector_json, _M0FP36Gelisi10moonsearch3web32ms__search__hybrid__vector__json as ms_search_hybrid_vector_json, _M0FP36Gelisi10moonsearch3web29ms__search__vector__pq8__json as ms_search_vector_pq8_json }

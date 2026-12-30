@@ -141,8 +141,10 @@ fn CitationFormat::header(
 /// 1. Skips empty bodies, filters hits below `config.min_score` and deduplicates by `doc_id`.
 /// 2. Greedily selects highest-relevance chunks that fit within `config.max_chunks`
 ///    and `config.max_chars` (truncating the top chunk cleanly if it alone exceeds `max_chars`).
-/// 3. When `config.group_by_parent` is enabled, groups selected chunks by their
-///    `parent_doc` metadata (ordered by each parent's best hit score) and restores
+/// 3. With `diverse_sources=true`, take one fitting chunk per source per round,
+///    in first eligible hit order, overriding `group_by_parent`. Otherwise, when
+///    `config.group_by_parent` is enabled, group selected chunks by their
+///    `parent_doc` metadata (ordered by each parent's best hit score) and restore
 ///    natural `chunk_index` reading order within each document.
 /// 4. Counts Unicode code points including separators and citation headers. If the
 ///    first header leaves no room for text, uses just the number or omits the
@@ -151,6 +153,7 @@ pub fn build_rag_context(
   hits : Array[HybridHit],
   docs : Map[String, @inverted.Document],
   config~ : RagContextConfig = RagContextConfig::default(),
+  diverse_sources~ : Bool = false,
 ) -> RagContext {
   if hits.is_empty() || config.max_chars <= 0 || config.max_chunks <= 0 {
     return {
@@ -169,8 +172,11 @@ pub fn build_rag_context(
   let mut skipped_budget = 0
   let mut skipped_score = 0
 
-  for i = 0; i < hits.length(); i = i + 1 {
-    let h = hits[i]
+  // Map iteration order is irrelevant: keep a queue in first-hit order.
+  // In ordinary mode one bucket preserves the original ranking.
+  let sources : Map[String, Array[(HybridHit, @inverted.Document)]] = Map([])
+  let pending : Array[Array[(HybridHit, @inverted.Document)]] = []
+  for h in hits {
     if seen.get(h.doc_id) is Some(_) {
       continue
     }
@@ -186,6 +192,34 @@ pub fn build_rag_context(
 
     if doc.body.is_empty() {
       continue
+    }
+    let key = if diverse_sources {
+      doc.metadata.get("parent_doc").unwrap_or(doc.id)
+    } else {
+      ""
+    }
+    match sources.get(key) {
+      Some(bucket) => bucket.push((h, doc))
+      None => {
+        let bucket = [(h, doc)]
+        sources.set(key, bucket)
+        pending.push(bucket)
+      }
+    }
+  }
+
+  // A skipped chunk does not spend its source's turn. Only queue another
+  // turn after a successful selection. Every eligible hit is visited once.
+  let queue = pending.map(bucket => bucket.iter())
+  let mut turn = 0
+  while turn < queue.length() {
+    let current = queue[turn]
+    let (h, doc) = match current.next() {
+      Some(pair) => pair
+      None => {
+        turn += 1
+        continue
+      }
     }
     if selected.length() >= config.max_chunks {
       skipped_budget += 1
@@ -237,9 +271,13 @@ pub fn build_rag_context(
       title: doc.title,
       body,
       score: h.score,
-      original_rank: i,
+      original_rank: selected.length(),
     })
     used_chars += extra_sep + header_len + body_len.min(body_budget)
+    if diverse_sources {
+      queue.push(current)
+      turn += 1
+    }
   }
 
   if selected.is_empty() {
@@ -252,7 +290,7 @@ pub fn build_rag_context(
     }
   }
 
-  if config.group_by_parent {
+  if config.group_by_parent && !diverse_sources {
     let parent_best : Map[String, Double] = Map([])
     let parent_first_rank : Map[String, Int32] = Map([])
     for item in selected {

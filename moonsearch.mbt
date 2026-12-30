@@ -725,10 +725,49 @@ fn SearchEngine::run_hybrid_dsl_node(
 }
 
 ///|
+/// Look past a run of chunks from the same source without making candidate
+/// expansion unbounded. The caller's limit still caps the final citation count.
+fn SearchEngine::rag_pool_size(
+  self : SearchEngine,
+  limit : Int32,
+  diverse_sources : Bool,
+) -> Int32 {
+  if !diverse_sources || limit <= 0 {
+    return limit
+  }
+  let n = self.doc_count()
+  let base = limit.min(n)
+  base + (base.min(8) * 3).min(n - base)
+}
+
+///|
+/// Only extend the shortlist with hits supported by a lexical match. Otherwise
+/// a low-ranked vector neighbour can displace a relevant passage solely by
+/// belonging to another source. Keep semantic hits inside the original limit.
+fn rag_shortlist(
+  hits : Array[@hybrid.HybridHit],
+  limit : Int32,
+  matched : (@hybrid.HybridHit) -> Bool,
+) -> Array[@hybrid.HybridHit] {
+  if hits.length() <= limit {
+    return hits
+  }
+  let shortlist = []
+  for rank, h in hits {
+    if rank < limit || matched(h) {
+      shortlist.push(h)
+    }
+  }
+  shortlist
+}
+
+///|
 fn SearchEngine::build_rag_context_from_hits(
   self : SearchEngine,
   hits : Array[@hybrid.HybridHit],
   context_config : @hybrid.RagContextConfig,
+  limit : Int32,
+  diverse_sources : Bool,
 ) -> @hybrid.RagContext {
   let docs : Map[String, @inverted.Document] = Map([])
   for h in hits {
@@ -737,7 +776,12 @@ fn SearchEngine::build_rag_context_from_hits(
       None => ()
     }
   }
-  @hybrid.build_rag_context(hits, docs, config=context_config)
+  let config = if diverse_sources {
+    { ..context_config, max_chunks: context_config.max_chunks.min(limit), }
+  } else {
+    context_config
+  }
+  @hybrid.build_rag_context(hits, docs, config~, diverse_sources~)
 }
 
 ///|
@@ -887,6 +931,9 @@ pub fn SearchEngine::search_hybrid_dsl_lenient(
 /// metadata filtering, numeric/recency decay, bilingual synonym expansion, and
 /// configurable lexical scoring model) and assembles the resulting chunks into a
 /// budget-constrained, parent-ordered, cited LLM context window.
+/// Set `diverse_sources=true` to look beyond the top `limit` hits and take
+/// one fitting chunk per source per round, preserving that order in the prompt.
+/// Only hits with lexical evidence can enter from beyond the original limit.
 pub fn SearchEngine::retrieve_rag_context(
   self : SearchEngine,
   query : String,
@@ -900,10 +947,11 @@ pub fn SearchEngine::retrieve_rag_context(
   query_vector~ : Array[Double]? = None,
   context_config~ : @hybrid.RagContextConfig = @hybrid.RagContextConfig::default(),
   model~ : @inverted.ScoringModel = @inverted.ScoringModel::Bm25,
+  diverse_sources~ : Bool = false,
 ) -> @hybrid.RagContext {
   let hits = self.search_hybrid(
     query,
-    limit~,
+    limit=self.rag_pool_size(limit, diverse_sources),
     strategy~,
     filter~,
     decay~,
@@ -914,12 +962,18 @@ pub fn SearchEngine::retrieve_rag_context(
     synonym_weight~,
     model~,
   )
-  self.build_rag_context_from_hits(hits, context_config)
+  let candidates = rag_shortlist(hits, limit, h => h.lexical_rank > 0)
+  self.build_rag_context_from_hits(
+    candidates, context_config, limit, diverse_sources,
+  )
 }
 
 ///|
 /// One-shot structured Query DSL + Vector RAG retrieval pipeline returning a
 /// budget-constrained, parent-ordered, cited LLM context window.
+/// Set `diverse_sources=true` to look beyond the top `limit` hits and take
+/// one fitting chunk per source per round, preserving that order in the prompt.
+/// Only hits with lexical evidence can enter from beyond the original limit.
 pub fn SearchEngine::retrieve_rag_context_dsl(
   self : SearchEngine,
   dsl : String,
@@ -933,11 +987,12 @@ pub fn SearchEngine::retrieve_rag_context_dsl(
   model~ : @inverted.ScoringModel = @inverted.ScoringModel::Bm25,
   strict_dsl~ : Bool = false,
   context_config~ : @hybrid.RagContextConfig = @hybrid.RagContextConfig::default(),
+  diverse_sources~ : Bool = false,
 ) -> Result[@hybrid.RagContext, @query.ParseError] {
   match
     self.search_hybrid_dsl(
       dsl,
-      limit~,
+      limit=self.rag_pool_size(limit, diverse_sources),
       strategy~,
       filter~,
       decay~,
@@ -948,7 +1003,15 @@ pub fn SearchEngine::retrieve_rag_context_dsl(
       model~,
       strict_dsl~,
     ) {
-    Ok(hits) => Ok(self.build_rag_context_from_hits(hits, context_config))
+    Ok(hits) =>
+      Ok(
+        self.build_rag_context_from_hits(
+          rag_shortlist(hits, limit, h => h.lexical_rank > 0),
+          context_config,
+          limit,
+          diverse_sources,
+        ),
+      )
     Err(e) => Err(e)
   }
 }
@@ -1006,10 +1069,45 @@ pub fn SearchEngine::search_multi_query_hybrid(
   synonym_weight~ : Double = 0.65,
   model~ : @inverted.ScoringModel = @inverted.ScoringModel::Bm25,
 ) -> Array[@hybrid.HybridHit] {
+  self.run_multi_query_hybrid(
+    queries,
+    original_limit=limit,
+    limit~,
+    rrf_k~,
+    strategy~,
+    filter~,
+    decay~,
+    mmr_lambda~,
+    highlight~,
+    highlight_config~,
+    synonyms~,
+    synonym_weight~,
+    model~,
+  )
+}
+
+///|
+fn SearchEngine::run_multi_query_hybrid(
+  self : SearchEngine,
+  queries : Array[String],
+  limit~ : Int32,
+  rrf_k~ : Double,
+  strategy~ : @hybrid.FusionStrategy,
+  filter~ : @hybrid.Filter?,
+  decay~ : (String, @hybrid.DecayConfig)?,
+  mmr_lambda~ : Double?,
+  highlight~ : Bool,
+  highlight_config~ : @hybrid.HighlightConfig,
+  synonyms~ : @tokenizer.SynonymMap?,
+  synonym_weight~ : Double,
+  model~ : @inverted.ScoringModel,
+  original_limit~ : Int32,
+) -> Array[@hybrid.HybridHit] {
   if queries.is_empty() || limit <= 0 || self.doc_count() == 0 {
     return []
   }
   let cand_k = if limit * 4 > 40 { limit * 4 } else { 40 }
+  let matched : Map[String, Bool] = Map([])
   let channels : Array[(Array[String], Double)] = []
   let union_terms : Array[String] = []
   let seen_terms : Map[String, Bool] = Map([])
@@ -1027,6 +1125,10 @@ pub fn SearchEngine::search_multi_query_hybrid(
     let ids : Array[String] = []
     for h in hits {
       ids.push(h.doc_id)
+      // N-way RRF stores rewrite ranks, so record lexical evidence beforehand.
+      if limit > original_limit && h.lexical_rank > 0 {
+        matched.set(h.doc_id, true)
+      }
     }
     channels.push((ids, 1.0))
     if highlight {
@@ -1048,9 +1150,10 @@ pub fn SearchEngine::search_multi_query_hybrid(
     limit=pool_limit,
   )
   let base_hits = @hybrid.multi_channel_to_hybrid_hits(fused_multi)
-  self.post_process_hits(
+  let ranked = self.post_process_hits(
     base_hits, union_terms, limit, decay, mmr_lambda, highlight, highlight_config,
   )
+  rag_shortlist(ranked, original_limit, h => matched.contains(h.doc_id))
 }
 
 ///|
@@ -1058,6 +1161,9 @@ pub fn SearchEngine::search_multi_query_hybrid(
 /// bilingual EN/ZH translations or HyDE expansions), fuses via N-way RRF, applies
 /// optional recency decay and MMR diversity reranking, and assembles a
 /// budget-constrained, parent-ordered, cited LLM prompt context window.
+/// Set `diverse_sources=true` to look beyond the top `limit` hits and take
+/// one fitting chunk per source per round, preserving that order in the prompt.
+/// Only hits with lexical evidence can enter from beyond the original limit.
 pub fn SearchEngine::retrieve_rag_context_multi_query(
   self : SearchEngine,
   queries : Array[String],
@@ -1071,10 +1177,13 @@ pub fn SearchEngine::retrieve_rag_context_multi_query(
   synonym_weight~ : Double = 0.65,
   context_config~ : @hybrid.RagContextConfig = @hybrid.RagContextConfig::default(),
   model~ : @inverted.ScoringModel = @inverted.ScoringModel::Bm25,
+  diverse_sources~ : Bool = false,
 ) -> @hybrid.RagContext {
-  let hits = self.search_multi_query_hybrid(
+  let hits = self.run_multi_query_hybrid(
     queries,
-    limit~,
+    original_limit=limit,
+    highlight_config=@hybrid.HighlightConfig::default(),
+    limit=self.rag_pool_size(limit, diverse_sources),
     rrf_k~,
     strategy~,
     filter~,
@@ -1085,7 +1194,7 @@ pub fn SearchEngine::retrieve_rag_context_multi_query(
     synonym_weight~,
     model~,
   )
-  self.build_rag_context_from_hits(hits, context_config)
+  self.build_rag_context_from_hits(hits, context_config, limit, diverse_sources)
 }
 
 ///|

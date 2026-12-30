@@ -40,7 +40,11 @@ pub fn ms_remove_markdown(String) -> String
 
 pub fn ms_reset() -> String
 
+pub fn ms_retrieve_rag_context_diverse_json(String, Int32, String, String, Int32, Bool, Int32) -> String
+
 pub fn ms_retrieve_rag_context_json(String, Int32, String, String, Int32, Bool, Int32) -> String
+
+pub fn ms_retrieve_rag_multi_query_diverse_json(String, Int32, String, String, Int32, Bool, Int32) -> String
 
 pub fn ms_retrieve_rag_multi_query_json(String, Int32, String, String, Int32, Bool, Int32) -> String
 

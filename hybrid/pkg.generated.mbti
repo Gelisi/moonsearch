@@ -15,7 +15,7 @@ pub fn average_pairwise_diversity(Array[String], Map[String, Array[Double]]) -> 
 
 pub fn average_precision(Array[HybridHit], Map[String, Double], k? : Int32) -> Double
 
-pub fn build_rag_context(Array[HybridHit], Map[String, @inverted.Document], config? : RagContextConfig) -> RagContext
+pub fn build_rag_context(Array[HybridHit], Map[String, @inverted.Document], config? : RagContextConfig, diverse_sources? : Bool) -> RagContext
 
 pub fn compute_decay_factor(Double, DecayConfig) -> Double
 
