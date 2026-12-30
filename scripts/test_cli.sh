@@ -55,6 +55,27 @@ expect_cli_error() {
 
 expect_cli_error search "$TMP_DIR/does-not-exist.b64" "x"
 
+# One long source would normally take the first several citation slots.
+# Both RAG commands should instead include both sources by citation two.
+mkdir "$TMP_DIR/sources"
+for i in 1 2 3 4 5 6; do
+  printf '# Atlas %s\nAtlas atlas atlas atlas.\n\n' "$i"
+done > "$TMP_DIR/sources/a.md"
+printf '# Record\nSupplement to atlas.\n' > "$TMP_DIR/sources/b.md"
+SOURCES="$TMP_DIR/sources.b64"
+run_cli index "$TMP_DIR/sources" "$SOURCES" | grep -Fq 'chunks=7'
+BASELINE="$(run_cli rag "$SOURCES" atlas 500)"
+grep -Eq '^\[2\] .*\(a\.md#' <<<"$BASELINE"
+DIVERSE="$(run_cli rag --diverse "$SOURCES" atlas 500)"
+MULTI_DIVERSE="$(run_cli multi-rag --diverse "$SOURCES" 500 atlas Atlas)"
+for result in "$DIVERSE" "$MULTI_DIVERSE"; do
+  grep -Eq '^\[1\] .*\(a\.md#' <<<"$result"
+  grep -Eq '^\[2\] .*\(b\.md#0\)' <<<"$result"
+  grep -Fq 'citations=6' <<<"$result"
+done
+expect_cli_error rag --diverse "$SOURCES"
+expect_cli_error multi-rag --diverse "$SOURCES" 500
+
 # Append to an SQ8 snapshot, keeping the tags and the first chunk intact.
 PARENT="docs/a.md"
 SOURCE="$TMP_DIR/kb/$PARENT"

@@ -126,6 +126,12 @@ try {
     "retrieve_rag_context_multi_query",
     "search_hybrid_dsl",
   ]);
+  const ragTool = list.result.tools.find(
+    (tool) => tool.name === "retrieve_rag_context_multi_query",
+  );
+  const diverseOption = ragTool.inputSchema.properties.diverse_sources;
+  assert.equal(diverseOption.type, "boolean");
+  assert.equal(diverseOption.default, false);
 
   const idx = parseToolText(
     await request("tools/call", {
@@ -253,6 +259,52 @@ try {
   assert.equal(reset.id_prefix, "");
   assert.deepEqual(await searchIds("freshwater"), ["snapshots.md#0"]);
   assert.deepEqual(await searchIds("saltwater"), []);
+
+  // Two files with the same relative path in separate roots are distinct sources.
+  fs.writeFileSync(article, "# Freshwater\nOrchard\n## Seawater\nGeology\n");
+  await syncDirectory(tmpDir);
+  const marine = path.join(tmpDir, ".marine");
+  fs.mkdirSync(marine);
+  fs.writeFileSync(
+    path.join(marine, "snapshots.md"),
+    "# Ocean\nSaltwater freshwater flora\n",
+  );
+  const marineSource = (await syncDirectory(marine)).id_prefix + "snapshots.md";
+  const retrieve = (options = {}) =>
+    request("tools/call", {
+      name: ragTool.name,
+      arguments: {
+        queries: ["freshwater orchard", "seawater geology"],
+        limit: 3,
+        max_chars: 200,
+        ...options,
+      },
+    });
+  const sources = (ctx) => ctx.citations.map((c) => c.parent_doc);
+  const grouped = parseToolText(await retrieve());
+  assert.deepEqual(sources(grouped), [
+    "snapshots.md",
+    "snapshots.md",
+    marineSource,
+  ]);
+  assert.deepEqual(
+    parseToolText(await retrieve({ diverse_sources: false })),
+    grouped,
+  );
+  const invalid = await retrieve({ diverse_sources: "false" });
+  assert.equal(invalid.result.isError, true);
+  assert.match(
+    invalid.result.content[0].text,
+    /diverse_sources must be a boolean/,
+  );
+  const diverse = parseToolText(await retrieve({ diverse_sources: true }));
+  assert.deepEqual(sources(diverse), [
+    "snapshots.md",
+    marineSource,
+    "snapshots.md",
+  ]);
+  assert.ok(diverse.total_chars <= 200);
+  assert.equal(diverse.total_chars, Array.from(diverse.prompt_text).length);
 
   const bad = await request("tools/call", {
     name: "search_hybrid_dsl",

@@ -8,11 +8,13 @@ fn usage() -> Unit {
     #|  moon run cmd/cli --target wasm -- patch <base.b64> <parent_id> <file> <delta.b64> [--tags=a,b] [--from=prior.b64 ...]
     #|  moon run cmd/cli --target wasm -- apply <base.b64> <out.b64> <delta.b64> [more.b64 ...]
     #|  moon run cmd/cli --target wasm -- search <snapshot.b64> <query> [limit]
-    #|  moon run cmd/cli --target wasm -- rag <snapshot.b64> <query> [max_chars]
-    #|  moon run cmd/cli --target wasm -- multi-rag <snapshot.b64> <max_chars> <query1> [query2 ...]
+    #|  moon run cmd/cli --target wasm -- rag [--diverse] <snapshot.b64> <query> [max_chars]
+    #|  moon run cmd/cli --target wasm -- multi-rag [--diverse] <snapshot.b64> <max_chars> <query1> [query2 ...]
     #|  moon run cmd/cli --target wasm -- info <snapshot.b64>
     #|
     #|Search uses strict hybrid DSL. Both lexical and vector hits must match.
+    #|Use --diverse immediately after rag or multi-rag to take one chunk per
+    #|source each round. Without it, selected chunks are grouped by source.
     #|For patch, use the relative file path as parent_id (e.g. docs/guide.md).
     #|An empty file deletes the source. Existing tags are kept unless --tags= is supplied.
     #|Repeat --from in order to append to a delta chain. Apply writes a new full snapshot.
@@ -208,6 +210,18 @@ async fn main {
     )
     return
   }
+  // Recognize the flag only before the snapshot, never in query text.
+  let diverse_sources = (cmd == "rag" || cmd == "multi-rag") &&
+    args.length() > 1 &&
+    args[1] == "--diverse"
+  if diverse_sources {
+    ignore(args.remove(1))
+    if args.length() < (if cmd == "rag" { 3 } else { 4 }) {
+      println("error: --diverse requires a snapshot and the query arguments")
+      usage()
+      @env.exit(1)
+    }
+  }
   if cmd == "search" || cmd == "rag" || cmd == "info" {
     if args.length() < 2 {
       usage()
@@ -255,6 +269,7 @@ async fn main {
       let ctx = engine.retrieve_rag_context(
         query,
         limit=6,
+        diverse_sources~,
         mmr_lambda=Some(0.7),
         context_config=@hybrid.RagContextConfig::new(max_chars~, max_chunks=6),
       )
@@ -279,6 +294,7 @@ async fn main {
     let ctx = engine.retrieve_rag_context_multi_query(
       queries,
       limit=6,
+      diverse_sources~,
       mmr_lambda=Some(0.7),
       synonyms=Some(engine.synonyms),
       context_config=@hybrid.RagContextConfig::new(max_chars~, max_chunks=6),

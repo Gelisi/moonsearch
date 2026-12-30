@@ -38,6 +38,21 @@
 
 服务收录不超过 1 MiB 的非空 `.md`、`.mdx`、`.markdown`、`.txt`、`.rst` 和 `.adoc` 文件，忽略隐藏目录和常见构建目录。单次最多处理 500 个符合条件的文件。若超出上限或读取失败，`scan_complete` 为 `false`，此次增量同步会保留未扫描到的旧记录。请缩小索引范围或解决读取问题后再同步。
 
+## 多来源引用
+
+调用 `retrieve_rag_context_multi_query` 时，可传入以下参数。
+
+```json
+{
+  "queries": ["delta snapshot CRC32", "增量 Delta 帧"],
+  "limit": 3,
+  "max_chars": 1000,
+  "diverse_sources": true
+}
+```
+
+`diverse_sources` 默认为 `false`。开启后，引擎优先从候选文件中各取一个块，再轮流补充其他块。两个目录下的同名文件有不同的 `parent_doc`，按两个来源计。可检查返回的 `citations[].parent_doc` 确认实际引用了哪些文件。若只有一个来源可用，仍可从中选取多个块。
+
 ## 自动化冒烟测试
 
 ```bash
@@ -64,7 +79,7 @@ printf '%s\n' \
   '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2024-11-05"}}' \
   '{"jsonrpc":"2.0","id":2,"method":"tools/call","params":{"name":"index_directory","arguments":{"path":"docs","tags":["docs"]}}}' \
   '{"jsonrpc":"2.0","id":3,"method":"tools/call","params":{"name":"search_hybrid_dsl","arguments":{"query":"MSCH delta snapshot","limit":3}}}' \
-  '{"jsonrpc":"2.0","id":4,"method":"tools/call","params":{"name":"retrieve_rag_context_multi_query","arguments":{"queries":["delta snapshot CRC32","增量 Delta 帧"],"limit":3,"max_chars":1000}}}' \
+  '{"jsonrpc":"2.0","id":4,"method":"tools/call","params":{"name":"retrieve_rag_context_multi_query","arguments":{"queries":["delta snapshot CRC32","增量 Delta 帧"],"limit":3,"max_chars":1000,"diverse_sources":true}}}' \
   | node examples/mcp-server/server.mjs
 ```
 

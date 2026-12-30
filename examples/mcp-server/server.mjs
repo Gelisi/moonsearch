@@ -110,6 +110,11 @@ const TOOLS = [
           type: "number",
           description: "Character budget for the assembled context (default 1600).",
         },
+        diverse_sources: {
+          type: "boolean",
+          default: false,
+          description: "Prefer one chunk per source file before selecting more chunks from the same file.",
+        },
       },
       required: ["queries"],
     },
@@ -281,12 +286,19 @@ function handleRetrieveRagMultiQuery(args) {
     ? args.queries.map((q) => String(q).trim()).filter(Boolean)
     : [];
   if (queries.length === 0) throw new Error("queries must be a non-empty array");
+  const { diverse_sources: diverseSources = false } = args;
+  if (typeof diverseSources !== "boolean") {
+    throw new Error("diverse_sources must be a boolean");
+  }
   const limit = Math.max(1, Math.min(20, Number(args.limit) || 6));
   const maxChars = Math.max(
     200,
     Math.min(12000, Number(args.max_chars) || 1600),
   );
-  const raw = ms.ms_retrieve_rag_multi_query_json(
+  const retrieve = diverseSources
+    ? ms.ms_retrieve_rag_multi_query_diverse_json
+    : ms.ms_retrieve_rag_multi_query_json;
+  const raw = retrieve(
     queries.join("\n"),
     limit,
     "",
